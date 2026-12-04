@@ -83,6 +83,10 @@ button, input, select { font: inherit; color: inherit; }
   .bottom-nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
   main { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important; }
   body.lecture .bottom-nav { display: none; }
+  body.clavier .bottom-nav { visibility: hidden; }
+  /* iPhone : décalage laissé par le clavier (voir initBarreFixe). */
+  body.recale .bottom-nav, body.recale .toast { translate: 0 var(--recal-bas, 0px); }
+  body.recale::before, body.recale .top { translate: 0 var(--recal-haut, 0px); }
   body.lecture main { padding-bottom: 0 !important; }
 }
 .kh-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
@@ -5533,6 +5537,44 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
     });
   }
 
+  /* ---------- Barre du bas et clavier du téléphone ----------
+     Sur iPhone, quand le clavier se ferme, la page garde parfois le décalage qu'il avait créé : la barre du bas reste au milieu
+     de l'écran et l'en-tête sort par le haut. Pendant la saisie on cache la barre ; ensuite on mesure l'écart entre la barre et
+     le bas réel de l'écran, on demande au navigateur de se recaler (petit défilement), sinon on compense l'écart. */
+  function initBarreFixe() {
+    var nav = document.querySelector(".bottom-nav"), minuteur = null, bas = 0, SEUIL = 40;
+    if (!nav || !window.visualViewport) return;
+    var saisie = function () {
+      var a = document.activeElement;
+      return !!a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(button|submit|checkbox|radio|range|file|color|date|time|month)$/.test(a.type)));
+    };
+    function poser(b, h) {
+      bas = b;
+      document.body.style.setProperty("--recal-bas", b + "px"); document.body.style.setProperty("--recal-haut", h + "px");
+      document.body.classList.toggle("recale", !!(b || h));
+    }
+    function verifier(dejaPousse) {
+      var v = window.visualViewport, zoom = Math.abs(v.scale - 1) > 0.01;
+      var clavier = !zoom && saisie() && document.documentElement.clientHeight - v.height > 120;
+      document.body.classList.toggle("clavier", clavier);
+      var r = nav.getBoundingClientRect();
+      if (clavier || zoom || !r.height) { if (bas || document.body.classList.contains("recale")) poser(0, 0); return; }
+      var b = Math.round(v.offsetTop + v.height - (r.bottom - bas)), h = Math.round(v.offsetTop);
+      if (b < SEUIL) b = 0;
+      if (h < SEUIL) h = 0;
+      if ((b || h) && dejaPousse !== true) { window.scrollBy(0, -1); window.scrollBy(0, 1); setTimeout(function () { verifier(true); }, 60); return; }
+      poser(b, h);
+    }
+    /* On attend que le geste ou l'animation du clavier soit fini. */
+    function bientot() { clearTimeout(minuteur); minuteur = setTimeout(verifier, 120); }
+    window.visualViewport.addEventListener("resize", bientot);
+    window.visualViewport.addEventListener("scroll", bientot);
+    window.addEventListener("resize", bientot);
+    window.addEventListener("scroll", bientot, { passive: true });
+    document.addEventListener("focusin", bientot);
+    document.addEventListener("focusout", function () { bientot(); setTimeout(bientot, 450); });
+  }
+
   /* ---------- Visite guidée des onglets (première connexion) ---------- */
   var tourEtat = null;
   function iconeOnglet(v) {
@@ -5729,6 +5771,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       audiosApi = rr[1] ? rr[7] : null;
       initNotifs();
       initTirerPourActualiser();
+      initBarreFixe();
       if (messagesApi) chargerMessages();
       peutModifier = !!rr[0];
       monCompte = rr[1];
