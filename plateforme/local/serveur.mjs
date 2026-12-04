@@ -617,6 +617,13 @@ async function decideChant(sess, info) {
   return d[kourelDecideur(info)] === sess.membre;
 }
 
+/* Répétitions à venir (programmes/AAAA-MM-JJ-k1|k2|rg) : le dieuwrigne gère celles qu'il dirige (rappel, changement de date,
+   annulation, date exceptionnelle ; demande de l'utilisateur, 4 décembre 2026). Les dates passées restent à l'admin. */
+async function gereRepetition(sess, id) {
+  const m = /^(\d{4}-\d{2}-\d{2})-(k1|k2|rg)$/.exec(id || "");
+  return !!m && m[1] >= jourLocal() && decideChant(sess, { k: m[2] });
+}
+
 /* Ce qu'un compte voit d'une collection selon son rôle. */
 function filtrerPour(sess, col, docs, mesSeances) {
   if (sess.admin) return docs;
@@ -1287,7 +1294,8 @@ async function api(req, res, parts, sess) {
     gesteDiscipline = req.method === "PATCH" && Object.keys(corps).length > 0 && Object.keys(corps).every((k) => ["discipline", "retardsPrevenus"].includes(k))
       && (sess.discipline || ("discipline" in corps && await peutSanctionner(sess, avantS)));
   }
-  if (!gesteDiscipline && !peut(sess, marqueRepetition ? "suivi" : PERMISSION_COLLECTION[col])) return json(res, 403, { code: "invalid_argument", message: "Vous n’avez pas le droit de modifier ceci." });
+  const gesteDieuwrigne = col === "programmes" && !sess.admin && await gereRepetition(sess, id);
+  if (!gesteDiscipline && !gesteDieuwrigne && !peut(sess, marqueRepetition ? "suivi" : PERMISSION_COLLECTION[col])) return json(res, 403, { code: "invalid_argument", message: "Vous n’avez pas le droit de modifier ceci." });
   // Conservatoire : il crée une séance et fait l'appel, mais seul l'administrateur la supprime
   // ou change ce qui la définit (date, répétition, horaire), même en cas d'erreur.
   if (col === "seances" && !sess.admin) {

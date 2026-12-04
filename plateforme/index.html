@@ -1314,10 +1314,11 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
 
   /* ---------- Séances ---------- */
   function vueSeances() {
+    if (rappelOuvert && !gereRep(rappelOuvert.slice(11))) rappelOuvert = null;
     if (rappelOuvert) return vueRappel(rappelOuvert);
     if (dahiraOuvert) return vueDahira(dahiraOuvert);
     if (seanceOuverte) return vueSeance(seances.filter(function (s) { return s.id === seanceOuverte; })[0]);
-    /* Ordre (choix d'expérience) : l'appel du jour d'abord, puis les Taris à écouter, les prochaines répétitions (admin),
+    /* Ordre (choix d'expérience) : l'appel du jour d'abord, puis les Taris à écouter, les prochaines répétitions (admin et dieuwrignes),
        et enfin l'historique des séances, où se trouve aussi « + Séance d'une autre date » (rare : rattraper un appel oublié). */
     derniereSigMoments = sigMoments();
     if (enrA && enrA.etat === "enreg" && seanceOuverte !== enrA.sid) arreterAudioSeance("quitte", true);
@@ -1350,11 +1351,14 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
     html += banniereTaris(true);
     /* Prochaines répétitions : rappel WhatsApp, avec modification, annulation et ajout exceptionnel.
        Seul le prochain rappel à préparer est mis en avant ; au-delà des deux prochaines, la liste est repliée. */
-    if (peutModifier) {
-      var pr = prochainesRepetitions();
+    var geres = typesGeres();
+    if (geres.length) {
+      var pr = prochainesRepetitions().filter(function (r) { return gereRep(r.type); });
       var idPrim = (pr.filter(function (r) { var pg = progDe(r.id); return !pg.annulee && !pg.envoye; })[0] || {}).id;
       var prVus = toutesRep || (editRep && editRep !== "new" && pr.slice(2).some(function (r) { return r.id === editRep; })) ? pr : pr.slice(0, 2);
-      html += '<section class="panel"><h2>Prochaines répétitions</h2><p class="muted">À venir : préparez le rappel WhatsApp de chaque répétition. Un changement exceptionnel ? Touchez « Modifier ».</p><div class="list" style="margin-top:10px">' +
+      html += '<section class="panel"><h2>Prochaines répétitions</h2><p class="muted">' + (peutModifier ? "À venir : préparez le rappel WhatsApp de chaque répétition. Un changement exceptionnel ? Touchez « Modifier »."
+        : "Celles que vous dirigez (" + geres.map(function (k) { return TYPES[k]; }).join(", ") + ") : préparez le rappel WhatsApp. Pour changer la date ou le lieu, ou pour annuler, touchez « Modifier ».") + '</p><div class="list" style="margin-top:10px">' +
+        (pr.length ? "" : '<p class="muted" style="margin:0">Aucune répétition prévue dans les prochains jours.</p>') +
         prVus.map(function (r) {
           var prog = progDe(r.id), kh = khassidas[prog.khassida];
           /* Case date d'agenda (comme dans Programme) : on distingue d'un coup d'œil ce qui est à venir de l'historique en bas. */
@@ -1378,7 +1382,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
           if (editRep === r.id) {
             h += '<div class="inline-form">' +
               '<label class="field" style="flex:1 1 150px">Date<input type="date" id="e-date" value="' + r.date + '"></label>' +
-              '<label class="field" style="flex:1 1 150px">Répétition<select id="e-type">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '"' + (k === r.type ? " selected" : "") + ">" + TYPES[k] + "</option>"; }).join("") + "</select></label>" +
+              '<label class="field" style="flex:1 1 150px">Répétition<select id="e-type">' + geres.map(function (k) { return '<option value="' + k + '"' + (k === r.type ? " selected" : "") + ">" + TYPES[k] + "</option>"; }).join("") + "</select></label>" +
               '<label class="field" style="flex:1 1 110px">Horaire<input type="text" id="e-heure" value="' + esc(prog.horaire) + '" placeholder="18h - 21h"></label>' +
               '<label class="field" style="flex:1 1 100%">Lieu de cette répétition<input type="text" id="e-lieu" value="' + esc(prog.lieu) + '" placeholder="' + esc(lieuParDefaut()) + '"></label>' +
               '<label class="check" style="flex:1 1 100%"><input type="checkbox" data-rep-exc="' + esc(r.id) + '"' + (prog.exceptionnelle ? " checked" : "") + '> Date exceptionnelle <span class="muted">(le rappel prévient d’un changement de jour)</span></label>' +
@@ -1394,11 +1398,11 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
         }).join("") + "</div>";
       if (pr.length > 2) html += '<div class="rap-plus"><button type="button" class="linkish" data-action="rep-tout">' + (prVus.length < pr.length ? "Voir les " + (pr.length - prVus.length) + " suivantes" : "Voir moins") + "</button></div>";
       if (editRep === "new") {
-        var dn = isoPlus(today(), 1);
+        var dn = isoPlus(today(), 1), tn = typeGere(dn);
         html += '<div class="inline-form" style="margin-top:10px">' +
           '<label class="field" style="flex:1 1 150px">Date<input type="date" id="n-date" value="' + dn + '"></label>' +
-          '<label class="field" style="flex:1 1 150px">Répétition<select id="n-type">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '"' + (k === typeDuJour(dn) ? " selected" : "") + ">" + TYPES[k] + "</option>"; }).join("") + "</select></label>" +
-          '<label class="field" style="flex:1 1 110px">Horaire<input type="text" id="n-heure" value="' + esc(HORAIRE[typeDuJour(dn)]) + '" placeholder="18h - 21h"></label>' +
+          '<label class="field" style="flex:1 1 150px">Répétition<select id="n-type">' + geres.map(function (k) { return '<option value="' + k + '"' + (k === tn ? " selected" : "") + ">" + TYPES[k] + "</option>"; }).join("") + "</select></label>" +
+          '<label class="field" style="flex:1 1 110px">Horaire<input type="text" id="n-heure" value="' + esc(HORAIRE[tn]) + '" placeholder="18h - 21h"></label>' +
           '<div class="row" style="flex:1 1 100%"><button type="button" class="btn primary small" data-action="rep-add">Ajouter la répétition</button><button type="button" class="btn small" data-action="rep-fermer">Fermer</button></div></div>';
       } else {
         html += '<div style="margin-top:10px"><button type="button" class="btn ghost small" data-action="rep-new">+ Ajouter une répétition exceptionnelle</button></div>';
@@ -1859,7 +1863,8 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
     l.forEach(function (r) { deja[r.id] = true; });
     Object.keys(programmes).forEach(function (id) {
       var d = id.slice(0, 10);
-      if (!deja[id] && programmes[id].extra && !programmes[id].annulee && !programmes[id].masquee && d >= t && d <= isoPlus(t, 45)) l.push({ id: id, date: d, type: id.slice(11) });
+      /* Une date ajoutée puis annulée reste listée (message d'annulation à copier), comme une date habituelle ; « Supprimer » la retire. */
+      if (!deja[id] && programmes[id].extra && !programmes[id].masquee && d >= t && d <= isoPlus(t, 45)) l.push({ id: id, date: d, type: id.slice(11) });
     });
     return l.sort(function (a, b) { return a.date === b.date ? (a.type < b.type ? -1 : 1) : (a.date < b.date ? -1 : 1); });
   }
@@ -3308,7 +3313,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       }, echec);
       return;
     }
-    if (peutModifier && b.dataset.action && b.dataset.action.indexOf("rep-") === 0) {
+    if (b.dataset.action && b.dataset.action.indexOf("rep-") === 0 && (b.dataset.id ? gereRep(b.dataset.id.slice(11)) : typesGeres().length)) {
       var ra = b.dataset.action, rid = b.dataset.id;
       var lire = function (x) { var el = document.getElementById(x); return el ? el.value.trim() : ""; };
       if (ra === "rep-edit") { editRep = editRep === rid ? null : rid; afficher(); return; }
@@ -3358,7 +3363,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
         return;
       }
     }
-    if (b.dataset.sugg && rappelOuvert && peutModifier) {
+    if (b.dataset.sugg && rappelOuvert && gereRep(rappelOuvert.slice(11))) {
       var tyS = rappelOuvert.slice(11), lst = MOT_SUGG.concat(MOT_DEFAUT[tyS] && MOT_SUGG.indexOf(MOT_DEFAUT[tyS]) < 0 ? [MOT_DEFAUT[tyS]] : []);
       if (b.dataset.sugg === "vide") { enregistrerRappel(rappelOuvert, { note: "" }); return; }
       var choix = lst[Number(b.dataset.sugg)];
@@ -3367,7 +3372,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       enregistrerRappel(rappelOuvert, { note: lignes.join("\n") });
       return;
     }
-    if (b.dataset.action === "rappel-envoye" && rappelOuvert && peutModifier) { enregistrerRappel(rappelOuvert, { envoye: true }); toast("Rappel marqué comme envoyé."); return; }
+    if (b.dataset.action === "rappel-envoye" && rappelOuvert && gereRep(rappelOuvert.slice(11))) { enregistrerRappel(rappelOuvert, { envoye: true }); toast("Rappel marqué comme envoyé."); return; }
     if (b.dataset.dahira) { dahiraOuvert = b.dataset.dahira; apercuDahira = false; afficher(); window.scrollTo(0, 0); return; }
     if (b.dataset.mode && peutModifier && dahiraOuvert) {
       var md = b.dataset.mode;
@@ -3563,7 +3568,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       var suite = document.querySelector(t.value === "__autre" ? '[data-pf="titre"]' : '[data-pf="ere"]'); if (suite) suite.focus();
       return;
     }
-    if (t.dataset && t.dataset.repExc && peutModifier) {
+    if (t.dataset && t.dataset.repExc && gereRep(t.dataset.repExc.slice(11))) {
       enregistrerRappel(t.dataset.repExc, { exceptionnelle: t.checked });
       toast(t.checked ? "Marquée comme date exceptionnelle : le rappel préviendra du changement de jour." : "Ce n’est plus une date exceptionnelle.");
       return;
@@ -3595,7 +3600,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       db.doc("seances/" + seanceOuverte).update({ prevenus: pn }).catch(echec);
       return;
     }
-    if (rappelOuvert && peutModifier && /^r-(heure|lieu|kh|tout|de|a|note|taris|motif)$/.test(t.id)) {
+    if (rappelOuvert && gereRep(rappelOuvert.slice(11)) && /^r-(heure|lieu|kh|tout|de|a|note|taris|motif)$/.test(t.id)) {
       var f = t.id.slice(2), v;
       if (f === "motif") { enregistrerRappel(rappelOuvert, { motifAnnulation: t.value.trim() }); return; }
       if (f === "heure") enregistrerRappel(rappelOuvert, { horaire: t.value.trim() });
@@ -3626,7 +3631,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       return;
     }
     if (t.id === "n-date" && t.value) {
-      var nty = typeDuJour(t.value), sel = document.getElementById("n-type"), hh = document.getElementById("n-heure");
+      var nty = typeGere(t.value), sel = document.getElementById("n-type"), hh = document.getElementById("n-heure");
       if (sel) sel.value = nty; if (hh) hh.value = HORAIRE[nty] || "";
       return;
     }
@@ -3667,6 +3672,10 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
   /* Le dieuwrigne du Kourel 1 dirige aussi la répétition générale et le Kourel général (choix de l'utilisateur) ;
      sans dieuwrigne du Kourel 1, personne n'est affiché (on ne devine pas). */
   function kourelDieuwrigne(k) { return k === "k2" ? "k2" : "k1"; }
+  /* Gérer une répétition (rappel, changement de date, annulation, date exceptionnelle) : l'admin, et le dieuwrigne qui la dirige. */
+  function gereRep(ty) { return peutModifier || (!!moiCourant && (reglagesKourels.dieuwrigne || {})[kourelDieuwrigne(ty)] === moiCourant); }
+  function typesGeres() { return Object.keys(TYPES).filter(gereRep); }
+  function typeGere(jour) { var l = typesGeres(), t = typeDuJour(jour); return l.indexOf(t) > -1 ? t : l[0]; }
   function nomsDieuwrignes(k) { var m = dieuwrigneDe(kourelDieuwrigne(k)); return m ? [m.nom] : []; }
   function decideurCle(cle) {
     if (peutModifier) return true;
@@ -3845,7 +3854,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       return '<label class="field" style="flex:1 1 220px">Dieuwrigne du ' + TYPES[k] + '<select data-dieuwrigne="' + k + '"><option value="">Personne pour l’instant</option>' +
         l.map(function (m) { return '<option value="' + esc(m.id) + '"' + (d[k] === m.id ? " selected" : "") + ">" + esc(m.nom) + "</option>"; }).join("") + "</select></label>";
     };
-    app.insertAdjacentHTML("afterbegin", '<section class="panel"><h2>Dieuwrignes des kourels</h2><p class="muted">Chaque dieuwrigne décide du programme de son kourel (répétitions et dahira) ; les autres membres du Conservatoire et les membres peuvent proposer. Le dieuwrigne du Kourel 1 dirige aussi la répétition générale et le Kourel général. Seuls les membres ayant le rôle Conservatoire ou Admin peuvent être choisis.</p>' +
+    app.insertAdjacentHTML("afterbegin", '<section class="panel"><h2>Dieuwrignes des kourels</h2><p class="muted">Chaque dieuwrigne gère les répétitions de son kourel (rappel, changement de date, annulation, date exceptionnelle) et décide de son programme (répétitions et dahira) ; les autres membres du Conservatoire et les membres peuvent proposer. Le dieuwrigne du Kourel 1 dirige aussi la répétition générale et le Kourel général. Seuls les membres ayant le rôle Conservatoire ou Admin peuvent être choisis.</p>' +
       '<div class="row" style="margin-top:12px">' + choix("k1") + choix("k2") + "</div></section>");
   }
 
@@ -5593,7 +5602,8 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       (peutSuivi && tarisApi ? " Les Taris enregistrés par les membres s’écoutent aussi d’ici : prenez-en un, les autres voient qu’il est pris." : "") });
     if (peutSuivi) e.push({ vue: "seances", titre: "Répétitions", texte: peutModifier
       ? "Créez la séance du jour et faites l’appel : retards, absences, motifs et Taris. Préparez aussi les rappels WhatsApp des prochaines répétitions."
-      : "Créez la séance du jour et faites l’appel : retards, absences, motifs, sanctions et Taris." });
+      : "Créez la séance du jour et faites l’appel : retards, absences, motifs, sanctions et Taris." +
+        (typesGeres().length ? " Comme dieuwrigne, vous gérez aussi les répétitions que vous dirigez : rappel WhatsApp, changement de date, annulation, date exceptionnelle." : "") });
     /* Programme : le texte dépend du rôle (admin, dieuwrigne d'un kourel, autre membre du Conservatoire, membre). */
     var mesKourels = ["k1", "k2"].filter(function (k) { return (reglagesKourels.dieuwrigne || {})[k] === moiCourant; });
     e.push({ vue: "dahira", titre: "Programme", texte: !peutSuivi
@@ -5628,6 +5638,10 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
       if (!audiosApi) return null;
       if (peutSuivi) return { vue: "seances", titre: "Les audios des répétitions", texte: "Dans chaque séance, touchez « Enregistrer » (ou envoyez un fichier) : l’audio reste rangé avec la séance et son khassida, prêt à partager sur WhatsApp. Gardé un an, ou pour toujours s’il est épinglé." };
       return listeAudios().length ? { vue: "khassidas", titre: "Les audios des répétitions", texte: "Les audios enregistrés pendant les répétitions de votre kourel sont rangés ici, par séance : réécoutez-les quand vous voulez." } : null;
+    } },
+    { cle: "dieuwrigne-repetitions", contenu: function () {
+      if (peutModifier || !peutSuivi || !typesGeres().length) return null;
+      return { vue: "seances", titre: "Gérez vos répétitions", texte: "Comme dieuwrigne, vous avez maintenant « Prochaines répétitions » : préparez le rappel WhatsApp, changez la date ou le lieu, annulez, ou ajoutez une répétition exceptionnelle pour celles que vous dirigez." };
     } },
     { cle: "notifications", contenu: function () {
       if (!notifsApi || notifsEtat.abonne) return null;
