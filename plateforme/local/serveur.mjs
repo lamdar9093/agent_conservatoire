@@ -624,6 +624,86 @@ async function gereRepetition(sess, id) {
   return !!m && m[1] >= jourLocal() && decideChant(sess, { k: m[2] });
 }
 
+/* Répétition annulée, déplacée, ajoutée ou rétablie (par l'admin ou le dieuwrigne) : les membres du kourel sont prévenus
+   (demande de l'utilisateur, 6 décembre 2026), une minute après, pour laisser corriger une erreur. Un déplacement écrit deux fiches
+   (la nouvelle date, puis l'ancienne annulée ou effacée) : les deux mènent au même événement, rangé sous l'ancienne date.
+   « Retirer de la liste (sans message) » ne prévient personne. */
+const repAAnnoncer = new Map();
+function apresProgramme(id, avant, apres, auteur) {
+  const m = /^(\d{4}-\d{2}-\d{2})-(k1|k2|rg)$/.exec(id || "");
+  if (!m) return;
+  const attente = (cle) => repAAnnoncer.get(cle);
+  const oublier = (cle) => { const e = attente(cle); if (e) { clearTimeout(e.minuteur); repAAnnoncer.delete(cle); } };
+  const prevoir = (cle, ev) => {
+    if (ev.de.slice(0, 10) < jourLocal()) return;
+    oublier(cle);
+    ev.minuteur = setTimeout(() => { repAAnnoncer.delete(cle); annoncerRepetition(ev).catch((e) => console.error(e)); }, Number(process.env.DELAI_NOTIF_REPETITION || 60000));
+    repAAnnoncer.set(cle, { ...ev, auteur });
+  };
+  if (!apres) { if ((attente(id) || {}).sorte === "ajout") oublier(id); return; }
+  if (apres.masquee) { oublier(id); return; }
+  if (!avant && apres.extra && apres.deplaceeDe) return prevoir(apres.deplaceeDe, { sorte: "deplace", de: apres.deplaceeDe, vers: id, auteur });
+  if (!avant && apres.extra) return prevoir(id, { sorte: "ajout", de: id, auteur });
+  if (apres.annulee && !(avant && avant.annulee)) return prevoir(id, apres.deplaceeVers ? { sorte: "deplace", de: id, vers: apres.deplaceeVers, auteur } : { sorte: "annule", de: id, auteur });
+  if (avant && avant.annulee && !apres.annulee) {
+    if (attente(id)) oublier(id); else prevoir(id, { sorte: "retablie", de: id, auteur });
+  }
+}
+async function annoncerRepetition(ev) {
+  const lire = (x) => stock.lireDoc("programmes", x);
+  const p = await lire(ev.de), q = ev.vers ? await lire(ev.vers) : null;
+  if (ev.sorte === "annule" && !(p && p.annulee && !p.deplaceeVers)) return;
+  if (ev.sorte === "deplace" && !(q && !q.annulee && !q.masquee)) return;
+  if ((ev.sorte === "ajout" || ev.sorte === "retablie") && !(p && !p.annulee && !p.masquee)) return;
+  const type = ev.de.slice(11), jour = (x) => new Date(x.slice(0, 10) + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const membres = new Map((await stock.lireCollection("membres")).map((d) => [d.id, d.data]));
+  const dest = (await stock.lireCollection("_comptes")).map((c) => c.id).filter((cid) => {
+    const mb = membres.get(cid);
+    return cid !== ev.auteur && actif(mb) && (type === "rg" ? !!(mb.k1 || mb.k2) : !!mb[type]);
+  });
+  const nom = NOMS_SEANCES[type], fiche = (ev.vers ? q : p) || {}, heure = fiche.horaire ? ", " + fiche.horaire : "", lieu = fiche.lieu ? " · ⚠️ " + fiche.lieu : "";
+  const msg = ev.sorte === "annule" ? { titre: "❌ Répétition annulée", texte: nom + " · " + jour(ev.de) + (p.motifAnnulation ? " : " + p.motifAnnulation : "") + "." }
+    : ev.sorte === "deplace" ? { titre: "📅 Répétition déplacée", texte: nom + " : " + jour(ev.de) + " → " + jour(ev.vers) + heure + lieu }
+    : ev.sorte === "ajout" ? { titre: "📅 Répétition ajoutée", texte: nom + " · " + jour(ev.de) + heure + lieu }
+    : { titre: "✅ Répétition rétablie", texte: nom + " · " + jour(ev.de) + " a bien lieu" + heure + lieu };
+  await notifs.notifier(dest, { ...msg, texte: msg.texte.slice(0, 180), url: "/#dahira" });
+}
+
+/* Commentaire sur un audio de séance : sont prévenus l'auteur de l'audio et ceux qui ont déjà commenté au même endroit
+   (sur l'ensemble : ceux qui ont ajouté les audios de la séance et ceux qui ont commenté l'ensemble), sauf l'auteur du commentaire.
+   Plusieurs commentaires à la suite au même endroit : une seule notification, une minute après le dernier (demande de l'utilisateur, 6 décembre 2026). */
+const comsAAnnoncer = new Map();
+function annoncerCommentaire(sid, audio, depuis) {
+  const cle = sid + "~" + audio, e = comsAAnnoncer.get(cle) || { depuis };
+  clearTimeout(e.minuteur);
+  e.minuteur = setTimeout(() => { comsAAnnoncer.delete(cle); envoyerAnnonceCommentaires(sid, audio, e.depuis).catch((er) => console.error(er)); }, Number(process.env.DELAI_NOTIF_COMMENTAIRE || 60000));
+  comsAAnnoncer.set(cle, e);
+}
+async function envoyerAnnonceCommentaires(sid, audio, depuis) {
+  const coms = (await stock.lireCollection("commentairesAudios")).map((d) => d.data).filter((c) => c.seance === sid && (c.audio || "") === audio);
+  const nouveaux = coms.filter((c) => c.le >= depuis);
+  if (!nouveaux.length) return;
+  const audios = (await stock.lireCollection("audiosSeances")).map((d) => ({ id: d.id, ...d.data })).filter((a) => a.seance === sid);
+  const cible = audio ? audios.find((a) => a.id === audio) : null;
+  if (audio && !cible) return;
+  const interesses = new Set([...(audio ? [cible.par] : audios.map((a) => a.par)), ...coms.map((c) => c.membre)]);
+  const membres = new Map((await stock.lireCollection("membres")).map((d) => [d.id, d.data]));
+  const s = (await stock.lireDoc("seances", sid)) || {};
+  const jour = new Date(String(s.date || sid.slice(0, 10)) + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const sur = audio ? libelleAudio(cible) : "les audios du " + (NOMS_SEANCES[s.type] || "kourel") + " du " + jour;
+  for (const mid of interesses) {
+    if (!mid || !actif(membres.get(mid))) continue;
+    const pourLui = nouveaux.filter((c) => c.membre !== mid);
+    if (!pourLui.length) continue;
+    const un = pourLui.length === 1 ? pourLui[0] : null;
+    await notifs.notifier([mid], {
+      titre: un ? "💬 " + un.nom + " a commenté" : "💬 " + pourLui.length + " nouveaux commentaires",
+      texte: ((un ? "« " + un.texte + " »" : [...new Set(pourLui.map((c) => c.nom))].join(", ")) + " · sur " + sur).slice(0, 180),
+      url: "/#audios"
+    });
+  }
+}
+
 /* Ce qu'un compte voit d'une collection selon son rôle. */
 function filtrerPour(sess, col, docs, mesSeances) {
   if (sess.admin) return docs;
@@ -1041,8 +1121,10 @@ async function api(req, res, parts, sess) {
         if (!(await audiosSeancesVisibles(sess, [{ id: "x", data: { seance: sid, type: s.type } }])).length) return json(res, 403, { code: "invalid_argument", message: "Réservé au kourel de la répétition." });
         if (tropDenvois(sess.membre)) return json(res, 429, { code: "trop", message: "Trop d’envois rapprochés : réessayez dans une heure." });
         const id = Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
-        await stock.ecrireDoc("commentairesAudios", id, { seance: sid, type: s.type, audio, membre: sess.membre, nom: nomMoi, texte, le: Date.now() });
+        const le = Date.now();
+        await stock.ecrireDoc("commentairesAudios", id, { seance: sid, type: s.type, audio, membre: sess.membre, nom: nomMoi, texte, le });
         prevenir("commentairesAudios");
+        annoncerCommentaire(sid, audio, le);
         return json(res, 200, { ok: true, id });
       }
       if (req.method === "DELETE" && parts.length === 3 && nomValide(b || "")) {
@@ -1309,17 +1391,19 @@ async function api(req, res, parts, sess) {
   }
   const avantSeance = col === "seances" && req.method !== "DELETE" ? await stock.lireDoc("seances", id) : null;
   const avantMembre = col === "membres" && id && req.method !== "DELETE" ? await stock.lireDoc("membres", id) : null;
+  const avantProg = col === "programmes" && id ? await stock.lireDoc("programmes", id) : undefined;
+  const apresProg = async () => { if (col === "programmes" && id) apresProgramme(id, avantProg, await stock.lireDoc("programmes", id), sess.membre); };
   const apresSeance = async () => { if (col !== "seances") return; planifierTari(id, avantSeance); planifierSanctions(id, avantSeance, await stock.lireDoc("seances", id)); };
   // Nouveau khassida ajouté depuis Réglages : daté, puis annoncé aux membres.
   const nouveauKh = col === "khassidas" && req.method === "PUT" && id && !(await stock.lireDoc("khassidas", id));
   if (nouveauKh) corps.ajouteLe = Date.now();
-  if (req.method === "PUT") { await stock.ecrireDoc(col, id, corps); prevenir(col); await apresMembre(col, id, avantMembre); await apresSeance(); if (nouveauKh) annoncerKhassida(id, sess.membre); return json(res, 200, { ok: true }); }
+  if (req.method === "PUT") { await stock.ecrireDoc(col, id, corps); prevenir(col); await apresMembre(col, id, avantMembre); await apresSeance(); await apresProg(); if (nouveauKh) annoncerKhassida(id, sess.membre); return json(res, 200, { ok: true }); }
   if (req.method === "PATCH") {
     if (!(await stock.fusionnerDoc(col, id, corps))) return json(res, 404, { code: "not_found" });
-    prevenir(col); await apresMembre(col, id, avantMembre); await apresSeance(); return json(res, 200, { ok: true });
+    prevenir(col); await apresMembre(col, id, avantMembre); await apresSeance(); await apresProg(); return json(res, 200, { ok: true });
   }
   if (req.method === "DELETE") {
-    await stock.supprimerDoc(col, id); prevenir(col);
+    await stock.supprimerDoc(col, id); prevenir(col); await apresProg();
     // Séance supprimée (admin) : ses audios partent avec elle.
     if (col === "seances") {
       let n = 0;

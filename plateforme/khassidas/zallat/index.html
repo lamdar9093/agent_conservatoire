@@ -616,7 +616,7 @@ dialog.ms::backdrop { background: var(--scrim); }
     <p>Poème de louange et de supplication. Cheikh Ahmadou Bamba y proclame que toutes les créatures se soumettent à la puissance de Dieu, se tourne vers Lui en serviteur pour toujours, consacré au service du Prophète ﷺ, et lui offre ses louanges et ses prières. Il demande ensuite à Dieu de retourner le cœur des ennemis, la sécurité dans les deux demeures et des ouvertures (foutoûh) par les œuvres qui Lui plaisent. <i>Contexte historique (date, circonstances) à compléter par le Conservatoire.</i></p>
   </section>
   <section class="controls" aria-label="Réglages d’affichage">
-    <div class="seg-group" role="group" aria-label="Consignes du Kourel">
+    <div class="seg-group" role="group" aria-label="Consignes du Kourel" hidden>
       <button type="button" id="btn-k1" aria-pressed="false">Kourel 1</button>
       <button type="button" id="btn-k2" aria-pressed="true">Kourel 2</button>
     </div>
@@ -765,18 +765,8 @@ dialog.ms::backdrop { background: var(--scrim); }
   /* Frise numérotée : les lettres sont réservées aux acrostiches (Wadieuhtou), où elles forment un verset. */
   var PAGES = { 1: "Beuyites 1 à 9" };
   var GROUPES = [[1, 2, 3, 4, 5], [6, 7, 8, 9]];
-  var CONSIGNES = {
-    k1: { titre: "Consignes · Kourel 1", items: [
-      "Mètre basît sur les 9 beuyites : gardez la même carrure d’un beuyite à l’autre.",
-      "Rime en « -arâ » sur tout le poème : posez le « â » final sans le couper.",
-      "Enchaînez les deux hémistiches d’un beuyite d’un seul souffle ; respirez entre les beuyites, en décalé si besoin."
-    ] },
-    k2: { titre: "Consignes · Kourel 2", items: [
-      "Écoutez d’abord à vitesse 0,75× en suivant la phonétique.",
-      "Apprenez beuyite par beuyite avec la boucle, puis enchaînez deux beuyites.",
-      "Lettres à soigner dans ce khassida : " + AR("ع ح خ ص ض ق ث ذ") + ". Ne confondez pas « souwarâ » (" + AR("السُّوَر") + ", les sourates) et « souwarâ » (" + AR("الصُّوَر") + ", les formes)."
-    ] }
-  };
+  /* Plus de consignes Kourel 1 / Kourel 2 sur les pages des khassidas (demande de l'utilisateur, décembre 2026). */
+  var CONSIGNES = {};
   var ICON = {
     ms: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>',
@@ -888,7 +878,8 @@ dialog.ms::backdrop { background: var(--scrim); }
     $("#speed").textContent = state.speed === 1 ? "1×" : String(state.speed).replace(".", ",") + "×";
     audio.playbackRate = state.speed;
     var c = CONSIGNES[state.kourel];
-    $("#consignes").innerHTML = '<h2 class="section-title">' + esc(c.titre) + "</h2><ul>" +
+    $("#consignes").hidden = !c;
+    if (c) $("#consignes").innerHTML = '<h2 class="section-title">' + esc(c.titre) + "</h2><ul>" +
       c.items.map(function (i) { return "<li>" + i + "</li>"; }).join("") +
       "</ul>";
     if (state.scene) renderScene();
@@ -1631,13 +1622,6 @@ body.chrome-cache .mini-play { opacity: 1; transform: none; pointer-events: auto
   if (!/^https?:$/.test(location.protocol)) return;
   fetch("/api/moi", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
     if (m && m.connecte && !m.admin) document.body.classList.add("calage-admin-seul");
-    /* Un membre d'un seul kourel ne voit que les consignes de son kourel (pas de bouton pour l'autre).
-       Membres des deux kourels, Conservatoire et admin gardent le choix. */
-    if (m && m.connecte && m.role === "membre" && m.k1 !== m.k2) {
-      var bk = document.getElementById(m.k1 ? "btn-k1" : "btn-k2");
-      if (bk.getAttribute("aria-pressed") !== "true") bk.click();
-      bk.parentNode.hidden = true;
-    }
     /* Le réglage du calage est un outil de l'admin : caché pour tous, l'admin l'ouvre depuis le bas de la page. */
     if (m && m.connecte && m.admin) {
       var bo = document.getElementById("calage-ouvrir");

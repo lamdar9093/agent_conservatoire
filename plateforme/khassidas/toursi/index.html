@@ -1350,13 +1350,8 @@ dialog.ms::backdrop { background: var(--scrim); }
   /* Frise numérotée : les lettres sont réservées aux acrostiches (Wadieuhtou), où elles forment un verset. */
   var PAGES = { 1: "Ouverture et beuyites 1 à 4", 2: "Beuyites 5 à 10", 3: "Beuyites 11 à 16", 4: "Beuyites 17 à 22", 5: "Beuyites 23 à 28", 6: "Beuyites 29 à 34", 7: "Beuyites 35 à 40", 8: "Beuyites 41 à 46", 9: "Beuyites 47 à 52", 10: "Beuyites 53 à 58", 11: "Beuyites 59 à 64", 12: "Beuyites 65 à 70", 13: "Beuyites 71 à 76", 14: "Beuyites 77 à 82", 15: "Beuyites 83 à 88", 16: "Beuyites 89 à 94", 17: "Beuyites 95 à 100", 18: "Beuyites 101 à 106", 19: "Beuyites 107 à 112", 20: "Beuyites 113 à 118", 21: "Beuyites 119 à 124", 22: "Beuyites 125 à 130", 23: "Beuyites 131 à 136", 24: "Beuyites 137 à 142", 25: "Beuyites 143 à 148", 26: "Beuyites 149 à 154", 27: "Beuyites 155 à 159" };
   var GROUPES = [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [11, 12, 13, 14, 15, 16, 17, 18, 19, 20], [21, 22, 23, 24, 25, 26, 27, 28, 29, 30], [31, 32, 33, 34, 35, 36, 37, 38, 39, 40], [41, 42, 43, 44, 45, 46, 47, 48, 49, 50], [51, 52, 53, 54, 55, 56, 57, 58, 59, 60], [61, 62, 63, 64, 65, 66, 67, 68, 69, 70], [71, 72, 73, 74, 75, 76, 77, 78, 79, 80], [81, 82, 83, 84, 85, 86, 87, 88, 89, 90], [91, 92, 93, 94, 95, 96, 97, 98, 99, 100], [101, 102, 103, 104, 105, 106, 107, 108, 109, 110], [111, 112, 113, 114, 115, 116, 117, 118, 119, 120], [121, 122, 123, 124, 125, 126, 127, 128, 129, 130], [131, 132, 133, 134, 135, 136, 137, 138, 139, 140], [141, 142, 143, 144, 145, 146, 147, 148, 149, 150], [151, 152, 153, 154, 155, 156, 157, 158, 159]];
-  var CONSIGNES = {
-    k2: { titre: "Consignes · Kourel 2", items: [
-      "Écoutez d’abord à vitesse 0,75× en suivant la phonétique.",
-      "Avancez par groupes de 10 beuyites avec la frise et la boucle, puis enchaînez.",
-      "Lettres à soigner dans ce khassida : " + AR("ع ح خ ق ط ض ص ظ") + ". Dans « Toursî », le " + AR("ت") + " bien net et le " + AR("س") + " sans siffler."
-    ] }
-  };
+  /* Plus de consignes Kourel 1 / Kourel 2 sur les pages des khassidas (demande de l'utilisateur, décembre 2026). */
+  var CONSIGNES = {};
   var ICON = {
     ms: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>',
@@ -2213,13 +2208,6 @@ body.chrome-cache .mini-play { opacity: 1; transform: none; pointer-events: auto
   if (!/^https?:$/.test(location.protocol)) return;
   fetch("/api/moi", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
     if (m && m.connecte && !m.admin) document.body.classList.add("calage-admin-seul");
-    /* Un membre d'un seul kourel ne voit que les consignes de son kourel (pas de bouton pour l'autre).
-       Membres des deux kourels, Conservatoire et admin gardent le choix. */
-    if (m && m.connecte && m.role === "membre" && m.k1 !== m.k2) {
-      var bk = document.getElementById(m.k1 ? "btn-k1" : "btn-k2");
-      if (bk.getAttribute("aria-pressed") !== "true") bk.click();
-      bk.parentNode.hidden = true;
-    }
     /* Le réglage du calage est un outil de l'admin : caché pour tous, l'admin l'ouvre depuis le bas de la page. */
     if (m && m.connecte && m.admin) {
       var bo = document.getElementById("calage-ouvrir");
