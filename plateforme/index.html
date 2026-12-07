@@ -1952,8 +1952,7 @@ a.ev-pour:hover { text-decoration: underline; }
         "<div><h2>" + titre + "</h2><small>" + sous + "</small></div></header>" + (cartes || '<div class="prg-vide-col">' + vide + "</div>") + "</section>";
     };
     var html = datalistEres() +
-      '<section class="prg-intro"><h1>Programme</h1><p>' + (peutSuivi ? "Ce que chaque kourel chantera" : "Ce que votre kourel chantera") + ", avec l’ère de chaque khassida." +
-      (peutSuivi ? " Le dieuwrigne de chaque kourel décide ; les autres membres du Conservatoire proposent." : "") + "</p>" + actionsProgramme() + "</section>" +
+      '<section class="prg-intro"><h1>Programme</h1>' + actionsProgramme() + "</section>" +
       blocEvenementsProgramme() + (lectureDuMoment() && !lectureDansUnEvenement(lectureDuMoment()) ? carteLectureProgramme() : "") +
       '<span class="seg seg-full prg-seg" role="group" aria-label="Afficher">' +
         '<button type="button" data-prg-col="rep" aria-pressed="' + (prgCol === "rep") + '">' + '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>' + "Répétitions" + (pRep ? ' <span class="pastille">' + pRep + "</span>" : "") + "</button>" +
