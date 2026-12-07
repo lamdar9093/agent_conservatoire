@@ -164,9 +164,8 @@ async function badgePour(membre) {
   if (c.admin) n += Object.keys((await comptes.demandes()) || {}).length;
   if (suivi) {
     const dw = (((await stock.lireDoc("reglages", "kourels")) || {}).dieuwrigne) || {};
-    const evs = await evenementsParId();
     for (const ch of await stock.lireCollection("chants")) {
-      const info = await infoChantDate(ch.id, evs);
+      const info = infoChant(ch.id);
       if (info && info.date >= aujourdhui() && (c.admin || dw[kourelDecideur(info)] === membre)) n += (ch.data.items || []).filter((x) => x.statut === "propose").length;
     }
   }
@@ -576,31 +575,11 @@ function filtrerPourMembre(col, docs, moi, discipline, mesSeances) {
 
 /* Programme de chant : kourels concernés par une clé, et qui décide. */
 function infoChant(cle) {
-  const kourels = (k) => (k === "k1" ? ["k1"] : k === "k2" ? ["k2"] : ["k1", "k2"]);
   const m = /^(rep|dz)-(\d{4}-\d{2}-\d{2})-(k1|k2|rg|general)$/.exec(cle);
-  if (m) return { sorte: m[1], date: m[2], k: m[3], kourels: kourels(m[3]) };
-  // Événement (Magal, Gamou…) : ev-<id>-p1 (1er passage) ou p2 ; le kourel et la date viennent de l'événement (infoChantDate),
-  // pour que le programme retenu reste en place si le Conservatoire change la date ou qui chante.
-  const e = /^ev-([0-9a-f]{8})-(p1|p2)$/.exec(cle || "");
-  return e ? { sorte: "ev", ev: e[1], passage: e[2], date: null, k: null, kourels: [] } : null;
+  return m ? { sorte: m[1], date: m[2], k: m[3], kourels: m[3] === "k1" ? ["k1"] : m[3] === "k2" ? ["k2"] : ["k1", "k2"] } : null;
 }
-/* Kourel d'un passage : « K2 puis K1 » = 1er passage Kourel 2, 2e passage Kourel 1 ; sinon un seul passage. */
-function kourelPassage(qui, passage) {
-  if (qui === "k2k1") return passage === "p1" ? "k2" : "k1";
-  return passage === "p1" ? (qui === "k1" || qui === "k2" ? qui : "general") : null;
-}
-/* Comme infoChant, avec la date, le kourel et le nom de l'événement : un événement annulé ou supprimé n'a plus de programme. */
-async function infoChantDate(cle, evs) {
-  const info = infoChant(cle);
-  if (!info || info.sorte !== "ev") return info;
-  const e = evs ? evs.get(info.ev) : await stock.lireDoc("evenementsDahira", info.ev);
-  const k = e && kourelPassage(e.qui, info.passage);
-  if (!e || e.annule || !e.date || !k) return null;
-  // Événement sur plusieurs jours (Ramadan…) : son programme reste ouvert jusqu'au dernier jour.
-  return { ...info, date: e.fin && e.fin > e.date ? e.fin : e.date, debut: e.date, titre: e.titre, k, kourels: k === "k1" ? ["k1"] : k === "k2" ? ["k2"] : ["k1", "k2"] };
-}
-/* Collection « evenementsDahira » (et non « evenements » : /api/evenements est le flux des mises à jour en direct). */
-const evenementsParId = async () => new Map((await stock.lireCollection("evenementsDahira")).map((d) => [d.id, d.data]));
+/* Les événements n'ont pas de programme à eux : ce sont ceux de leurs répétitions et de leurs dahiras (choix de l'utilisateur).
+   Leur collection s'appelle « evenementsDahira » (et non « evenements » : /api/evenements est le flux des mises à jour en direct). */
 /* Sanctions (tenue, coiffure) : la commission de discipline, le dieuwrigne du kourel de la séance et l'admin.
    Le Conservatoire seul ne sanctionne pas (choix de l'utilisateur, 24 novembre 2026), sauf s'il a aussi la casquette Discipline. */
 async function peutSanctionner(sess, s) {
@@ -690,16 +669,14 @@ async function annoncerRepetition(ev) {
     : ev.sorte === "deplace" ? { titre: "📅 Répétition déplacée", texte: nom + " : " + jour(ev.de) + " → " + jour(ev.vers) + heure + lieu }
     : ev.sorte === "ajout" ? { titre: "📅 Répétition ajoutée", texte: nom + " · " + jour(ev.de) + heure + lieu }
     : { titre: "✅ Répétition rétablie", texte: nom + " · " + jour(ev.de) + " a bien lieu" + heure + lieu };
-  await notifs.notifier(dest, { ...msg, texte: (msg.texte + pour).slice(0, 180), url: "/#dahira" });
+  await notifs.notifier(dest, { ...msg, texte: (msg.texte + pour).slice(0, 180), url: "/#seances" });
 }
 
-/* --- Événements (Magal, Gamou, Kazu Rajab…) : demande de l'utilisateur, 7 décembre 2026 ---
-   evenementsDahira/{id} = { titre, date, fin (dernier jour, facultatif : Ramadan…), horaire, lieu, qui: general|k1|k2|k2k1, mot, annule, motifAnnulation, creePar, creeParNom, creeLe }
-   Le Conservatoire et l'admin créent et modifient (écriture générique, permission « suivi »). Le programme de chaque passage
-   est un programme de chant ordinaire (chants/ev-<id>-p1, p2) : le dieuwrigne du kourel qui chante décide (Kourel général : celui
-   du Kourel 1), les autres proposent ; clé ev-<id>-p1 / p2 (passage). Les répétitions de préparation sont des répétitions (programmes/…) avec evenement: <id>.
-   Les membres des kourels qui chantent sont prévenus une minute après (annonce, changement de date ou de lieu, annulation). */
-const QUI_EVENEMENT = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2", k2k1: "Kourel 2 puis Kourel 1" };
+/* --- Événements (Ramadan, Magal, Gamou, Kazu Rajab…) : demandes de l'utilisateur, 7 décembre 2026 ---
+   evenementsDahira/{id} = { titre, date, fin (dernier jour, facultatif : Ramadan…), horaire, lieu, mot, annule, motifAnnulation, creePar, creeParNom, creeLe }
+   Un événement est un contenant : ses répétitions et ses dahiras (par les dates, ou rattachées : programmes/….evenement) s'y rangent
+   d'eux-mêmes, avec leur programme habituel. Le Conservatoire et l'admin créent et modifient (écriture générique, permission « suivi »).
+   Tous les membres actifs sont prévenus une minute après (annonce, changement de date ou de lieu, annulation, rétablissement). */
 const evAAnnoncer = new Map();
 function apresEvenement(id, avant, apres, auteur) {
   const att = evAAnnoncer.get(id), sorte = att && att.sorte;
@@ -714,25 +691,24 @@ function apresEvenement(id, avant, apres, auteur) {
   if (apres.annule && !avant.annule) { if (sorte === "annonce" || sorte === "retabli") oublier(); else prevoir("annule"); return; }
   if (!apres.annule && avant.annule) { if (sorte === "annule") oublier(); else prevoir("retabli"); return; }
   if (apres.annule) return;
-  if (!["date", "fin", "horaire", "lieu", "qui"].some((k) => (avant[k] || "") !== (apres[k] || ""))) return;
+  if (!["date", "fin", "horaire", "lieu"].some((k) => (avant[k] || "") !== (apres[k] || ""))) return;
   prevoir(sorte === "annonce" || sorte === "retabli" ? sorte : "change");
 }
 async function annoncerEvenement(id, sorte, auteur) {
   const e = await stock.lireDoc("evenementsDahira", id);
   const fin = e && e.fin && e.fin > e.date ? e.fin : e && e.date;
   if (!e || !e.date || fin < jourLocal() || (sorte === "annule") !== !!e.annule) return;
-  const ks = e.qui === "k1" ? ["k1"] : e.qui === "k2" ? ["k2"] : ["k1", "k2"];
   const membres = new Map((await stock.lireCollection("membres")).map((d) => [d.id, d.data]));
-  const dest = (await stock.lireCollection("_comptes")).map((c) => c.id).filter((cid) => cid !== auteur && actif(membres.get(cid)) && ks.some((k) => membres.get(cid)[k]));
-  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1), qui = QUI_EVENEMENT[e.qui] ? " · " + QUI_EVENEMENT[e.qui] : "";
+  const dest = (await stock.lireCollection("_comptes")).map((c) => c.id).filter((cid) => cid !== auteur && actif(membres.get(cid)) && !!(membres.get(cid).k1 || membres.get(cid).k2));
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const quand = (fin !== e.date ? "Du " + jourFr(e.date) + " au " + jourFr(fin) : cap(jourFr(e.date))) + (e.horaire ? " · " + e.horaire : "");
-  const msg = sorte === "annonce" ? { titre: "📣 Nouvel événement : " + e.titre, texte: quand + qui + ". Programme et répétitions dans l’onglet Programme." }
-    : sorte === "change" ? { titre: "📅 " + e.titre + " : changement", texte: "Maintenant : " + quand + (e.lieu ? " · 📍 " + e.lieu : "") + qui + "." }
+  const msg = sorte === "annonce" ? { titre: "📣 Nouvel événement : " + e.titre, texte: quand + (e.lieu ? " · 📍 " + e.lieu : "") + ". Répétitions, dahiras et programme dans l’onglet Événements." }
+    : sorte === "change" ? { titre: "📅 " + e.titre + " : changement", texte: "Maintenant : " + quand + (e.lieu ? " · 📍 " + e.lieu : "") + "." }
     : sorte === "annule" ? { titre: "❌ Événement annulé : " + e.titre, texte: (fin !== e.date ? "Du " + jourFr(e.date) + " au " + jourFr(fin) : cap(jourFr(e.date))) + (e.motifAnnulation ? " : " + e.motifAnnulation : "") + "." }
-    : { titre: "✅ " + e.titre + " a bien lieu", texte: quand + qui + "." };
+    : { titre: "✅ " + e.titre + " a bien lieu", texte: quand + "." };
   await notifs.notifier(dest, { ...msg, texte: msg.texte.slice(0, 180), url: "/#evenements/" + id });
 }
-/* Événement supprimé : son programme part avec lui, ses répétitions de préparation restent (sans le lien). */
+/* Événement supprimé : ses répétitions rattachées restent prévues (sans le lien) ; un ancien programme d'événement (ev-…) part avec lui. */
 async function nettoyerEvenement(id) {
   let n = 0;
   for (const c of await stock.lireCollection("chants")) if (c.id.startsWith("ev-" + id + "-")) { await stock.supprimerDoc("chants", c.id); n++; }
@@ -881,9 +857,8 @@ async function khassidasVisibles(sess) {
     if (p.data.khassida && !p.data.annulee && date >= t && (type === "rg" || m[type])) ok.add(p.data.khassida);
   }
   // Programme de chant à venir de son kourel (ou des deux kourels ensemble) : khassidas retenus.
-  const evs = await evenementsParId();
   for (const c of await stock.lireCollection("chants")) {
-    const info = await infoChantDate(c.id, evs);
+    const info = infoChant(c.id);
     if (!info || info.date < t || !info.kourels.some((k) => m[k])) continue;
     for (const x of c.data.items || []) if (x.statut === "retenu" && x.khassida) ok.add(x.khassida);
   }
@@ -1145,8 +1120,8 @@ async function api(req, res, parts, sess) {
      Le dieuwrigne du kourel (reglages/kourels.dieuwrigne) et l'admin décident : ce qu'ils ajoutent est retenu.
      Un autre membre du Conservatoire propose : sa proposition attend que le dieuwrigne la retienne ou l'écarte. */
   if (parts[0] === "chants" && (parts.length > 2 || req.method !== "GET")) {
-    const cle = parts[1] || "", info = nomValide(cle) ? await infoChantDate(cle) : null;
-    if (!info) return json(res, 400, { code: "invalid_argument", message: "Ce programme n’existe plus (événement annulé ou supprimé)." });
+    const cle = parts[1] || "", info = infoChant(cle);
+    if (!info || !nomValide(cle)) return json(res, 400, { code: "invalid_argument" });
     // Un membre simple propose un khassida pour un événement à venir de son kourel, et peut retirer sa propre proposition.
     if (!peut(sess, "suivi")) {
       const mm = (await stock.lireDoc("membres", sess.membre)) || {};
@@ -1202,7 +1177,7 @@ async function api(req, res, parts, sess) {
       if (!cibles.length) cibles = await admins();
       const jour = new Date(info.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
       const it = items[items.length - 1];
-      notifs.notifier(cibles.filter((x) => x !== sess.membre), { titre: "💡 Proposition pour le programme", texte: moiNom + " propose « " + it.titre + " » pour " + (info.sorte === "rep" ? "la répétition du " + jour : info.sorte === "ev" ? info.titre : "le dahira du " + jour) + ".", url: info.sorte === "ev" ? "/#evenements/" + info.ev : "/#dahira" }).catch((e) => console.error(e));
+      notifs.notifier(cibles.filter((x) => x !== sess.membre), { titre: "💡 Proposition pour le programme", texte: moiNom + " propose « " + it.titre + " » pour " + (info.sorte === "rep" ? "la répétition du " : "le dahira du ") + jour + ".", url: info.sorte === "rep" ? "/#seances" : "/#dahira" }).catch((e) => console.error(e));
     }
     return json(res, 200, { ok: true, decideur, message });
   }
