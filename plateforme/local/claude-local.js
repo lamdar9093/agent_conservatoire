@@ -9,6 +9,7 @@
    - use("taris") : Taris enregistrés (envoyer l'audio avec sa progression, prendre, laisser, répondre)
    - use("notifs") : notifications sur le téléphone (clé, abonnement de l'appareil, essai)
    - use("audiosSeances") : audios des répétitions rangés dans chaque séance (ajouter, renommer, épingler, retirer, place sur le disque)
+   - use("lectures") : lecture partagée (Ramadan, Magal…) : lancer, modifier, prendre une part, la marquer lue, confier
    Chargé automatiquement par plateforme/local/serveur.mjs ; index.html n'est pas modifié. */
 (function () {
   "use strict";
@@ -210,7 +211,18 @@
     retirerCommentaire: function (id) { return appel("DELETE", "audios-seances/commentaires/" + encodeURIComponent(id)).then(function (r) { rafraichir("commentairesAudios"); return r; }); }
   });
 
-  var caps = { db: db, user: user, downloads: downloads, messages: messages, programme: programme, taris: taris, notifs: notifs, audiosSeances: audiosSeances };
+  /* Lecture partagée (voir serveur.mjs : /api/lectures) */
+  function lect(methode, ch, corps) { return appel(methode, ch, corps).then(function (r) { rafraichir("lectures"); return r; }); }
+  var lectures = Object.freeze({
+    creer: function (data) { return lect("POST", "lectures", data); },
+    maj: function (id, data) { return lect("PATCH", "lectures/" + encodeURIComponent(id), data); },
+    supprimer: function (id) { return lect("DELETE", "lectures/" + encodeURIComponent(id)); },
+    ajouterKh: function (id, data) { return lect("POST", "lectures/" + encodeURIComponent(id) + "/khassidas", data); },
+    retirerKh: function (id, kid) { return lect("DELETE", "lectures/" + encodeURIComponent(id) + "/khassidas/" + encodeURIComponent(kid)); },
+    part: function (id, pid, action, membre) { return lect("POST", "lectures/" + encodeURIComponent(id) + "/parts/" + encodeURIComponent(pid), { action: action, membre: membre || "" }); }
+  });
+
+  var caps = { db: db, user: user, downloads: downloads, messages: messages, programme: programme, taris: taris, notifs: notifs, audiosSeances: audiosSeances, lectures: lectures };
   window.claude = Object.freeze({
     use: function (nom) {
       if (nom === "comptes") return admin().then(function (a) { return a ? comptes : null; });

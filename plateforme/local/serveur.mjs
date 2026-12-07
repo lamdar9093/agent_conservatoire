@@ -39,11 +39,11 @@ const TYPES = {
    - admin         : tout (accès des membres, numéros WhatsApp, membres, rappels, dahira, khassidas, réglages) */
 const ROLES = { membre: new Set(), conservatoire: new Set(["suivi"]), admin: null };
 // Collection -> permission nécessaire pour la modifier et la lire en entier (sinon : administrateur seulement).
-const PERMISSION_COLLECTION = { seances: "suivi", evaluations: "suivi" };
+const PERMISSION_COLLECTION = { seances: "suivi", evaluations: "suivi", evenementsDahira: "suivi" };
 const roleDe = (sess) => (sess.admin ? "admin" : sess.conservatoire ? "conservatoire" : "membre");
 const peut = (sess, perm) => { const r = ROLES[roleDe(sess)]; return r === null || (!!perm && r.has(perm)); };
 // Collections lisibles par un membre (les autres sont réservées à l'administrateur).
-const LECTURE_MEMBRE = new Set(["membres", "seances", "khassidas", "dahiras", "programmes", "evaluations", "chants", "reglages", "taris", "audiosSeances", "commentairesAudios"]);
+const LECTURE_MEMBRE = new Set(["membres", "seances", "khassidas", "dahiras", "programmes", "evaluations", "chants", "reglages", "taris", "audiosSeances", "commentairesAudios", "lectures", "evenementsDahira"]);
 // Fichiers accessibles sans connexion (le logo et les icônes de /marque/ aussi : page de connexion, onglet, écran d'accueil).
 const PUBLICS = new Set(["/connexion.html", "/local/connexion.js", "/favicon.ico", "/sw.js"]);
 const estPublic = (rel) => PUBLICS.has(rel) || /^\/marque\/[\w.-]+$/.test(rel);
@@ -164,8 +164,9 @@ async function badgePour(membre) {
   if (c.admin) n += Object.keys((await comptes.demandes()) || {}).length;
   if (suivi) {
     const dw = (((await stock.lireDoc("reglages", "kourels")) || {}).dieuwrigne) || {};
+    const evs = await evenementsParId();
     for (const ch of await stock.lireCollection("chants")) {
-      const info = infoChant(ch.id);
+      const info = await infoChantDate(ch.id, evs);
       if (info && info.date >= aujourdhui() && (c.admin || dw[kourelDecideur(info)] === membre)) n += (ch.data.items || []).filter((x) => x.statut === "propose").length;
     }
   }
@@ -575,9 +576,30 @@ function filtrerPourMembre(col, docs, moi, discipline, mesSeances) {
 
 /* Programme de chant : kourels concernés par une clé, et qui décide. */
 function infoChant(cle) {
+  const kourels = (k) => (k === "k1" ? ["k1"] : k === "k2" ? ["k2"] : ["k1", "k2"]);
   const m = /^(rep|dz)-(\d{4}-\d{2}-\d{2})-(k1|k2|rg|general)$/.exec(cle);
-  return m ? { sorte: m[1], date: m[2], k: m[3], kourels: m[3] === "k1" ? ["k1"] : m[3] === "k2" ? ["k2"] : ["k1", "k2"] } : null;
+  if (m) return { sorte: m[1], date: m[2], k: m[3], kourels: kourels(m[3]) };
+  // Événement (Magal, Gamou…) : ev-<id>-p1 (1er passage) ou p2 ; le kourel et la date viennent de l'événement (infoChantDate),
+  // pour que le programme retenu reste en place si le Conservatoire change la date ou qui chante.
+  const e = /^ev-([0-9a-f]{8})-(p1|p2)$/.exec(cle || "");
+  return e ? { sorte: "ev", ev: e[1], passage: e[2], date: null, k: null, kourels: [] } : null;
 }
+/* Kourel d'un passage : « K2 puis K1 » = 1er passage Kourel 2, 2e passage Kourel 1 ; sinon un seul passage. */
+function kourelPassage(qui, passage) {
+  if (qui === "k2k1") return passage === "p1" ? "k2" : "k1";
+  return passage === "p1" ? (qui === "k1" || qui === "k2" ? qui : "general") : null;
+}
+/* Comme infoChant, avec la date, le kourel et le nom de l'événement : un événement annulé ou supprimé n'a plus de programme. */
+async function infoChantDate(cle, evs) {
+  const info = infoChant(cle);
+  if (!info || info.sorte !== "ev") return info;
+  const e = evs ? evs.get(info.ev) : await stock.lireDoc("evenementsDahira", info.ev);
+  const k = e && kourelPassage(e.qui, info.passage);
+  if (!e || e.annule || !e.date || !k) return null;
+  return { ...info, date: e.date, titre: e.titre, k, kourels: k === "k1" ? ["k1"] : k === "k2" ? ["k2"] : ["k1", "k2"] };
+}
+/* Collection « evenementsDahira » (et non « evenements » : /api/evenements est le flux des mises à jour en direct). */
+const evenementsParId = async () => new Map((await stock.lireCollection("evenementsDahira")).map((d) => [d.id, d.data]));
 /* Sanctions (tenue, coiffure) : la commission de discipline, le dieuwrigne du kourel de la séance et l'admin.
    Le Conservatoire seul ne sanctionne pas (choix de l'utilisateur, 24 novembre 2026), sauf s'il a aussi la casquette Discipline. */
 async function peutSanctionner(sess, s) {
@@ -662,11 +684,60 @@ async function annoncerRepetition(ev) {
     return cid !== ev.auteur && actif(mb) && (type === "rg" ? !!(mb.k1 || mb.k2) : !!mb[type]);
   });
   const nom = NOMS_SEANCES[type], fiche = (ev.vers ? q : p) || {}, heure = fiche.horaire ? ", " + fiche.horaire : "", lieu = fiche.lieu ? " · ⚠️ " + fiche.lieu : "";
+  const evt = fiche.evenement || (p && p.evenement) ? await stock.lireDoc("evenementsDahira", fiche.evenement || p.evenement) : null, pour = evt && !evt.annule ? " · pour " + evt.titre : "";
   const msg = ev.sorte === "annule" ? { titre: "❌ Répétition annulée", texte: nom + " · " + jour(ev.de) + (p.motifAnnulation ? " : " + p.motifAnnulation : "") + "." }
     : ev.sorte === "deplace" ? { titre: "📅 Répétition déplacée", texte: nom + " : " + jour(ev.de) + " → " + jour(ev.vers) + heure + lieu }
     : ev.sorte === "ajout" ? { titre: "📅 Répétition ajoutée", texte: nom + " · " + jour(ev.de) + heure + lieu }
     : { titre: "✅ Répétition rétablie", texte: nom + " · " + jour(ev.de) + " a bien lieu" + heure + lieu };
-  await notifs.notifier(dest, { ...msg, texte: msg.texte.slice(0, 180), url: "/#dahira" });
+  await notifs.notifier(dest, { ...msg, texte: (msg.texte + pour).slice(0, 180), url: "/#dahira" });
+}
+
+/* --- Événements (Magal, Gamou, Kazu Rajab…) : demande de l'utilisateur, 7 décembre 2026 ---
+   evenementsDahira/{id} = { titre, date, horaire, lieu, qui: general|k1|k2|k2k1, mot, annule, motifAnnulation, creePar, creeParNom, creeLe }
+   Le Conservatoire et l'admin créent et modifient (écriture générique, permission « suivi »). Le programme de chaque passage
+   est un programme de chant ordinaire (chants/ev-<id>-p1, p2) : le dieuwrigne du kourel qui chante décide (Kourel général : celui
+   du Kourel 1), les autres proposent ; clé ev-<id>-p1 / p2 (passage). Les répétitions de préparation sont des répétitions (programmes/…) avec evenement: <id>.
+   Les membres des kourels qui chantent sont prévenus une minute après (annonce, changement de date ou de lieu, annulation). */
+const QUI_EVENEMENT = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2", k2k1: "Kourel 2 puis Kourel 1" };
+const evAAnnoncer = new Map();
+function apresEvenement(id, avant, apres, auteur) {
+  const att = evAAnnoncer.get(id), sorte = att && att.sorte;
+  const oublier = () => { if (att) { clearTimeout(att.minuteur); evAAnnoncer.delete(id); } };
+  const prevoir = (s) => {
+    oublier();
+    const e = { sorte: s, minuteur: setTimeout(() => { evAAnnoncer.delete(id); annoncerEvenement(id, s, auteur).catch((er) => console.error(er)); }, Number(process.env.DELAI_NOTIF_EVENEMENT || 60000)) };
+    evAAnnoncer.set(id, e);
+  };
+  if (!apres) { oublier(); nettoyerEvenement(id).catch((er) => console.error(er)); return; }
+  if (!avant) { if (!apres.annule) prevoir("annonce"); return; }
+  if (apres.annule && !avant.annule) { if (sorte === "annonce" || sorte === "retabli") oublier(); else prevoir("annule"); return; }
+  if (!apres.annule && avant.annule) { if (sorte === "annule") oublier(); else prevoir("retabli"); return; }
+  if (apres.annule) return;
+  if (!["date", "horaire", "lieu", "qui"].some((k) => (avant[k] || "") !== (apres[k] || ""))) return;
+  prevoir(sorte === "annonce" || sorte === "retabli" ? sorte : "change");
+}
+async function annoncerEvenement(id, sorte, auteur) {
+  const e = await stock.lireDoc("evenementsDahira", id);
+  if (!e || !e.date || e.date < jourLocal() || (sorte === "annule") !== !!e.annule) return;
+  const ks = e.qui === "k1" ? ["k1"] : e.qui === "k2" ? ["k2"] : ["k1", "k2"];
+  const membres = new Map((await stock.lireCollection("membres")).map((d) => [d.id, d.data]));
+  const dest = (await stock.lireCollection("_comptes")).map((c) => c.id).filter((cid) => cid !== auteur && actif(membres.get(cid)) && ks.some((k) => membres.get(cid)[k]));
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1), qui = QUI_EVENEMENT[e.qui] ? " · " + QUI_EVENEMENT[e.qui] : "";
+  const quand = cap(jourFr(e.date)) + (e.horaire ? " · " + e.horaire : "");
+  const msg = sorte === "annonce" ? { titre: "📣 Nouvel événement : " + e.titre, texte: quand + qui + ". Programme et répétitions dans l’onglet Programme." }
+    : sorte === "change" ? { titre: "📅 " + e.titre + " : changement", texte: "Maintenant : " + quand + (e.lieu ? " · 📍 " + e.lieu : "") + qui + "." }
+    : sorte === "annule" ? { titre: "❌ Événement annulé : " + e.titre, texte: cap(jourFr(e.date)) + (e.motifAnnulation ? " : " + e.motifAnnulation : "") + "." }
+    : { titre: "✅ " + e.titre + " a bien lieu", texte: quand + qui + "." };
+  await notifs.notifier(dest, { ...msg, texte: msg.texte.slice(0, 180), url: "/#evenements/" + id });
+}
+/* Événement supprimé : son programme part avec lui, ses répétitions de préparation restent (sans le lien). */
+async function nettoyerEvenement(id) {
+  let n = 0;
+  for (const c of await stock.lireCollection("chants")) if (c.id.startsWith("ev-" + id + "-")) { await stock.supprimerDoc("chants", c.id); n++; }
+  if (n) prevenir("chants");
+  let r = 0;
+  for (const p of await stock.lireCollection("programmes")) if (p.data.evenement === id) { await stock.fusionnerDoc("programmes", p.id, { evenement: "" }); r++; }
+  if (r) prevenir("programmes");
 }
 
 /* Commentaire sur un audio de séance : sont prévenus l'auteur de l'audio et ceux qui ont déjà commenté au même endroit
@@ -704,6 +775,78 @@ async function envoyerAnnonceCommentaires(sid, audio, depuis) {
   }
 }
 
+/* --- Lecture partagée (Ramadan, Magal, Gamou…) : demande de l'utilisateur, 7 décembre 2026 ---
+   lectures/{id} = { titre, debut, fin, intention, creePar, creeParNom, creeLe, complet, completLe, completAnnonce,
+     khassidas: [{ id, khassida (répertoire) ou "", titre, vers, parts: [{ id, num, nb, de, a, pris, prisNom, prisLe, lu, luLe, luPar }] }] }
+   Le Conservatoire et l'admin la lancent et la gèrent (ajouter un khassida, confier ou libérer une part, corriger).
+   Chaque membre prend une part (3 non lues au plus à la fois), la lit chez lui, puis la marque « lue » à partir du premier jour.
+   Tout le monde voit qui lit quoi (comme les Taris : ça motive). Écriture seulement par /api/lectures (verrou par lecture). */
+const ISO_JOUR = /^\d{4}-\d{2}-\d{2}$/;
+const verrousLecture = new Map();
+function avecVerrou(cle, fn) {
+  const p = (verrousLecture.get(cle) || Promise.resolve()).then(fn, fn);
+  verrousLecture.set(cle, p.catch(() => {}));
+  return p;
+}
+function partsDe(vers, nb) {
+  nb = Math.max(1, Math.min(20, Math.floor(Number(nb) || 1)));
+  if (vers && nb > vers) nb = vers;
+  const l = [];
+  let de = 1;
+  for (let i = 0; i < nb; i++) {
+    const n = vers ? Math.floor(vers / nb) + (i < vers % nb ? 1 : 0) : 0;
+    l.push({ id: crypto.randomBytes(4).toString("hex"), num: i + 1, nb, de: vers && nb > 1 ? de : null, a: vers && nb > 1 ? de + n - 1 : null,
+      pris: null, prisNom: "", prisLe: 0, lu: false, luLe: 0, luPar: "" });
+    de += n;
+  }
+  return l;
+}
+async function khassidaDeLecture(c) {
+  const kh = c && c.khassida && nomValide(String(c.khassida)) ? await stock.lireDoc("khassidas", String(c.khassida)) : null;
+  const titre = kh ? kh.titre : String((c && c.titre) || "").trim().slice(0, 120);
+  if (!titre) return null;
+  const v = Math.floor(Number(c.vers) || 0), vers = kh && Number(kh.vers) > 0 ? Number(kh.vers) : (v > 0 && v <= 2000 ? v : null);
+  return { id: crypto.randomBytes(4).toString("hex"), khassida: kh ? String(c.khassida) : "", titre, vers, parts: partsDe(vers, c.parts) };
+}
+const toutesLesParts = (L) => (L.khassidas || []).flatMap((k) => (k.parts || []).map((p) => ({ k, p })));
+const lectureComplete = (L) => { const t = toutesLesParts(L); return t.length > 0 && t.every((x) => x.p.lu); };
+function libellePart(k, p) {
+  if (p.nb > 1) return k.titre + (p.de ? (p.de === p.a ? ", beuyite " + p.de : ", beuyites " + p.de + " à " + p.a) : ", partie " + p.num + " sur " + p.nb);
+  return k.titre + (k.vers ? ", en entier" : "");
+}
+const jourFr = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+/* Tous ceux qui ont un accès (un membre en pause aussi : la lecture n'est pas une présence), sauf les partis. */
+async function lecteursPossibles(sauf) {
+  const membres = new Map((await stock.lireCollection("membres")).map((d) => [d.id, d.data]));
+  return (await stock.lireCollection("_comptes")).map((c) => c.id).filter((id) => id !== sauf && membres.has(id) && (membres.get(id).statut || "actif") !== "parti");
+}
+const minuteursLecture = new Map();
+function plusTard(cle, fn) {
+  clearTimeout(minuteursLecture.get(cle));
+  minuteursLecture.set(cle, setTimeout(() => { minuteursLecture.delete(cle); fn().catch((e) => console.error(e)); }, Number(process.env.DELAI_NOTIF_LECTURE || 60000)));
+}
+/* Lancement : tout le monde est prévenu une minute après (le temps de corriger), avec le lien pour choisir sa part. */
+function annoncerLecture(id, auteur) {
+  plusTard("lance~" + id, async () => {
+    const L = await stock.lireDoc("lectures", id);
+    if (!L || L.fin < jourLocal()) return;
+    const n = toutesLesParts(L).length;
+    await notifs.notifier(await lecteursPossibles(auteur), { titre: "🌙 " + L.titre,
+      texte: ("Choisissez votre part : " + n + " part" + (n > 1 ? "s" : "") + " à se répartir, du " + jourFr(L.debut) + " au " + jourFr(L.fin) + ".").slice(0, 180), url: "/#lectures/" + id });
+  });
+}
+/* Dernière part lue : tout le monde est prévenu une seule fois (une minute après, au cas où la case était cochée par erreur). */
+function annoncerLectureComplete(id) {
+  plusTard("complete~" + id, async () => {
+    const L = await stock.lireDoc("lectures", id);
+    if (!L || !lectureComplete(L) || L.completAnnonce) return;
+    await stock.fusionnerDoc("lectures", id, { completAnnonce: true });
+    const n = toutesLesParts(L).length;
+    await notifs.notifier(await lecteursPossibles(null), { titre: "🤲 " + L.titre + " : lecture complète",
+      texte: "Alhamdoulillah ! Les " + n + " parts ont été lues. Merci à tous.", url: "/#lectures/" + id });
+  });
+}
+
 /* Ce qu'un compte voit d'une collection selon son rôle. */
 function filtrerPour(sess, col, docs, mesSeances) {
   if (sess.admin) return docs;
@@ -736,10 +879,15 @@ async function khassidasVisibles(sess) {
     if (p.data.khassida && !p.data.annulee && date >= t && (type === "rg" || m[type])) ok.add(p.data.khassida);
   }
   // Programme de chant à venir de son kourel (ou des deux kourels ensemble) : khassidas retenus.
+  const evs = await evenementsParId();
   for (const c of await stock.lireCollection("chants")) {
-    const info = infoChant(c.id);
+    const info = await infoChantDate(c.id, evs);
     if (!info || info.date < t || !info.kourels.some((k) => m[k])) continue;
     for (const x of c.data.items || []) if (x.statut === "retenu" && x.khassida) ok.add(x.khassida);
+  }
+  // Lecture partagée en cours ou à venir : ses khassidas s'ouvrent pour tous ceux qui lisent.
+  for (const l of await stock.lireCollection("lectures")) {
+    if (l.data.fin && l.data.fin >= t) for (const k of l.data.khassidas || []) if (k.khassida) ok.add(k.khassida);
   }
   for (const s of await stock.lireCollection("seances")) {
     const kh = s.data.tariDetail && s.data.tariDetail.khassida;
@@ -995,8 +1143,8 @@ async function api(req, res, parts, sess) {
      Le dieuwrigne du kourel (reglages/kourels.dieuwrigne) et l'admin décident : ce qu'ils ajoutent est retenu.
      Un autre membre du Conservatoire propose : sa proposition attend que le dieuwrigne la retienne ou l'écarte. */
   if (parts[0] === "chants" && (parts.length > 2 || req.method !== "GET")) {
-    const cle = parts[1] || "", info = infoChant(cle);
-    if (!info || !nomValide(cle)) return json(res, 400, { code: "invalid_argument" });
+    const cle = parts[1] || "", info = nomValide(cle) ? await infoChantDate(cle) : null;
+    if (!info) return json(res, 400, { code: "invalid_argument", message: "Ce programme n’existe plus (événement annulé ou supprimé)." });
     // Un membre simple propose un khassida pour un événement à venir de son kourel, et peut retirer sa propre proposition.
     if (!peut(sess, "suivi")) {
       const mm = (await stock.lireDoc("membres", sess.membre)) || {};
@@ -1052,7 +1200,7 @@ async function api(req, res, parts, sess) {
       if (!cibles.length) cibles = await admins();
       const jour = new Date(info.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
       const it = items[items.length - 1];
-      notifs.notifier(cibles.filter((x) => x !== sess.membre), { titre: "💡 Proposition pour le programme", texte: moiNom + " propose « " + it.titre + " » pour " + (info.sorte === "rep" ? "la répétition du " : "le dahira du ") + jour + ".", url: "/#dahira" }).catch((e) => console.error(e));
+      notifs.notifier(cibles.filter((x) => x !== sess.membre), { titre: "💡 Proposition pour le programme", texte: moiNom + " propose « " + it.titre + " » pour " + (info.sorte === "rep" ? "la répétition du " + jour : info.sorte === "ev" ? info.titre + " (" + jour + ")" : "le dahira du " + jour) + ".", url: info.sorte === "ev" ? "/#evenements/" + info.ev : "/#dahira" }).catch((e) => console.error(e));
     }
     return json(res, 200, { ok: true, decideur, message });
   }
@@ -1298,6 +1446,98 @@ async function api(req, res, parts, sess) {
     return json(res, 405, { code: "invalid_argument" });
   }
 
+  /* --- Lecture partagée (voir lectureComplete, annoncerLecture) --- */
+  if (parts[0] === "lectures" && (parts.length > 1 || req.method !== "GET")) {
+    const gere = peut(sess, "suivi");
+    const moiNom = ((await stock.lireDoc("membres", sess.membre)) || {}).nom || sess.membre;
+    const c = req.method === "POST" || req.method === "PATCH" ? await lireCorps(req).catch(() => ({})) : {};
+    const texte = (x, n) => String(x == null ? "" : x).trim().slice(0, n);
+    const refus = (code, message, statut) => json(res, statut || 400, { code, message });
+    const datesOk = (debut, fin) => ISO_JOUR.test(debut) && ISO_JOUR.test(fin) && fin >= debut && (new Date(fin) - new Date(debut)) / 86400000 <= 120;
+    if (parts.length === 1 && req.method === "POST") {
+      if (!gere) return refus("invalid_argument", "Seuls le Conservatoire et l’admin lancent une lecture partagée.", 403);
+      const titre = texte(c.titre, 80), debut = String(c.debut || ""), fin = String(c.fin || "");
+      if (!titre) return refus("titre", "Donnez un nom à la lecture.");
+      if (!datesOk(debut, fin)) return refus("dates", "Vérifiez les dates : la fin après le début, quatre mois au plus.");
+      if (fin < jourLocal()) return refus("dates", "La date de fin est déjà passée.");
+      const khs = [];
+      for (const x of (Array.isArray(c.khassidas) ? c.khassidas : []).slice(0, 40)) { const k = await khassidaDeLecture(x); if (k) khs.push(k); }
+      if (!khs.length) return refus("khassidas", "Ajoutez au moins un khassida.");
+      if (khs.reduce((n, k) => n + k.parts.length, 0) > 300) return refus("trop", "300 parts au plus : réduisez le nombre de parts.");
+      const id = debut + "-" + crypto.randomBytes(3).toString("hex");
+      await stock.ecrireDoc("lectures", id, { titre, debut, fin, intention: texte(c.intention, 300), khassidas: khs,
+        creePar: sess.membre, creeParNom: moiNom, creeLe: Date.now(), complet: false });
+      prevenir("lectures");
+      annoncerLecture(id, sess.membre);
+      return json(res, 200, { ok: true, id });
+    }
+    const id = parts[1];
+    if (!nomValide(id || "")) return refus("invalid_argument", "Lecture inconnue.");
+    return avecVerrou(id, async () => {
+      const L = await stock.lireDoc("lectures", id);
+      if (!L) return refus("not_found", "Cette lecture n’existe plus.", 404);
+      const t0 = jourLocal(), etaitComplete = lectureComplete(L);
+      let confie = null;
+      if (parts.length === 2 && req.method === "DELETE") {
+        if (!gere) return refus("invalid_argument", "Seuls le Conservatoire et l’admin suppriment une lecture.", 403);
+        await stock.supprimerDoc("lectures", id);
+        prevenir("lectures");
+        return json(res, 200, { ok: true });
+      }
+      if (parts.length === 2 && req.method === "PATCH") {
+        if (!gere) return refus("invalid_argument", "Seuls le Conservatoire et l’admin modifient la lecture.", 403);
+        const titre = c.titre !== undefined ? texte(c.titre, 80) : L.titre, debut = c.debut !== undefined ? String(c.debut) : L.debut, fin = c.fin !== undefined ? String(c.fin) : L.fin;
+        if (!titre) return refus("titre", "Donnez un nom à la lecture.");
+        if (!datesOk(debut, fin)) return refus("dates", "Vérifiez les dates : la fin après le début, quatre mois au plus.");
+        Object.assign(L, { titre, debut, fin });
+        if (c.intention !== undefined) L.intention = texte(c.intention, 300);
+      } else if (parts[2] === "khassidas" && !parts[3] && req.method === "POST") {
+        if (!gere) return refus("invalid_argument", "Seuls le Conservatoire et l’admin ajoutent un khassida.", 403);
+        const k = await khassidaDeLecture(c);
+        if (!k) return refus("titre", "Choisissez un khassida ou écrivez son titre.");
+        if ((L.khassidas || []).length >= 40 || toutesLesParts(L).length + k.parts.length > 300) return refus("trop", "La lecture est déjà bien remplie (300 parts au plus).");
+        L.khassidas = (L.khassidas || []).concat([k]);
+      } else if (parts[2] === "khassidas" && parts[3] && req.method === "DELETE") {
+        if (!gere) return refus("invalid_argument", "Seuls le Conservatoire et l’admin retirent un khassida.", 403);
+        if (!(L.khassidas || []).some((k) => k.id === parts[3])) return refus("not_found", "Ce khassida n’est plus dans la lecture.", 404);
+        L.khassidas = L.khassidas.filter((k) => k.id !== parts[3]);
+        if (!L.khassidas.length) return refus("dernier", "Il faut au moins un khassida : supprimez plutôt la lecture.");
+      } else if (parts[2] === "parts" && parts[3] && !parts[4] && req.method === "POST") {
+        const x = toutesLesParts(L).find((y) => y.p.id === parts[3]);
+        if (!x) return refus("not_found", "Cette part n’existe plus.", 404);
+        const p = x.p, a = String(c.action || ""), mienne = p.pris === sess.membre, ouverte = t0 <= L.fin;
+        if (!gere && !ouverte) return refus("terminee", "La lecture est terminée.", 403);
+        if (a === "prendre") {
+          if (p.pris && !mienne) return refus("prise", "Cette part vient d’être prise par " + (p.prisNom || "un autre membre") + ".", 409);
+          const enCours = toutesLesParts(L).filter((y) => y.p.pris === sess.membre && !y.p.lu).length;
+          if (!mienne && enCours >= 3) return refus("trop", "Vous avez déjà 3 parts à lire : lisez-en une avant d’en prendre une autre.", 429);
+          Object.assign(p, { pris: sess.membre, prisNom: moiNom, prisLe: Date.now() });
+        } else if (a === "laisser") {
+          if (p.pris && !mienne && !gere) return refus("invalid_argument", "Seul celui qui l’a prise peut la laisser.", 403);
+          if (p.lu && !gere) return refus("lue", "Cette part est déjà lue.");
+          Object.assign(p, { pris: null, prisNom: "", prisLe: 0, lu: false, luLe: 0, luPar: "" });
+        } else if (a === "lu" || a === "pasLu") {
+          if (!mienne && !gere) return refus("invalid_argument", "Prenez d’abord cette part.", 403);
+          if (!p.pris) return refus("libre", "Confiez d’abord cette part à quelqu’un.");
+          if (a === "lu" && !gere && t0 < L.debut) return refus("pas_commencee", "La lecture commence le " + jourFr(L.debut) + " : vous pourrez la marquer lue à partir de ce jour.");
+          Object.assign(p, a === "lu" ? { lu: true, luLe: Date.now(), luPar: sess.membre } : { lu: false, luLe: 0, luPar: "" });
+        } else if (a === "confier") {
+          if (!gere) return refus("invalid_argument", "Seuls le Conservatoire et l’admin confient une part.", 403);
+          const mid = String(c.membre || ""), m = nomValide(mid) ? await stock.lireDoc("membres", mid) : null;
+          if (!m || (m.statut || "actif") === "parti") return refus("membre", "Choisissez un membre.");
+          if (p.pris !== mid) { Object.assign(p, { pris: mid, prisNom: m.nom || mid, prisLe: Date.now(), lu: false, luLe: 0, luPar: "" }); if (mid !== sess.membre) confie = { mid, quoi: libellePart(x.k, p) }; }
+        } else return refus("invalid_argument", "Action inconnue.");
+      } else return json(res, 405, { code: "invalid_argument" });
+      L.complet = lectureComplete(L);
+      if (L.complet && !etaitComplete) L.completLe = Date.now();
+      await stock.ecrireDoc("lectures", id, L);
+      prevenir("lectures");
+      if (L.complet && !etaitComplete && !L.completAnnonce) annoncerLectureComplete(id);
+      if (confie) notifs.notifier([confie.mid], { titre: "🌙 Une part vous est confiée", texte: (confie.quoi + " · " + L.titre).slice(0, 180), url: "/#lectures/" + id }).catch((e) => console.error(e));
+      return json(res, 200, { ok: true });
+    });
+  }
+
   /* --- Comptes des membres (administrateur) --- */
   if (parts[0] === "comptes") {
     if (!sess.admin) return json(res, 403, { code: "invalid_argument", message: "Réservé à l’administrateur." });
@@ -1363,6 +1603,7 @@ async function api(req, res, parts, sess) {
   // Les Taris enregistrés ne s'écrivent que par leurs routes (envoi, prise, verdict).
   if (col === "taris") return json(res, 403, { code: "invalid_argument", message: "Les Taris s’envoient depuis Mon espace." });
   if (col === "audiosSeances" || col === "commentairesAudios") return json(res, 403, { code: "invalid_argument", message: "Les audios et leurs commentaires s’ajoutent depuis la séance." });
+  if (col === "lectures") return json(res, 403, { code: "invalid_argument", message: "La lecture partagée se gère depuis sa page." });
   const corps = req.method === "PUT" || req.method === "PATCH" ? await lireCorps(req) : null;
   // Conservatoire : il peut marquer un khassida « en répétition » (et seulement cela).
   const marqueRepetition = col === "khassidas" && req.method === "PATCH" && corps && Object.keys(corps).length > 0
@@ -1393,17 +1634,19 @@ async function api(req, res, parts, sess) {
   const avantMembre = col === "membres" && id && req.method !== "DELETE" ? await stock.lireDoc("membres", id) : null;
   const avantProg = col === "programmes" && id ? await stock.lireDoc("programmes", id) : undefined;
   const apresProg = async () => { if (col === "programmes" && id) apresProgramme(id, avantProg, await stock.lireDoc("programmes", id), sess.membre); };
+  const avantEv = col === "evenementsDahira" && id ? await stock.lireDoc("evenementsDahira", id) : undefined;
+  const apresEv = async () => { if (col === "evenementsDahira" && id) apresEvenement(id, avantEv, await stock.lireDoc("evenementsDahira", id), sess.membre); };
   const apresSeance = async () => { if (col !== "seances") return; planifierTari(id, avantSeance); planifierSanctions(id, avantSeance, await stock.lireDoc("seances", id)); };
   // Nouveau khassida ajouté depuis Réglages : daté, puis annoncé aux membres.
   const nouveauKh = col === "khassidas" && req.method === "PUT" && id && !(await stock.lireDoc("khassidas", id));
   if (nouveauKh) corps.ajouteLe = Date.now();
-  if (req.method === "PUT") { await stock.ecrireDoc(col, id, corps); prevenir(col); await apresMembre(col, id, avantMembre); await apresSeance(); await apresProg(); if (nouveauKh) annoncerKhassida(id, sess.membre); return json(res, 200, { ok: true }); }
+  if (req.method === "PUT") { await stock.ecrireDoc(col, id, corps); prevenir(col); await apresMembre(col, id, avantMembre); await apresSeance(); await apresProg(); await apresEv(); if (nouveauKh) annoncerKhassida(id, sess.membre); return json(res, 200, { ok: true }); }
   if (req.method === "PATCH") {
     if (!(await stock.fusionnerDoc(col, id, corps))) return json(res, 404, { code: "not_found" });
-    prevenir(col); await apresMembre(col, id, avantMembre); await apresSeance(); await apresProg(); return json(res, 200, { ok: true });
+    prevenir(col); await apresMembre(col, id, avantMembre); await apresSeance(); await apresProg(); await apresEv(); return json(res, 200, { ok: true });
   }
   if (req.method === "DELETE") {
-    await stock.supprimerDoc(col, id); prevenir(col); await apresProg();
+    await stock.supprimerDoc(col, id); prevenir(col); await apresProg(); await apresEv();
     // Séance supprimée (admin) : ses audios partent avec elle.
     if (col === "seances") {
       let n = 0;
