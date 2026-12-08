@@ -4114,6 +4114,8 @@ a.ev-pour:hover { text-decoration: underline; }
      Demande de l'utilisateur (7 décembre 2026) : le Conservatoire lance une lecture ; les membres se partagent les khassidas,
      chacun prend une part, la lit chez lui puis la marque « lue » ; tout le monde suit l'avancée. Voulue belle et légère :
      une carte dans Programme, « Ma part » dans Mon espace tant qu'il y a quelque chose à faire, et la page #lectures/<id>. */
+  /* Lecture partagée : cachée jusqu'à nouvel ordre (7 décembre 2026). Remettre à true pour la réafficher partout. */
+  var LECTURE_PARTAGEE = false;
   var lecturesDocs = {}, lecturesApi = null, lectureVue = null, lpForm = null, lpAjout = null, lpEdit = null;
   var lpFiltre = "tout", lpOutils = null, lpPanneau = null, lpRetKh = null, lpOccupe = false, lpRamadan;
   var LUNE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.6 14.6A8.6 8.6 0 0 1 9.4 3.4a8.6 8.6 0 1 0 11.2 11.2z"/><path fill="currentColor" d="M17.3 3.6l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/></svg>';
@@ -6852,7 +6854,7 @@ a.ev-pour:hover { text-decoration: underline; }
       tarisApi = rr[1] ? rr[5] : null;
       notifsApi = rr[1] ? rr[6] : null;
       audiosApi = rr[1] ? rr[7] : null;
-      lecturesApi = rr[1] ? rr[8] : null;
+      lecturesApi = rr[1] && LECTURE_PARTAGEE ? rr[8] : null;
       initNotifs();
       initTirerPourActualiser();
       initBarreFixe();
