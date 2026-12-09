@@ -902,8 +902,18 @@ h3.group.seances-mois { margin-top: 6px; }
 .aud-menu .aud-aide { flex: 1 1 100%; }
 .aud-edit { display: grid; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--rule); }
 .aud-ere-fixe { margin: 0; font-size: 14px; }
-h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-spacing: 0; font-weight: 500; }
 .chartes-lien.aud-neuf { border-color: var(--accent); background: var(--accent-soft); }
+/* Page « Audios des répétitions » : une carte par répétition (la date en grand), rangées par mois ; dans la carte, les audios en lignes */
+.aud-mois { display: grid; gap: 10px; }
+.aud-mois + .aud-mois { margin-top: 10px; }
+.aud-mois-titre { margin: 0 2px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-soft); }
+.aud-seance { display: grid; gap: 0; padding: 14px 16px 8px 18px; }
+.aud-seance .ev-tete { padding-bottom: 12px; }
+.aud-seance .ev-titre b { font-size: 17px; letter-spacing: -0.01em; }
+.aud-seance-lien { justify-self: start; margin-top: 1px; padding: 3px 0; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.aud-seance .aud-liste { gap: 0; }
+.aud-seance .aud, .aud-seance .aud.epingle { padding: 12px 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: transparent; }
+.aud-seance .com-g { padding: 10px 0 4px; border-top: 1px solid var(--rule); }
 .chartes-lien.aud-neuf .pill { font-size: 11.5px; vertical-align: 1px; }
 .jauge { height: 10px; margin-top: 12px; border-radius: 5px; background: var(--rule); overflow: hidden; }
 .jauge span { display: block; height: 100%; background: var(--accent); }
@@ -5493,24 +5503,38 @@ a.ev-pour:hover { text-decoration: underline; }
     var n = audiosApi ? audiosDuKh(kh.id).length : 0;
     return n ? '<a class="btn small lb-tari" href="#audios/' + encodeURIComponent(kh.id) + '" aria-label="' + n + " audio" + (n > 1 ? "s" : "") + ' des répétitions">🎧 ' + n + "</a>" : "";
   }
+  /* Une carte par répétition (comme dans l'onglet Répétitions : la date en grand, la couleur du kourel), rangées par mois ;
+     dans la carte, ses audios en lignes séparées d'un trait, puis le commentaire sur l'ensemble (demande de l'utilisateur :
+     qu'on voie clairement à quelle date appartient chaque groupe d'audios). */
   function vueAudios() {
     var l = listeAudios().filter(function (a) { return !audiosFiltreKh || a.khassida === audiosFiltreKh; });
     var parS = {};
     l.forEach(function (a) { (parS[a.seance] = parS[a.seance] || []).push(a); });
     var ids = Object.keys(parS).sort(function (x, y) { var a = parS[x][0].date, b = parS[y][0].date; return a < b ? 1 : a > b ? -1 : 0; });
-    var kh = audiosFiltreKh && khassidas[audiosFiltreKh];
-    var html = '<div><a class="btn ghost" href="#khassidas">← Khassidas</a></div><section class="panel"><h2>Audios des répétitions</h2><p class="muted">' +
-      (peutSuivi ? "Rangés par séance. Pour en ajouter, ouvrez la séance dans Répétitions." : "Les audios des répétitions de votre kourel, rangés par séance.") + " Gardés un an, sauf les épinglés 📌.</p>" +
-      (audiosFiltreKh ? '<a class="chip-filtre" href="#audios" aria-label="Voir tous les audios">' + esc(kh ? kh.titre : "Khassida") + ' <span aria-hidden="true">✕</span></a>' : "");
-    if (!ids.length) html += '<div class="empty" style="margin-top:14px">' + (audiosFiltreKh ? "Aucun audio pour ce khassida pour l’instant." : "Aucun audio pour l’instant.") + "</div>";
+    var kh = audiosFiltreKh && khassidas[audiosFiltreKh], groupes = [];
     ids.forEach(function (sid) {
-      var a0 = parS[sid][0];
-      html += '<h3 class="group aud-groupe">' + esc(jourLong(a0.date)) + " · " + esc(TYPES[a0.type] || "") +
-        (peutSuivi || estDiscipline ? ' <button type="button" class="linkish" data-open-seance="' + esc(sid) + '">Ouvrir la séance</button>' : "") + "</h3>" +
-        '<div class="aud-liste">' + parS[sid].sort(function (a, b) { return (a.le || 0) - (b.le || 0); }).map(ligneAudio).join("") + "</div>" + blocCommentaires(sid, "");
+      var m = String(parS[sid][0].date || "").slice(0, 7), g = groupes[groupes.length - 1];
+      if (!g || g.m !== m) groupes.push(g = { m: m, ids: [] });
+      g.ids.push(sid);
     });
-    app.innerHTML = html + "</section>";
+    var html = '<div><a class="btn ghost" href="#khassidas">← Khassidas</a></div><section class="prg-intro"><h1>Audios des répétitions</h1><p>' +
+      (peutSuivi ? "Une carte par répétition. Pour ajouter un audio, ouvrez la séance dans Répétitions." : "Les audios des répétitions de votre kourel, une carte par répétition.") + " Gardés un an, sauf les épinglés 📌.</p>" +
+      (audiosFiltreKh ? '<a class="chip-filtre" href="#audios" aria-label="Voir tous les audios">' + esc(kh ? kh.titre : "Khassida") + ' <span aria-hidden="true">✕</span></a>' : "") + "</section>";
+    if (!ids.length) html += '<div class="empty">' + (audiosFiltreKh ? "Aucun audio pour ce khassida pour l’instant." : "Aucun audio pour l’instant.") + "</div>";
+    html += groupes.map(function (g) {
+      var t = asDate(g.m + "-01").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+      return '<section class="aud-mois"><h2 class="aud-mois-titre">' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + "</h2>" +
+        g.ids.map(function (sid) { return carteAudiosSeance(sid, parS[sid]); }).join("") + "</section>";
+    }).join("");
+    app.innerHTML = html;
     marquerAudiosVus();
+  }
+  function carteAudiosSeance(sid, l) {
+    var a0 = l[0], k = TYPES[a0.type] ? a0.type : "k1", n = l.length;
+    return '<article class="panel ev ev-' + k + ' aud-seance"><div class="ev-tete">' + dateBloc(a0.date) +
+      '<div class="ev-titre"><b>' + esc(jourLong(a0.date).replace(/ \d{4}$/, "")) + '</b><span class="muted">' + esc(TYPES[k]) + " · " + n + " audio" + (n > 1 ? "s" : "") + "</span>" +
+      (peutSuivi || estDiscipline ? '<button type="button" class="linkish aud-seance-lien" data-open-seance="' + esc(sid) + '">Ouvrir la séance ›</button>' : "") + "</div></div>" +
+      '<div class="aud-liste">' + l.slice().sort(function (a, b) { return (a.le || 0) - (b.le || 0); }).map(ligneAudio).join("") + "</div>" + blocCommentaires(sid, "") + "</article>";
   }
   /* Réglages › Sauvegarde : place prise par les audios et place libre sur le disque du serveur (alerte à 80 %). */
   function chargerEspace() {
