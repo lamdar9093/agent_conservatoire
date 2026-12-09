@@ -98,6 +98,11 @@ button, input, select { font: inherit; color: inherit; }
 .kh-puce { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
 .kh-k2 .kh-puce { background: transparent; border: 2px solid var(--accent); }
 .kh-tous .kh-puce { background: linear-gradient(135deg, var(--accent) 50%, transparent 50%); border: 2px solid var(--accent); }
+/* Kourel 1, Kourel 2, Général séparés partout (Répétitions, Événements, page d'un événement, Audios) */
+.k-filtre { margin-top: 0; }
+.k-groupe { display: grid; gap: 10px; min-width: 0; }
+.k-groupe + .k-groupe { margin-top: 16px; }
+.k-groupe > .k-gtitre { margin: 0; }
 .khc { position: relative; display: grid; gap: 4px; padding: 14px 16px 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); transition: border-color 0.15s ease, transform 0.15s ease; }
 .khc:hover { border-color: var(--accent); }
 .khc:active { transform: scale(0.995); }
@@ -1193,6 +1198,9 @@ h3.group.seances-mois { margin-top: 6px; }
 }
 .evt-section h2 { margin: 0; }
 .evt-section > .muted { margin-top: 4px; }
+.evt-section > .k-filtre { margin: 12px 0 4px; }
+.evt-section .k-groupe { display: block; margin-top: 14px; }
+.evt-section .k-groupe + .k-groupe { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .evt-section .passage { margin-top: 12px; }
 .evt-reps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .evt-rep { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
@@ -1595,17 +1603,24 @@ a.ev-pour:hover { text-decoration: underline; }
         '<button class="btn primary" type="submit">Créer la séance</button></form></section>';
     }
     html += banniereTaris(true);
-    /* Prochaines répétitions : rappel WhatsApp, avec modification, annulation et ajout exceptionnel.
-       Seul le prochain rappel à préparer est mis en avant ; au-delà des deux prochaines, la liste est repliée. */
+    /* Kourel 1, Kourel 2, Général séparés (comme l'onglet Khassidas) : un sélecteur, et avec « Tous » un groupe par kourel. */
     var geres = typesGeres();
+    var pr = geres.length ? prochainesRepetitions().filter(function (r) { return gereRep(r.type); }) : [];
+    var repsProg = evenementsAVenir().filter(function (x) { return x.sorte === "rep"; });
+    var actives = seances.filter(function (x) { return momentSeance(x) !== "passee" && !enHaut[x.id]; }).sort(function (a, b) {
+      var ra = momentSeance(a) === "encours" ? 0 : 1, rb = momentSeance(b) === "encours" ? 0 : 1;
+      return (ra - rb) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    });
+    var passees = seances.filter(function (x) { return momentSeance(x) === "passee"; });
+    var kS = function (x) { return groupeK(x.type); };
+    var presents = kPresents([].concat(pr.map(kS), repsProg.map(function (x) { return groupeK(x.k); }), seances.map(kS))), actif = kActif(presents);
+    html += segK(presents, actif);
+    /* Prochaines répétitions : rappel WhatsApp, avec modification, annulation et ajout exceptionnel.
+       Avec « Tous », la prochaine de chaque kourel ; un kourel choisi, ses deux prochaines ; « Voir les suivantes » pour le reste. */
     if (geres.length) {
-      var pr = prochainesRepetitions().filter(function (r) { return gereRep(r.type); });
-      var idPrim = (pr.filter(function (r) { var pg = progDe(r.id); return !pg.annulee && !pg.envoye; })[0] || {}).id;
-      var prVus = toutesRep || (editRep && editRep !== "new" && pr.slice(2).some(function (r) { return r.id === editRep; })) ? pr : pr.slice(0, 2);
-      html += '<section class="panel"><h2>Prochaines répétitions</h2><p class="muted">' + (peutModifier ? "À venir : préparez le rappel WhatsApp de chaque répétition. Un changement exceptionnel ? Touchez « Modifier »."
-        : "Celles que vous dirigez (" + geres.map(function (k) { return TYPES[k]; }).join(", ") + ") : préparez le rappel WhatsApp. Pour changer la date ou le lieu, ou pour annuler, touchez « Modifier ».") + '</p><div class="list" style="margin-top:10px">' +
-        (pr.length ? "" : '<p class="muted" style="margin:0">Aucune répétition prévue dans les prochains jours.</p>') +
-        prVus.map(function (r) {
+      var prK = pr.filter(function (r) { return actif === "tout" || kS(r) === actif; });
+      var idPrim = (prK.filter(function (r) { var pg = progDe(r.id); return !pg.annulee && !pg.envoye; })[0] || {}).id;
+      var ligneRappel = function (r) {
           var prog = progDe(r.id), kh = khassidas[prog.khassida];
           /* Case date d'agenda (comme dans Programme) : on distingue d'un coup d'œil ce qui est à venir de l'historique en bas. */
           var when = dateBloc(r.date) + '<span class="rap-when"><span class="chip">' + esc(TYPES[r.type]) + "</span>" +
@@ -1642,8 +1657,18 @@ a.ev-pour:hover { text-decoration: underline; }
                 : '<button type="button" class="linkish" data-action="rep-suppr" data-id="' + esc(r.id) + '">Retirer cette date de la liste (sans message)</button>') + "</div></div>";
           }
           return h + "</div>";
-        }).join("") + "</div>";
-      if (pr.length > 2) html += '<div class="rap-plus"><button type="button" class="linkish" data-action="rep-tout">' + (prVus.length < pr.length ? "Voir les " + (pr.length - prVus.length) + " suivantes" : "Voir moins") + "</button></div>";
+      };
+      var parK = actif === "tout" && presents.length > 1, nVus = 0, nGr = kPresents(prK.map(kS)).length, max = parK && nGr > 1 ? 1 : 2;
+      var vusDe = function (l) {
+        var v = toutesRep || l.some(function (r) { return r.id === editRep; }) ? l : l.slice(0, max);
+        nVus += v.length;
+        return v;
+      };
+      var lignes = parK ? groupesK(prK, kS, function (l) { return vusDe(l).map(ligneRappel).join(""); }, presents, actif) : vusDe(prK).map(ligneRappel).join("");
+      html += '<section class="panel"><h2>Prochaines répétitions</h2><p class="muted">' + (peutModifier ? "À venir : préparez le rappel WhatsApp de chaque répétition. Un changement exceptionnel ? Touchez « Modifier »."
+        : "Celles que vous dirigez (" + geres.map(function (k) { return TYPES[k]; }).join(", ") + ") : préparez le rappel WhatsApp. Pour changer la date ou le lieu, ou pour annuler, touchez « Modifier ».") + '</p><div class="list" style="margin-top:10px">' +
+        (prK.length ? "" : '<p class="muted" style="margin:0">Aucune répétition prévue dans les prochains jours.</p>') + lignes + "</div>";
+      if (prK.length > (max === 1 ? nGr : Math.min(2, prK.length))) html += '<div class="rap-plus"><button type="button" class="linkish" data-action="rep-tout">' + (nVus < prK.length ? (prK.length - nVus === 1 ? "Voir la suivante" : "Voir les " + (prK.length - nVus) + " suivantes") : "Voir moins") + "</button></div>";
       if (editRep === "new") {
         var dn = isoPlus(today(), 1), tn = typeGere(dn);
         html += '<div class="inline-form" style="margin-top:10px">' +
@@ -1657,33 +1682,34 @@ a.ev-pour:hover { text-decoration: underline; }
       html += "</section>";
     }
     /* Programme des prochaines répétitions (avant dans l'onglet Programme ; demande de l'utilisateur, 7 décembre 2026). */
-    html += sectionProgrammeRepetitions();
+    html += sectionProgrammeRepetitions(presents, actif);
     /* Séances pas encore passées : « En cours » pendant l'horaire, « À venir » avant (la séance du jour déjà en haut n'est pas répétée). */
-    var actives = seances.filter(function (x) { return momentSeance(x) !== "passee" && !enHaut[x.id]; }).sort(function (a, b) {
-      var ra = momentSeance(a) === "encours" ? 0 : 1, rb = momentSeance(b) === "encours" ? 0 : 1;
-      return (ra - rb) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-    });
-    var passees = seances.filter(function (x) { return momentSeance(x) === "passee"; });
-    if (actives.length) {
-      var nEnCours = actives.filter(function (x) { return momentSeance(x) === "encours"; }).length;
-      html += '<h3 class="group">' + (nEnCours === actives.length ? "En cours" : nEnCours ? "En cours et à venir" : "À venir") + '</h3><section class="list" aria-label="Séances en cours et à venir">' + actives.map(carteSeance).join("") + "</section>";
+    var activesK = actives.filter(function (x) { return actif === "tout" || kS(x) === actif; });
+    if (activesK.length) {
+      var nEnCours = activesK.filter(function (x) { return momentSeance(x) === "encours"; }).length;
+      html += '<h3 class="group">' + (nEnCours === activesK.length ? "En cours" : nEnCours ? "En cours et à venir" : "À venir") + '</h3><section class="list" aria-label="Séances en cours et à venir">' +
+        groupesK(activesK, kS, function (l) { return l.map(carteSeance).join(""); }, presents, actif) + "</section>";
     }
     html += '<div class="seances-tete"><h2>Séances passées</h2>' + (peutSuivi && !formSeance ? '<button type="button" class="btn ghost small" data-action="seance-form">+ Séance d’une autre date</button>' : "") +
       '<p class="muted">Les présences de chaque répétition, de la plus récente à la plus ancienne.</p></div>' + formHTML;
-    if (!passees.length) {
+    var passeesK = passees.filter(function (x) { return actif === "tout" || kS(x) === actif; });
+    if (!passeesK.length) {
       html += '<div class="empty">' + (seances.length ? "Aucune séance passée pour l’instant." : "Aucune séance enregistrée pour l’instant." + (peutSuivi ? " Le jour de la répétition, touchez « Faire l’appel »." : "")) + "</div>";
     } else {
-      var parMois = {};
-      passees.forEach(function (x) { (parMois[x.date.slice(0, 7)] = parMois[x.date.slice(0, 7)] || []).push(x); });
-      var mois = Object.keys(parMois).sort().reverse(), vus = toutesSeances ? mois : mois.slice(0, 2);
-      html += vus.map(function (mo) {
-        var l = parMois[mo];
-        return '<h3 class="group seances-mois">' + esc(moisLabel(mo)) + " · " + l.length + " séance" + (l.length > 1 ? "s" : "") + '</h3><section class="list" aria-label="Séances de ' + esc(moisLabel(mo)) + '">' + l.map(carteSeance).join("") + "</section>";
-      }).join("");
-      if (mois.length > vus.length) {
-        var reste = mois.slice(vus.length).reduce(function (n, mo) { return n + parMois[mo].length; }, 0);
-        html += '<div><button type="button" class="btn ghost small" data-action="seances-tout">Voir les mois précédents (' + reste + " séance" + (reste > 1 ? "s" : "") + ")</button></div>";
-      }
+      /* Dans chaque kourel, par mois : les deux derniers mois, puis « Voir les mois précédents ». */
+      html += groupesK(passeesK, kS, function (l) {
+        var parMois = {};
+        l.forEach(function (x) { (parMois[x.date.slice(0, 7)] = parMois[x.date.slice(0, 7)] || []).push(x); });
+        var mois = Object.keys(parMois).sort().reverse(), vus = toutesSeances ? mois : mois.slice(0, 2), h = vus.map(function (mo) {
+          var lm = parMois[mo];
+          return '<h3 class="group seances-mois">' + esc(moisLabel(mo)) + " · " + lm.length + " séance" + (lm.length > 1 ? "s" : "") + '</h3><section class="list" aria-label="Séances de ' + esc(moisLabel(mo)) + '">' + lm.map(carteSeance).join("") + "</section>";
+        }).join("");
+        if (mois.length > vus.length) {
+          var reste = mois.slice(vus.length).reduce(function (n, mo) { return n + parMois[mo].length; }, 0);
+          h += '<div><button type="button" class="btn ghost small" data-action="seances-tout">Voir les mois précédents (' + reste + " séance" + (reste > 1 ? "s" : "") + ")</button></div>";
+        }
+        return h;
+      }, presents, actif, function (l) { return pluriel(l.length, "séance"); });
     }
     app.innerHTML = html;
     var f = document.getElementById("f-seance");
@@ -1991,6 +2017,17 @@ a.ev-pour:hover { text-decoration: underline; }
       return n + x.groupes.map(function (g) { return cleDahira(x.date, g.k); }).filter(decideurCle).reduce(function (m, c) { return m + itemsCle(c, "propose").length; }, 0);
     }, 0) : 0;
     var nouveaux = grands.filter(evNouveau).length;
+    /* Dahira : chaque samedi, le passage de chaque kourel à sa place (Kourel 1, Kourel 2, Général), jamais mélangés.
+       Un samedi où son kourel ne preste pas reste affiché à un membre, avec la phrase qui le dit. */
+    var moiDz = membres[moiCourant] || {}, monK = moiDz.k1 ? "k1" : moiDz.k2 ? "k2" : "gen", passages = [];
+    dzs.forEach(function (x) {
+      if (!x.groupes.length) { passages.push({ x: x, groupes: [], k: monK }); return; }
+      x.groupes.forEach(function (g) { passages.push({ x: x, groupes: [g], k: groupeK(g.k) }); });
+    });
+    var presDz = kPresents(passages.map(function (p) { return p.k; })), actDz = kActif(presDz);
+    var cartesDz = passages.length ? segK(presDz, actDz) + groupesK(passages, function (p) { return p.k; }, function (l) {
+      return l.map(function (p) { return carteDahira({ sorte: "dz", date: p.x.date, e: p.x.e, groupes: p.groupes }); }).join("");
+    }, presDz, actDz, function (l) { return pluriel(l.length, "samedi"); }) : "";
     var colonne = function (cle, ico, titre, sous, cartes, vide) {
       return '<section class="prg-col prg-' + cle + '" aria-label="' + titre + '"><header class="prg-col-tete"><span class="prg-col-ico">' + ico + "</span>" +
         "<div><h2>" + titre + "</h2><small>" + sous + "</small></div></header>" + (cartes || '<div class="prg-vide-col">' + vide + "</div>") + "</section>";
@@ -2004,7 +2041,7 @@ a.ev-pour:hover { text-decoration: underline; }
         '<button type="button" data-prg-col="dz" aria-pressed="' + (prgCol === "dz") + '">' + icoDz + "Dahira" + (pDz ? ' <span class="pastille">' + pDz + "</span>" : "") + "</button>" +
         '<button type="button" data-prg-col="ev" aria-pressed="' + (prgCol === "ev") + '">' + icoEv + "Événements" + (nouveaux ? ' <span class="pastille">' + nouveaux + "</span>" : "") + "</button></span>" +
       '<div class="prg-cols" data-col="' + prgCol + '">' +
-        colonne("dz", icoDz, "Dahira", "Chaque samedi : qui chante et ce qu’il chante", dzs.map(carteDahira).join(""), "Aucun dahira dans les prochains jours.") +
+        colonne("dz", icoDz, "Dahira", "Chaque samedi : qui chante et ce qu’il chante", cartesDz, "Aucun dahira dans les prochains jours.") +
         colonne("ev", icoEv, "Événements", "Ramadan, Magal, Gamou… : tout ce qui s’y passe", grands.map(carteEvenementColonne).join(""),
           "Aucun événement annoncé." + (peutSuivi ? " Touchez « Nouvel événement » pour en créer un." : "")) +
       "</div>";
@@ -3767,6 +3804,7 @@ a.ev-pour:hover { text-decoration: underline; }
       return;
     }
     if (b.dataset.khFiltre) { filtreKh = b.dataset.khFiltre; try { localStorage.setItem("kh-filtre", filtreKh); } catch (e) { /* stockage indisponible */ } afficher(); return; }
+    if (b.dataset.kVue) { kVue = b.dataset.kVue; try { localStorage.setItem("kourel-vue", kVue); } catch (e) { /* stockage indisponible */ } afficher(); return; }
     if (b.dataset.khRep && peutSuivi) {
       var kr = khassidas[b.dataset.khRep], oui = !(kr && kr.enRepetition);
       b.disabled = true;
@@ -4020,6 +4058,35 @@ a.ev-pour:hover { text-decoration: underline; }
     var d = asDate(iso), j = d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
     return '<span class="dz-date"><small>' + esc(j.charAt(0).toUpperCase() + j.slice(1)) + ".</small><b>" + d.getDate() + "</b><small>" + esc(d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")) + "</small></span>";
   }
+  /* ---------- Kourel 1, Kourel 2, Général : séparés partout (demande de l'utilisateur, 9 décembre 2026) ----------
+     Comme l'onglet Khassidas : quand on voit plusieurs kourels, un sélecteur « Tous · Kourel 1 · Kourel 2 · Général » ; avec « Tous »,
+     un groupe par kourel avec son titre, jamais mélangés. Un seul choix pour Répétitions, Événements, la page d'un événement et
+     les Audios (gardé sur l'appareil). Général = les deux kourels ensemble : répétition générale, kourel général du samedi. */
+  var GROUPES_K = [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["gen", "Général"]];
+  var kVue = (function () { try { var v = localStorage.getItem("kourel-vue"); return /^(k1|k2|gen)$/.test(v || "") ? v : "tout"; } catch (e) { return "tout"; } })();
+  function groupeK(k) { return k === "k1" || k === "k2" ? k : "gen"; }
+  /* Un membre ne voit que son kourel et le Général ; le Conservatoire et l'admin voient tout. */
+  function voitK(k) { var m = membres[moiCourant] || {}; return peutSuivi || kourelsDe(k === "tout" ? "general" : k).some(function (x) { return m[x]; }); }
+  function kPresents(ks) { return GROUPES_K.map(function (g) { return g[0]; }).filter(function (g) { return ks.indexOf(g) > -1; }); }
+  function kActif(presents) { return presents.length > 1 && presents.indexOf(kVue) > -1 ? kVue : "tout"; }
+  function segK(presents, actif) {
+    if (presents.length < 2) return "";
+    return '<span class="seg seg-full kh-filtre k-filtre" role="group" aria-label="Afficher le kourel">' +
+      [["tout", "Tous"]].concat(GROUPES_K.filter(function (g) { return presents.indexOf(g[0]) > -1; })).map(function (o) {
+        return '<button type="button" data-k-vue="' + o[0] + '" aria-pressed="' + (actif === o[0]) + '">' + o[1] + "</button>";
+      }).join("") + "</span>";
+  }
+  /* Une liste rangée par kourel : avec « Tous », un groupe par kourel avec son titre ; un kourel choisi, seulement le sien. */
+  function groupesK(items, kDe, rendu, presents, actif, compte) {
+    return GROUPES_K.map(function (g) {
+      if (actif !== "tout" && actif !== g[0]) return "";
+      var l = items.filter(function (x) { return kDe(x) === g[0]; });
+      if (!l.length) return "";
+      var titre = presents.length > 1 && actif === "tout"
+        ? '<h3 class="kh-gtitre k-gtitre"><span class="kh-puce" aria-hidden="true"></span>' + g[1] + (compte ? '<span class="kh-gnb">' + compte(l) + "</span>" : "") + "</h3>" : "";
+      return '<div class="k-groupe kh-' + (g[0] === "gen" ? "tous" : g[0]) + '">' + titre + rendu(l, g[0]) + "</div>";
+    }).join("");
+  }
   function evenementsAVenir() {
     var moi = membres[moiCourant] || {}, ev = [];
     var pourMoi = function (k) { return peutSuivi || kourelsDe(k).some(function (x) { return moi[x]; }); };
@@ -4095,25 +4162,31 @@ a.ev-pour:hover { text-decoration: underline; }
       '<span class="muted">' + esc(MODE_PHRASE[e.mode]) + "</span></div></div>";
     if (!x.groupes.length) h += '<p class="ev-note">Votre kourel ne va pas prester ce samedi.</p>';
     x.groupes.forEach(function (g, i) {
-      h += '<div class="passage"><div class="passage-tete"><span class="passage-num" aria-hidden="true">' + (x.groupes.length > 1 ? (g.ordre ? g.ordre.charAt(0) : i + 1) : "♪") + "</span>" +
-        "<b>" + esc(g.label) + "</b>" +
+      h += '<div class="passage"><div class="passage-tete"><span class="passage-num" aria-hidden="true">' + (g.ordre ? g.ordre.charAt(0) : x.groupes.length > 1 ? i + 1 : "♪") + "</span>" +
+        "<b>" + esc(g.label) + "</b>" + (g.ordre && x.groupes.length === 1 ? '<span class="passage-ordre">' + esc(g.ordre) + "</span>" : "") +
         (function (dw) { return dw.length ? '<span class="passage-dw">Dieuwrigne' + (dw.length > 1 ? "s" : "") + " : " + esc(dw.join(" et ")) + "</span>" : ""; })(nomsDieuwrignes(g.k === "tout" ? "general" : g.k)) + "</div>" +
         blocProgramme(cleDahira(dz, g.k), g.k === "tout" ? "general" : g.k, {}) + "</div>";
     });
+    var nbBloques = x.groupes.length === e.groupes.length ? e.tariBloques.length
+      : x.groupes.reduce(function (n, g) { return n + g.bloques.filter(function (b) { return b.taris.length; }).length; }, 0);
     h += '<button type="button" class="ev-preste" data-dahira="' + dz + '"><span>Qui va prester ?</span>' +
-      (peutSuivi ? e.groupes.map(function (g) { return '<span class="pill p">' + g.court + " : " + g.ok.length + " / " + g.total + "</span>"; }).join("") : "") +
-      (e.tariBloques.length ? '<span class="pill r">' + e.tariBloques.length + " Tari en attente</span>" : "") + '<span class="dz-go" aria-hidden="true">›</span></button>';
+      (peutSuivi ? x.groupes.map(function (g) { return '<span class="pill p">' + g.court + " : " + g.ok.length + " / " + g.total + "</span>"; }).join("") : "") +
+      (nbBloques ? '<span class="pill r">' + nbBloques + " Tari en attente</span>" : "") + '<span class="dz-go" aria-hidden="true">›</span></button>';
     return h + "</article>";
   }
   /* Programme des prochaines répétitions : dans l'onglet Répétitions, pour tous (un membre : celles de son kourel). */
-  function sectionProgrammeRepetitions() {
-    var reps = evenementsAVenir().filter(function (x) { return x.sorte === "rep"; });
+  function sectionProgrammeRepetitions(presents, actif) {
+    var reps = evenementsAVenir().filter(function (x) { return x.sorte === "rep"; }), kR = function (x) { return groupeK(x.k); };
+    if (!presents) { presents = kPresents(reps.map(kR)); actif = kActif(presents); }
+    var repsK = reps.filter(function (x) { return actif === "tout" || kR(x) === actif; });
     return '<section class="rep-prog"><div class="seances-tete"><h2>Programme des répétitions</h2><p class="muted">' +
       (peutSuivi ? "Le dieuwrigne de chaque kourel retient les khassidas, avec leur ère ; les autres membres du Conservatoire proposent." : "Ce que votre kourel répétera. Vous pouvez proposer un khassida : le dieuwrigne décide.") +
-      '</p></div><div class="rep-prog-liste">' + (reps.length ? reps.map(carteRepetition).join("") : '<div class="prg-vide-col">Aucune répétition dans les prochains jours.</div>') + "</div></section>";
+      '</p></div><div class="rep-prog-liste">' + (repsK.length ? groupesK(repsK, kR, function (l) { return l.map(carteRepetition).join(""); }, presents, actif)
+        : '<div class="prg-vide-col">Aucune répétition dans les prochains jours.</div>') + "</div></section>";
   }
   function vueRepetitionsMembre() {
-    app.innerHTML = datalistEres() + '<section class="prg-intro"><h1>Répétitions</h1></section>' + sectionProgrammeRepetitions();
+    var reps = evenementsAVenir().filter(function (x) { return x.sorte === "rep"; }), presents = kPresents(reps.map(function (x) { return groupeK(x.k); })), actif = kActif(presents);
+    app.innerHTML = datalistEres() + '<section class="prg-intro"><h1>Répétitions</h1></section>' + segK(presents, actif) + sectionProgrammeRepetitions(presents, actif);
   }
   function nbPropositionsADecider(sorte) {
     var n = 0, t = today();
@@ -4679,9 +4752,22 @@ a.ev-pour:hover { text-decoration: underline; }
     Object.keys(programmes).forEach(function (pid) { var d2 = pid.slice(0, 10); if (programmes[pid].extra && d2 >= deb && d2 <= fin) ajoutRep(pid); });
     return l.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.sorte === b.sorte ? 0 : a.sorte === "rep" ? -1 : 1; });
   }
+  /* Ce que chacun voit de l'événement : les répétitions de son kourel et de la générale, et chaque samedi le passage de son kourel
+     (ou du kourel général) ; le Conservatoire et l'admin voient tout. Chaque élément porte son kourel (k1, k2, gen). */
+  function rdvEvVisibles(E) {
+    var out = [];
+    rdvEv(E).forEach(function (x) {
+      if (x.sorte === "rep") { if (voitK(x.type)) out.push({ sorte: "rep", id: x.id, date: x.date, type: x.type, k: groupeK(x.type) }); return; }
+      var e = etatDahira(x.date);
+      e.groupes.forEach(function (g) { if (voitK(g.k)) out.push({ sorte: "dz", date: x.date, e: e, g: g, k: groupeK(g.k) }); });
+    });
+    return out;
+  }
+  /* « Prochain : jeu. 10 déc. · Kourel 1 » : d'abord celui du kourel choisi dans le sélecteur. */
   function prochainRdvEv(E) {
-    var t = today(), x = rdvEv(E).filter(function (y) { return y.date >= t && !(y.sorte === "rep" && (programmes[y.id] || {}).annulee); })[0];
-    return x ? jourCourt(x.date).toLowerCase() + " · " + (x.sorte === "dz" ? "dahira" : x.type === "rg" ? "générale" : TYPES[x.type]) : "";
+    var t = today(), l = rdvEvVisibles(E).filter(function (y) { return y.date >= t && !(y.sorte === "rep" && (programmes[y.id] || {}).annulee); });
+    var x = l.filter(function (y) { return y.k === kVue; })[0] || l[0];
+    return x ? jourCourt(x.date).toLowerCase() + " · " + (x.sorte === "dz" ? "dahira, " + (x.g.k === "tout" ? "général" : TYPES[x.g.k]) : x.type === "rg" ? "générale" : TYPES[x.type]) : "";
   }
 
   /* ----- Programme : un événement nouveau en haut ; tous dans la colonne Événements, avec les dahiras du samedi ----- */
@@ -4757,27 +4843,36 @@ a.ev-pour:hover { text-decoration: underline; }
      se déplient d'un toucher (un mois de Ramadan reste ainsi lisible). Le programme se fixe ici comme dans Programme. */
   function lundiDe(d) { return isoPlus(d, -((asDate(d).getDay() + 6) % 7)); }
   function sectionRdvEv(E, passe) {
-    var l = rdvEv(E), t = today(), types = typesGeres(), sem = {}, ordre = [];
-    l.forEach(function (x) { var k = lundiDe(x.date); if (!sem[k]) { sem[k] = []; ordre.push(k); } sem[k].push(x); });
-    var defaut = ordre.filter(function (k) { return isoPlus(k, 6) >= t; })[0], plusieurs = ordre.length > 1;
+    var l = rdvEvVisibles(E), types = typesGeres(), presents = kPresents(l.map(function (x) { return x.k; })), actif = kActif(presents);
     var h = '<section class="panel evt-section"><h2>Répétitions et dahiras</h2><p class="muted">' +
-      (l.length ? "Tout ce qui se passe pendant l’événement : le programme de chaque répétition et qui chante chaque samedi."
-        : "Aucune répétition ni dahira sur ces dates.") + "</p>";
-    ordre.forEach(function (k) {
-      var items = sem[k], cle = E.id + "|" + k, ouverte = evSemaines[cle] !== undefined ? evSemaines[cle] : !plusieurs || k === defaut;
+      (l.length ? (presents.length > 1 ? "Kourel par kourel : le programme de chaque répétition, et ce que chaque kourel chante le samedi."
+        : "Le programme de chaque répétition, et ce que votre kourel chante le samedi.")
+        : "Aucune répétition ni dahira sur ces dates.") + "</p>" + segK(presents, actif);
+    h += groupesK(l, function (x) { return x.k; }, function (items, g) { return semainesEv(E, items, g); }, presents, actif, function (items) {
       var nbR = items.filter(function (x) { return x.sorte === "rep"; }).length, nbD = items.length - nbR;
-      var etat = isoPlus(k, 6) < t ? "passée" : k <= t ? "en cours" : "";
-      if (plusieurs) h += '<button type="button" class="evt-semaine" data-ev-semaine="' + esc(cle) + '" aria-expanded="' + ouverte + '"><span><b>Semaine du ' + esc(jourSansAn(k).toLowerCase()) + "</b><small>" +
-        esc([nbR ? pluriel(nbR, "répétition") : "", nbD ? pluriel(nbD, "dahira") : "", etat].filter(Boolean).join(" · ")) + '</small></span><span class="evt-chevron" aria-hidden="true">›</span></button>';
-      if (ouverte) h += '<div class="evt-rdv">' + items.map(carteRdvEv).join("") + "</div>";
+      return [nbR ? pluriel(nbR, "répétition") : "", nbD ? pluriel(nbD, "samedi") : ""].filter(Boolean).join(" · ");
     });
     if (types.length && !passe) h += evRepForm && evRepForm.ev === E.id ? formRepEv(E, types) : '<button type="button" class="prog-ajouter" data-ev-rep-ouvrir="' + esc(E.id) + '">+ Ajouter une répétition</button>';
     return h + "</section>";
   }
+  /* Les éléments d'un kourel, semaine par semaine : la semaine en cours (ou la prochaine) est ouverte, les autres se déplient. */
+  function semainesEv(E, items, g) {
+    var t = today(), sem = {}, ordre = [], h = "";
+    items.forEach(function (x) { var k = lundiDe(x.date); if (!sem[k]) { sem[k] = []; ordre.push(k); } sem[k].push(x); });
+    var defaut = ordre.filter(function (k) { return isoPlus(k, 6) >= t; })[0], plusieurs = ordre.length > 1;
+    ordre.forEach(function (k) {
+      var its = sem[k], cle = E.id + "|" + g + "|" + k, ouverte = evSemaines[cle] !== undefined ? evSemaines[cle] : !plusieurs || k === defaut;
+      var nbR = its.filter(function (x) { return x.sorte === "rep"; }).length, nbD = its.length - nbR;
+      var etat = isoPlus(k, 6) < t ? "passée" : k <= t ? "en cours" : "";
+      if (plusieurs) h += '<button type="button" class="evt-semaine" data-ev-semaine="' + esc(cle) + '" aria-expanded="' + ouverte + '"><span><b>Semaine du ' + esc(jourSansAn(k).toLowerCase()) + "</b><small>" +
+        esc([nbR ? pluriel(nbR, "répétition") : "", nbD ? "dahira du samedi" : "", etat].filter(Boolean).join(" · ")) + '</small></span><span class="evt-chevron" aria-hidden="true">›</span></button>';
+      if (ouverte) h += '<div class="evt-rdv">' + its.map(carteRdvEv).join("") + "</div>";
+    });
+    return h;
+  }
   function carteRdvEv(x) {
     if (x.sorte === "rep") return carteRepetition({ sorte: "rep", date: x.date, k: x.type, cle: "rep-" + x.id, p: progDe(x.id), dansEv: true });
-    var e = etatDahira(x.date);
-    return carteDahira({ sorte: "dz", date: x.date, e: e, groupes: e.groupes, dansEv: true });
+    return carteDahira({ sorte: "dz", date: x.date, e: x.e, groupes: [x.g], dansEv: true });
   }
   /* Lecture partagée de l'événement : celle qui couvre sa période (ou les deux mois avant un événement d'un jour). */
   function lectureDeEv(E) {
@@ -5511,21 +5606,30 @@ a.ev-pour:hover { text-decoration: underline; }
     var parS = {};
     l.forEach(function (a) { (parS[a.seance] = parS[a.seance] || []).push(a); });
     var ids = Object.keys(parS).sort(function (x, y) { var a = parS[x][0].date, b = parS[y][0].date; return a < b ? 1 : a > b ? -1 : 0; });
-    var kh = audiosFiltreKh && khassidas[audiosFiltreKh], groupes = [];
-    ids.forEach(function (sid) {
-      var m = String(parS[sid][0].date || "").slice(0, 7), g = groupes[groupes.length - 1];
-      if (!g || g.m !== m) groupes.push(g = { m: m, ids: [] });
-      g.ids.push(sid);
-    });
+    var kh = audiosFiltreKh && khassidas[audiosFiltreKh], kA = function (sid) { return groupeK(parS[sid][0].type); };
+    var presents = kPresents(ids.map(kA)), actif = kActif(presents);
+    /* Par mois, une carte par répétition (dans le groupe de son kourel). */
+    var parMois = function (l) {
+      var groupes = [];
+      l.forEach(function (sid) {
+        var m = String(parS[sid][0].date || "").slice(0, 7), g = groupes[groupes.length - 1];
+        if (!g || g.m !== m) groupes.push(g = { m: m, ids: [] });
+        g.ids.push(sid);
+      });
+      return groupes.map(function (g) {
+        var t = asDate(g.m + "-01").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+        return '<section class="aud-mois"><h2 class="aud-mois-titre">' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + "</h2>" +
+          g.ids.map(function (sid) { return carteAudiosSeance(sid, parS[sid]); }).join("") + "</section>";
+      }).join("");
+    };
     var html = '<div><a class="btn ghost" href="#khassidas">← Khassidas</a></div><section class="prg-intro"><h1>Audios des répétitions</h1><p>' +
       (peutSuivi ? "Une carte par répétition. Pour ajouter un audio, ouvrez la séance dans Répétitions." : "Les audios des répétitions de votre kourel, une carte par répétition.") + " Gardés un an, sauf les épinglés 📌.</p>" +
       (audiosFiltreKh ? '<a class="chip-filtre" href="#audios" aria-label="Voir tous les audios">' + esc(kh ? kh.titre : "Khassida") + ' <span aria-hidden="true">✕</span></a>' : "") + "</section>";
     if (!ids.length) html += '<div class="empty">' + (audiosFiltreKh ? "Aucun audio pour ce khassida pour l’instant." : "Aucun audio pour l’instant.") + "</div>";
-    html += groupes.map(function (g) {
-      var t = asDate(g.m + "-01").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-      return '<section class="aud-mois"><h2 class="aud-mois-titre">' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + "</h2>" +
-        g.ids.map(function (sid) { return carteAudiosSeance(sid, parS[sid]); }).join("") + "</section>";
-    }).join("");
+    html += segK(presents, actif) + groupesK(ids, kA, parMois, presents, actif, function (l) {
+      var n = l.reduce(function (t, sid) { return t + parS[sid].length; }, 0);
+      return pluriel(l.length, "répétition") + " · " + pluriel(n, "audio");
+    });
     app.innerHTML = html;
     marquerAudiosVus();
   }
@@ -6847,6 +6951,11 @@ a.ev-pour:hover { text-decoration: underline; }
     { cle: "evenements", contenu: function () {
       if (!peutSuivi) return null;
       return { vue: "dahira", titre: "Les événements", texte: "Ramadan, Magal, Gamou… : dans l’onglet Événements, touchez « Nouvel événement ». Tous les membres sont prévenus, et les répétitions et les dahiras de ces jours-là s’y rangent d’eux-mêmes, avec leur programme." };
+    } },
+    { cle: "kourels-separes", contenu: function () {
+      var m = membres[moiCourant] || {};
+      if (!peutSuivi && !estDiscipline && !(m.k1 || m.k2)) return null;
+      return { vue: "seances", titre: "Chaque kourel à sa place", texte: "Comme dans Khassidas : dans Répétitions, Événements et les Audios, le Kourel 1, le Kourel 2 et le Général sont séparés. Touchez un kourel pour ne voir que le sien." };
     } },
     { cle: "onglet-evenements", contenu: function () {
       return { vue: "dahira", titre: "L’onglet Événements", texte: "« Programme » devient « Événements » : le dahira du samedi et les grands événements (Ramadan, Magal, Gamou…). Le programme des répétitions est maintenant dans l’onglet Répétitions." };
