@@ -588,7 +588,7 @@ textarea.copy { width: 100%; min-height: 160px; margin-top: 10px; padding: 10px;
 .tari-dock { position: relative; z-index: 2; background: var(--surface); border-top: 1px solid var(--rule); box-shadow: 0 -10px 30px rgba(10, 30, 28, 0.10);
   padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
-.tari-dock-in { max-width: 680px; margin: 0 auto; display: grid; gap: 12px; }
+.tari-dock-in { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .tari-seul .tari-dock { border: 0; box-shadow: none; padding: 0; max-height: none; overflow: visible; background: transparent; }
 .tari-seul .tari-dock-in { max-width: none; }
 .dk-tete { display: flex; align-items: center; gap: 10px; }
@@ -600,7 +600,7 @@ textarea.copy { width: 100%; min-height: 160px; margin-top: 10px; padding: 10px;
 .dk-reduire svg { width: 16px; height: 16px; transition: transform 0.2s ease; }
 .tari-dock.reduit .dk-reduire:not(.dk-fermer) svg { transform: rotate(180deg); }
 a.dk-reduire { text-decoration: none; }
-.tari-dock.reduit .dk-plus { display: none; }
+@media (max-width: 959px) { .tari-dock.reduit .dk-plus { display: none; } }
 .tari-seul .dk-reduire { display: none; }
 .dk-note { margin: 0; font-size: 13px; color: var(--ink-soft); }
 .dk-liens { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
@@ -676,6 +676,34 @@ a.dk-reduire { text-decoration: none; }
 .dk-hist-tete b { color: var(--ink); font-weight: 600; }
 .dk-hist-tete .pill { font-size: 11.5px; margin-left: auto; }
 .dk-hist .dk-mot { font-size: 13.5px; }
+/* Volet compact du correcteur : l'essentiel seulement, le texte du khassida garde la place au-dessus.
+   En-tête sur une ligne, lecteur du Tari (±5 s), un mot ou un vocal (comme WhatsApp), la réponse ; le reste en petit en bas. */
+.tari-dock-in.cmp { gap: 8px; }
+.dk-tete.ligne .dk-titre { display: flex; align-items: baseline; gap: 6px; }
+.dk-tete.ligne .dk-titre b { flex: none; font-size: 15px; }
+.dk-tete.ligne .dk-titre span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-tete.ligne .dk-reduire { width: 32px; height: 32px; }
+.lect.sauts { gap: 2px; padding-left: 2px; }
+.lect.sauts .lect-piste { margin-left: 8px; }
+.lect-saut { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.lect-saut svg { width: 25px; height: 25px; }
+.lect-saut text { font-family: inherit; }
+.lect-saut:active { transform: scale(0.92); }
+.dk-rep { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tari-dock .dk-sugg { display: none; }
+.tari-dock.ecrit .dk-sugg, .tari-seul .dk-sugg { display: flex; }
+.dk-compose { display: flex; align-items: flex-end; gap: 8px; }
+.dk-compose .dk-champ { flex: 1; min-width: 0; height: 44px; min-height: 44px; max-height: 124px; padding: 11px 14px; border-radius: 22px; line-height: 1.4; resize: none; }
+.dk-micro { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--bad); color: var(--surface); display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 12px rgba(179, 38, 30, 0.28); }
+.dk-micro svg { width: 21px; height: 21px; }
+.dk-micro:active { transform: scale(0.94); }
+.cmp .dk-verdict .btn { padding: 11px 10px; }
+.vocal-tag { flex: none; width: 28px; display: grid; place-items: center; color: var(--bad); }
+.vocal-tag svg { width: 19px; height: 19px; }
+.dk-info { padding: 8px 12px; border-radius: 10px; font-size: 13.5px; background: var(--paper); color: var(--ink-soft); }
+.dk-info.autre { background: var(--warn-soft); color: var(--warn); }
+.dk-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; font-size: 12.5px; color: var(--ink-soft); }
+.dk-pied .linkish { font-size: 12.5px; color: var(--accent); font-weight: 600; text-decoration: none; padding: 5px 0; }
 /* Mes Taris (Mon espace) */
 .mt-liste { display: grid; gap: 10px; margin-top: 12px; }
 .mt-carte { display: flex; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
@@ -950,8 +978,6 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
 .notifs-btn { width: 100%; margin-top: 12px; padding: 12px; font-weight: 600; }
 .notifs-etapes { margin: 10px 0 0; padding: 10px 12px 10px 30px; border-radius: 10px; background: var(--paper); border: 1px solid var(--rule); font-size: 13.5px; display: grid; gap: 4px; }
 /* Vocal du correcteur */
-.vocal-ajout { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 11px; border-radius: 12px; border: 1px dashed var(--bad); background: var(--bad-soft); color: var(--bad); font: inherit; font-weight: 600; font-size: 14.5px; cursor: pointer; }
-.rec-rond-mini { width: 12px; height: 12px; border-radius: 50%; background: currentColor; flex: none; }
 .vocal { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 6px 6px 8px; border-radius: 999px; background: var(--bad-soft); color: var(--bad); }
 .vocal b { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; flex: none; }
 .vocal .niveau { flex: 1; min-width: 0; height: 26px; }
@@ -977,7 +1003,7 @@ h3.group.aud-groupe .linkish { margin-left: 6px; text-transform: none; letter-sp
   body.lecture.avec-dock .lecture-frame { grid-column: 1; grid-row: 2; }
   body.lecture.avec-dock .tari-dock { grid-column: 2; grid-row: 2; max-height: none; border-top: 0; border-left: 1px solid var(--rule); box-shadow: -10px 0 30px rgba(10, 30, 28, 0.08); padding: 18px 20px; }
   body.lecture.avec-dock .dk-reduire:not(.dk-fermer) { display: none; }
-  body.lecture.avec-dock .tari-dock.reduit .dk-plus { display: block; }
+  body.lecture.avec-dock .tari-dock .dk-sugg { display: flex; flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 }
 /* Pastilles de la barre du bas (téléphone) : sur l'icône, pas sous le libellé */
 .bottom-nav a { position: relative; }
@@ -3108,6 +3134,7 @@ a.ev-pour:hover { text-decoration: underline; }
         '<div class="tari-dock" id="tari-dock" hidden></div>';
       f = app.querySelector(".lecture-frame");
       f.addEventListener("load", brancherReference);
+      f.addEventListener("load", modeTariPage);
       if (window.ResizeObserver) new ResizeObserver(ajusterLecture).observe(document.getElementById("tari-dock"));
     }
     var bar = app.querySelector(".lecture-bar");
@@ -3115,7 +3142,45 @@ a.ev-pour:hover { text-decoration: underline; }
       '<a class="btn ghost small" href="' + esc(retour.href) + '">' + esc(retour.txt) + "</a><b>" + esc(titre) + "</b>" + (bouton || "");
     if (bar.__h !== bh) { bar.innerHTML = bh; bar.__h = bh; }
     rendreDock(dock);
+    modeTariPage();
     ajusterLecture();
+  }
+  /* Page du khassida pendant un Tari (le Conservatoire qui écoute ; le membre pendant qu'il s'enregistre et se réécoute) :
+     le texte seulement. Le lecteur de la page, l'en-tête et les boutons d'écoute se cachent, les beuyites demandés sont
+     marqués d'un trait, et le beuyite qu'on lisait reste à sa place à l'écran. */
+  var CSS_MODE_TARI = "html.mode-tari .player, html.mode-tari .mini-play, html.mode-tari .mini-progress, html.mode-tari .hero, html.mode-tari .foot, " +
+    "html.mode-tari .signal-lien, html.mode-tari .card .progress, html.mode-tari .saut-seg, html.mode-tari .play-seg, html.mode-tari .boucle-seg { display: none !important; }" +
+    "html.mode-tari .poeme { padding-block: 14px 32px; }" +
+    // Le suivi de l'audio de référence (beuyite éclairé, le reste pâli) n'a pas de sens ici : tout le texte reste net.
+    "html.mode-tari .card .ar p, html.mode-tari .card .ph p { opacity: 1 !important; }" +
+    "html.mode-tari .card.is-active { border-color: var(--rule); box-shadow: none; }" +
+    "html.mode-tari .card.is-active .letter { background: var(--accent-soft); color: var(--accent); }" +
+    "html.mode-tari .card.plage-tari { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }";
+  function modeTariVoulu() {
+    if (vue !== "tari") return null;
+    var t = tariCourant();
+    if (!t) return null;
+    if (t.mid === moiCourant && !(studio && studio.sid === t.s.id && ["autorisation", "enreg", "fin", "revue", "envoi"].indexOf(studio.etat) > -1)) return null;
+    return t.td;
+  }
+  function modeTariPage() {
+    var f = app.querySelector(".lecture-frame"), doc, win;
+    try { doc = f && f.contentDocument; win = f && f.contentWindow; } catch (e) { return; }
+    if (!doc || !doc.head || !doc.getElementById("poeme")) return;
+    var td = modeTariVoulu(), on = !!td, html = doc.documentElement;
+    if (on && !doc.getElementById("style-mode-tari")) { var st = doc.createElement("style"); st.id = "style-mode-tari"; st.textContent = CSS_MODE_TARI; doc.head.appendChild(st); }
+    var de = on && !td.tout ? Number(td.de) || 0 : 0, a = de ? Math.max(de, Number(td.a) || de) : 0, cle = de + "-" + a;
+    if (html.__plageTari !== cle) {
+      html.__plageTari = cle;
+      doc.querySelectorAll(".card.plage-tari").forEach(function (c) { c.classList.remove("plage-tari"); });
+      for (var n = de; de && n <= a; n++) { var c = doc.getElementById("v" + n); if (c) c.classList.add("plage-tari"); }
+    }
+    if (html.classList.contains("mode-tari") === on) return;
+    if (on) pauserReference();
+    var repere = null, y0 = 0, cartes = doc.querySelectorAll(".poeme .card");
+    for (var i = 0; i < cartes.length; i++) { var r = cartes[i].getBoundingClientRect(); if (r.bottom > 80) { repere = cartes[i]; y0 = r.top; break; } }
+    html.classList.toggle("mode-tari", on);
+    if (repere && win) win.scrollBy(0, repere.getBoundingClientRect().top - y0);
   }
   function ajusterLecture() {
     var f = app.querySelector(".lecture-frame");
@@ -5561,6 +5626,9 @@ a.ev-pour:hover { text-decoration: underline; }
   var ICO_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
   var ICO_FERMER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var ICO_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var ICO_RECUL5 = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8 5H12a8 8 0 1 1-8 8"/><path d="M11.6 2.2L8.8 5l2.8 2.8"/></g><text x="12" y="16.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">5</text></svg>';
+  var ICO_AVANCE5 = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="matrix(-1 0 0 1 24 0)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8 5H12a8 8 0 1 1-8 8"/><path d="M11.6 2.2L8.8 5l2.8 2.8"/></g><text x="12" y="16.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">5</text></svg>';
+  var ICO_MICRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></svg>';
   var MOTS_TARI = ["Bravo, c’est maîtrisé !", "Bien, continue comme ça.", "Revois la prononciation.", "Attention au rythme.", "Le xàjj n’est pas encore juste.", "Chante avec plus d’assurance.", "Réécoute l’audio de référence."];
 
   function docTariId(sid, mid) { return sid + "~" + mid; }
@@ -5776,8 +5844,8 @@ a.ev-pour:hover { text-decoration: underline; }
     rendreDock(dock);
   }
   /* fermer : lien qui fait disparaître le volet (lecture simple du khassida, ou retour à la liste). */
-  function enteteDock(titre, sous, pill, fermer) {
-    return '<div class="dk-tete"><span class="dk-titre"><b>' + esc(titre) + "</b>" + (sous ? "<span>" + esc(sous) + "</span>" : "") + "</span>" + (pill || "") +
+  function enteteDock(titre, sous, pill, fermer, ligne) {
+    return '<div class="dk-tete' + (ligne ? " ligne" : "") + '"><span class="dk-titre"><b>' + esc(titre) + "</b>" + (sous ? "<span>" + esc(sous) + "</span>" : "") + "</span>" + (pill || "") +
       '<button type="button" class="dk-reduire" data-dock-reduire aria-label="' + (dockReduit ? "Agrandir" : "Réduire") + ' le volet" aria-expanded="' + !dockReduit + '">' + ICO_CHEVRON + "</button>" +
       (fermer ? '<a class="dk-reduire dk-fermer" href="' + esc(fermer) + '" aria-label="Fermer le volet">' + ICO_FERMER + "</a>" : "") + "</div>";
   }
@@ -5845,47 +5913,53 @@ a.ev-pour:hover { text-decoration: underline; }
   function blocHistorique(hist, correcteur) {
     var h = '<div class="dk-plus"><button type="button" class="linkish dk-liens" data-hist-basculer aria-expanded="' + histOuvert + '" style="color:var(--accent);font-weight:600;text-decoration:none">' +
       (histOuvert ? "▾ " : "▸ ") + (correcteur ? "Envois précédents" : "Mes envois précédents") + " (" + hist.length + ")</button>";
-    if (histOuvert) h += '<div class="dk-hist">' + hist.map(function (x) {
-      return '<div class="dk-hist-item"><div class="dk-hist-tete"><b>Envoi du ' + esc(dateCourte(x.le)) + "</b><span>" + fmtDuree(x.duree) + "</span>" +
-        (x.verdict === "maitrise" ? '<span class="pill p">Maîtrisé</span>' : '<span class="pill r">À retravailler</span>') + "</div>" +
-        lecteurHTML(audioUrl(x), x.duree, true) + motHTML(x) + "</div>";
-    }).join("") + "</div>";
+    if (histOuvert) h += '<div class="dk-hist">' + hist.map(envoiHistHTML).join("") + "</div>";
     return h + "</div>";
   }
-  /* Volet du Conservatoire : prendre, écouter, répondre (et passer au suivant). */
+  function envoiHistHTML(x) {
+    return '<div class="dk-hist-item"><div class="dk-hist-tete"><b>Envoi du ' + esc(dateCourte(x.le)) + "</b><span>" + fmtDuree(x.duree) + "</span>" +
+      (x.verdict === "maitrise" ? '<span class="pill p">Maîtrisé</span>' : '<span class="pill r">À retravailler</span>') + "</div>" +
+      lecteurHTML(audioUrl(x), x.duree, true) + motHTML(x) + "</div>";
+  }
+  /* Volet du Conservatoire : écouter, répondre (et passer au suivant).
+     Sur la page du khassida, l'essentiel seulement pour que le texte garde la place au-dessus : une ligne d'en-tête,
+     le lecteur du Tari (±5 s), un mot ou un vocal (comme WhatsApp), la réponse ; le reste tient dans une petite ligne en bas.
+     Écouter, écrire ou commencer un vocal prend le Tari : les autres voient qu'on l'écoute. */
   function dockCorrecteur(t) {
     var s = t.s, mid = t.mid, td = t.td, d = dossierTari(s.id, mid), m = membres[mid], etat = etatAffiche(s, mid);
     var envois = envoisDe(d), e = dernierEnvoi(d), att = enAttente(d), p = priseActive(att), docId = docTariId(s.id, mid);
-    var aMoi = !!p && p.par === moiCourant, autre = !!p && !aMoi, pr = m.nom;
-    var h = enteteDock(m.nom, [plageTari(td), tariAvecPage() ? "" : td.consigne, "Tari du " + jourCourt(s.date)].filter(Boolean).join(" · "), pillEtat(etat), tariAvecPage() ? "#taris" + (tarisFiltreKh ? "/" + encodeURIComponent(tarisFiltreKh) : "") : ""), c = "";
+    var aMoi = !!p && p.par === moiCourant, autre = !!p && !aMoi, pr = m.nom, page = tariAvecPage();
+    var hist = envois.filter(function (x) { return x.verdict && x !== e; }).reverse();
+    var plage = plageTari(td), h, c = "";
+    if (page) {
+      var sousL = att ? ["reçu " + ilYa(att.le), envois.length > 1 ? envois.length + "e envoi" : ""] : ["Tari du " + jourCourt(s.date)];
+      h = enteteDock(plage ? plage.charAt(0).toUpperCase() + plage.slice(1) : "Tari", sousL.filter(Boolean).join(" · "), att ? "" : pillEtat(etat),
+        "#taris" + (tarisFiltreKh ? "/" + encodeURIComponent(tarisFiltreKh) : ""), true);
+    } else h = enteteDock(m.nom, [plage, td.consigne, "Tari du " + jourCourt(s.date)].filter(Boolean).join(" · "), pillEtat(etat), "");
+    var fin = function (x) { return '<div class="tari-dock-in' + (page ? " cmp" : "") + '">' + h + x + "</div>"; };
     if (correction.fait && correction.fait.docId === docId) {
       var reste = tarisAEcouter().filter(libreOuMien).filter(function (x) { return docTariId(x.s.id, x.mid) !== docId; });
-      c = '<div class="dk-fait"><b>' + (correction.fait.verdict === "maitrise" ? "✓ Maîtrisé" : "↻ À retravailler") + " : réponse envoyée à " + esc(pr) + "</b>" +
+      return fin('<div class="dk-fait"><b>' + (correction.fait.verdict === "maitrise" ? "✓ Maîtrisé" : "↻ À retravailler") + " : réponse envoyée à " + esc(pr) + "</b>" +
         "<span>" + (reste.length ? "Encore " + reste.length + " Tari" + (reste.length > 1 ? "s" : "") + " à écouter." : "Plus aucun Tari à écouter. Merci !") + "</span>" +
         '<div class="row">' + (reste.length ? '<button type="button" class="btn primary" data-tari-ouvrir="' + esc(reste[0].s.id + "|" + reste[0].mid) + '">Suivant : ' + esc(reste[0].m.nom) + " →</button>" : "") +
-        '<a class="btn" href="#taris">Tous les Taris</a></div></div>';
-      return '<div class="tari-dock-in">' + h + c + "</div>";
+        '<a class="btn" href="#taris">Tous les Taris</a></div></div>');
     }
     if (att) {
-      c += '<span class="dk-note">' + (envois.length > 1 ? envois.length + "e envoi · " : "") + "Reçu " + esc(ilYa(att.le)) + "</span>" + lecteurHTML(audioUrl(att), att.duree);
-      if (mid === moiCourant) c += '<div class="dk-prise">C’est votre propre Tari : un autre membre du Conservatoire l’écoutera.</div>';
+      c += lecteurHTML(audioUrl(att), att.duree, false, true);
+      if (mid === moiCourant) c += '<div class="dk-info">C’est votre propre Tari : un autre membre du Conservatoire l’écoutera.</div>';
       else if (autre) {
         var min = Math.round((Date.now() - p.le) / 60000);
-        c += '<div class="dk-prise autre"><span>🎧 <b>' + esc(nomPar(p.par, p.nom)) + "</b> " + (min < 1 ? "vient de prendre ce Tari" : "écoute ce Tari depuis " + min + " min") + ". Vous pouvez l’écouter ; c’est à lui de répondre.</span></div>";
-      }
-      else {
-        c += aMoi ? '<div class="dk-prise moi"><span>✓ Vous l’avez pris : les autres voient « pris par ' + esc(nomPar(p.par, p.nom)) + " ».</span>" + '<button type="button" class="linkish" data-tari-liberer="' + esc(docId) + '">Le laisser</button></div>'
-          : '<div class="dk-prise"><span>Personne ne l’écoute encore.</span><button type="button" class="btn small primary" data-tari-prendre="' + esc(docId) + '">🎧 Je le prends</button></div>';
-        c += formulaireVerdict(docId, att.id, pr);
-      }
+        c += '<div class="dk-info autre">🎧 <b>' + esc(nomPar(p.par, p.nom)) + "</b> " + (min < 1 ? "vient de prendre ce Tari" : "l’écoute depuis " + min + " min") + " : vous pouvez l’écouter, c’est à lui de répondre.</div>";
+      } else c += reponseCorrecteur(docId, att.id, pr);
+      c += piedCorrecteur(docId, aMoi, hist, "");
     } else if (correction.changer === docId && e && e.verdict) {
-      c += '<span class="dk-note">Nouvelle réponse pour l’envoi du ' + esc(dateCourte(e.le)) + " :</span>" + lecteurHTML(audioUrl(e), e.duree) + formulaireVerdict(docId, e.id, pr) +
-        '<div class="dk-liens"><button type="button" class="linkish" data-tari-changer="">Annuler</button></div>';
+      c += lecteurHTML(audioUrl(e), e.duree, false, true) + reponseCorrecteur(docId, e.id, pr) +
+        piedCorrecteur(docId, false, hist, '<span>Nouvelle réponse pour l’envoi du ' + esc(dateCourte(e.le)) + ' · <button type="button" class="linkish" data-tari-changer="">Annuler</button></span>');
     } else if (e && e.verdict) {
       c += '<div class="dk-etat"><span class="dk-etat-ico' + (e.verdict === "maitrise" ? " ok" : "") + '" aria-hidden="true">' + (e.verdict === "maitrise" ? "✓" : "↻") + "</span><span><b>" +
         (e.verdict === "maitrise" ? "Maîtrisé" : "À retravailler : " + esc(pr) + " doit le renvoyer") + "</b><small>Réponse de " + esc(e.parNom || "…") + ", " + esc(ilYa(e.corrigeLe)) + "</small></span></div>" +
-        motHTML(e) + lecteurHTML(audioUrl(e), e.duree) +
-        (e === dernierEnvoi(d) && mid !== moiCourant ? '<div class="dk-plus"><div class="dk-liens"><button type="button" class="linkish" data-tari-changer="' + esc(docId) + '">Changer la réponse</button></div></div>' : "");
+        motHTML(e) + lecteurHTML(audioUrl(e), e.duree, false, true) +
+        piedCorrecteur(docId, false, hist, e === dernierEnvoi(d) && mid !== moiCourant ? '<button type="button" class="linkish" data-tari-changer="' + esc(docId) + '">Changer la réponse</button>' : "");
     } else if (etat === "maitrise") {
       c += '<div class="dk-etat"><span class="dk-etat-ico ok" aria-hidden="true">✓</span><span><b>Maîtrisé</b><small>Marqué sur la séance (reçu en dehors de la plateforme).</small></span></div>';
     } else {
@@ -5898,16 +5972,41 @@ a.ev-pour:hover { text-decoration: underline; }
         (etat === "attendu" ? '<button type="button" class="btn small" data-tetat="' + esc(s.id + "|" + mid) + '|recu">À retravailler</button>' : "") +
         '<button type="button" class="btn small" data-tetat="' + esc(s.id + "|" + mid) + '|maitrise">Maîtrisé ✓</button></div></div>';
     }
-    var hist = envois.filter(function (x) { return x.verdict && x !== e; }).reverse();
-    return '<div class="tari-dock-in">' + h + c + (hist.length ? blocHistorique(hist, true) : "") + "</div>";
+    return fin(c);
   }
-  function formulaireVerdict(docId, envoiId, prenom) {
-    var mot = correction.mot || "";
-    return '<div class="dk-plus"><div class="dk-form"><textarea class="dk-champ" id="tari-mot" data-tari-mot maxlength="1000" rows="2" placeholder="Un mot pour ' + esc(prenom) + ' (facultatif) : ce qui est bien, ce qu’il faut reprendre…">' + esc(mot) + "</textarea>" +
-      '<div class="dk-sugg">' + MOTS_TARI.map(function (t, i) { var on = mot.indexOf(t) > -1; return '<button type="button" class="toggle" data-tari-sugg="' + i + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + esc(t) + "</button>"; }).join("") + "</div></div></div>" +
-      vocalHTML(docId) +
-      '<div class="dk-verdict"><button type="button" class="btn v-retravailler" data-tari-verdict="retravailler" data-doc="' + esc(docId) + '" data-envoi="' + esc(envoiId) + '"' + (vocalOccupe(docId) ? " disabled" : "") + '>↻ À retravailler</button>' +
-      '<button type="button" class="btn v-maitrise" data-tari-verdict="maitrise" data-doc="' + esc(docId) + '" data-envoi="' + esc(envoiId) + '"' + (vocalOccupe(docId) ? " disabled" : "") + '>✓ Maîtrisé</button></div>';
+  /* Petite ligne du bas : « les autres voient que vous l'écoutez · Le laisser », un lien de plus, les envois précédents. */
+  function piedCorrecteur(docId, aMoi, hist, extra) {
+    var g = (aMoi ? '<span>✓ Les autres voient que vous l’écoutez · <button type="button" class="linkish" data-tari-liberer="' + esc(docId) + '">Le laisser</button></span>' : "") + (extra || "");
+    var dr = hist.length ? '<button type="button" class="linkish" data-hist-basculer aria-expanded="' + histOuvert + '">' + (histOuvert ? "▾ " : "▸ ") + "Envois précédents (" + hist.length + ")</button>" : "";
+    if (!g && !dr) return "";
+    return '<div class="dk-plus dk-pied">' + (g || "<span></span>") + dr + "</div>" +
+      (histOuvert && hist.length ? '<div class="dk-plus dk-hist">' + hist.map(envoiHistHTML).join("") + "</div>" : "");
+  }
+  /* La réponse : pendant un vocal, seulement sa barre ; sinon le vocal terminé, les mots rapides (en écrivant),
+     le champ du mot avec le micro à côté, et les deux boutons. */
+  function reponseCorrecteur(docId, envoiId, prenom) {
+    var v = vocal && vocal.docId === docId ? vocal : null, mot = correction.mot || "", occ = vocalOccupe(docId) ? " disabled" : "";
+    if (v && ["autorisation", "fin", "enreg", "pause"].indexOf(v.etat) > -1) return vocalHTML(docId);
+    return '<div class="dk-plus dk-rep">' + (v ? vocalHTML(docId) : "") +
+      '<div class="dk-sugg" role="group" aria-label="Mots rapides">' + MOTS_TARI.map(function (t, i) { var on = mot.indexOf(t) > -1; return '<button type="button" class="toggle" data-tari-sugg="' + i + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + esc(t) + "</button>"; }).join("") + "</div>" +
+      '<div class="dk-compose"><textarea class="dk-champ" id="tari-mot" data-tari-mot rows="1" maxlength="1000" aria-label="Un mot pour ' + esc(prenom) + '" placeholder="Écrire un mot (facultatif)">' + esc(mot) + "</textarea>" +
+      (v ? "" : '<button type="button" class="dk-micro" data-vocal="enregistrer" aria-label="Répondre par un vocal" title="Répondre par un vocal">' + ICO_MICRO + "</button>") + "</div>" +
+      '<div class="dk-verdict"><button type="button" class="btn v-retravailler" data-tari-verdict="retravailler" data-doc="' + esc(docId) + '" data-envoi="' + esc(envoiId) + '"' + occ + '>↻ À retravailler</button>' +
+      '<button type="button" class="btn v-maitrise" data-tari-verdict="maitrise" data-doc="' + esc(docId) + '" data-envoi="' + esc(envoiId) + '"' + occ + ">✓ Maîtrisé</button></div></div>";
+  }
+  /* Le champ du mot grandit avec le texte (jusqu'à 4 lignes environ). */
+  function tailleMot(ta) {
+    if (!ta || !ta.closest(".dk-compose")) return;
+    ta.style.height = "";
+    if (ta.value) ta.style.height = Math.min(124, ta.scrollHeight + 2) + "px";
+  }
+  /* Le Conservatoire qui commence à répondre (écrire, vocal) prend le Tari s'il est libre. */
+  function priseSiLibre() {
+    if (!tarisApi || !peutSuivi || vue !== "tari" || priseEnCours) return;
+    var t = tariCourant();
+    if (!t || t.mid === moiCourant) return;
+    var att = enAttente(dossierTari(t.s.id, t.mid));
+    if (att && !priseActive(att)) prendreTari(docTariId(t.s.id, t.mid), true);
   }
 
   /* ----- Réponse vocale du correcteur (comme un vocal WhatsApp) -----
@@ -5918,7 +6017,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function dureeVocal(st) { return ((st.cumul || 0) + (st.etat === "enreg" ? Date.now() - st.debut : 0)) / 1000; }
   function vocalHTML(docId) {
     var v = vocal && vocal.docId === docId ? vocal : null;
-    if (!v) return '<button type="button" class="vocal-ajout" data-vocal="enregistrer"><span class="rec-rond-mini" aria-hidden="true"></span>Répondre par un vocal</button>';
+    if (!v) return "";
     if (v.etat === "autorisation" || v.etat === "fin") return '<div class="vocal"><span class="rec-point" aria-hidden="true"></span><span class="vocal-txt">' + (v.etat === "fin" ? "Un instant…" : "Autorisez le micro…") + "</span></div>";
     if (v.etat === "enreg" || v.etat === "pause") {
       var niv = v.niveaux || [], barres = "";
@@ -5928,13 +6027,12 @@ a.ev-pour:hover { text-decoration: underline; }
         '<span class="rec-point" aria-hidden="true"></span><b id="vocal-temps">' + fmtDuree(dureeVocal(v)) + "</b>" +
         (v.etat === "pause" ? '<span class="vocal-txt">En pause</span>' : '<span class="niveau" id="vocal-niveau" aria-hidden="true">' + barres + "</span>") +
         (v.pauseOk ? (v.etat === "pause" ? '<button type="button" class="vocal-btn" data-vocal="reprendre">● Reprendre</button>' : '<button type="button" class="vocal-btn" data-vocal="pause">❚❚ Pause</button>') : "") +
-        '<button type="button" class="vocal-btn fin" data-vocal="terminer">Terminer</button></div>' +
-        '<p class="dk-note">' + (v.pauseOk ? "Mettez en pause pour réécouter son Tari (il se met en pause tout seul si vous l’écoutez), puis reprenez. « Terminer » quand vous avez fini." : "« Terminer » quand vous avez fini.") + "</p>";
+        '<button type="button" class="vocal-btn fin" data-vocal="terminer">Terminer</button></div>';
     }
     if (v.etat === "envoi") return '<div class="vocal"><span class="vocal-txt" id="vocal-envoi">Envoi du vocal… ' + Math.round((v.progres || 0) * 100) + " %</span></div>";
     if (v.etat === "refus") return '<div class="dk-prise autre"><span>🎙️ ' + esc(aideMicro(v.erreur)) + '</span><button type="button" class="btn small" data-vocal="enregistrer">Réessayer</button></div>';
-    return '<div class="vocal revue">' + lecteurHTML(v.url, v.duree, true) + '<button type="button" class="vocal-btn icone" data-vocal="annuler" aria-label="Supprimer le vocal">' + ICO_POUBELLE + "</button></div>" +
-      '<p class="dk-note">🎙️ Votre vocal (' + fmtDuree(v.duree) + ") partira avec votre réponse.</p>";
+    return '<div class="vocal revue" title="Votre vocal partira avec votre réponse"><span class="vocal-tag" aria-hidden="true">' + ICO_MICRO + "</span>" + lecteurHTML(v.url, v.duree, true) +
+      '<button type="button" class="vocal-btn icone" data-vocal="annuler" aria-label="Supprimer le vocal">' + ICO_POUBELLE + "</button></div>";
   }
   function demarrerVocal(docId) {
     if (!enregistrementPossible()) { vocal = { docId: docId, etat: "refus", erreur: "NonSupporte" }; afficher(); return; }
@@ -6035,11 +6133,13 @@ a.ev-pour:hover { text-decoration: underline; }
     if (!dk) return;
     if (!html) { if (!dk.hidden) { dk.hidden = true; dk.innerHTML = ""; dk.__h = ""; } return; }
     dk.classList.toggle("reduit", dockReduit && !dk.closest(".tari-seul"));
+    dk.classList.toggle("ecrit", !!correction.ecrire);
     if (dk.__h !== html) {
       var act = document.activeElement, fid = act && dk.contains(act) && act.id ? act.id : null;
       var sel = fid && typeof act.selectionStart === "number" ? [act.selectionStart, act.selectionEnd] : null, haut = dk.scrollTop;
       dk.innerHTML = html; dk.__h = html; dk.scrollTop = haut;
       if (fid) { var n = document.getElementById(fid); if (n) try { n.focus({ preventScroll: true }); if (sel && n.setSelectionRange) n.setSelectionRange(sel[0], sel[1]); } catch (e) { /* sans sélection */ } }
+      tailleMot(document.getElementById("tari-mot"));
     }
     dk.hidden = false;
     majLecteurs();
@@ -6214,9 +6314,11 @@ a.ev-pour:hover { text-decoration: underline; }
     lecteur.addEventListener("error", function () { if (lecteurSrc) { lecteurSrc = ""; majLecteurs(); toast("Cet audio ne se lit pas sur cet appareil. Essayez sur un autre téléphone ou un ordinateur."); } });
     return lecteur;
   }
-  function lecteurHTML(src, duree, petit) {
-    return '<div class="lect' + (petit ? " petit" : "") + '" data-lect="' + esc(src) + '" data-duree="' + (Number(duree) || 0) + '">' +
+  function lecteurHTML(src, duree, petit, sauts) {
+    return '<div class="lect' + (petit ? " petit" : "") + (sauts ? " sauts" : "") + '" data-lect="' + esc(src) + '" data-duree="' + (Number(duree) || 0) + '">' +
+      (sauts ? '<button type="button" class="lect-saut" data-lect-saut="-5" aria-label="Reculer de 5 secondes">' + ICO_RECUL5 + "</button>" : "") +
       '<button type="button" class="lect-btn" data-lect-jouer aria-label="Écouter">' + ICO_PLAY + "</button>" +
+      (sauts ? '<button type="button" class="lect-saut" data-lect-saut="5" aria-label="Avancer de 5 secondes">' + ICO_AVANCE5 + "</button>" : "") +
       '<span class="lect-piste" data-lect-piste role="presentation"><span class="lect-prog"></span></span>' +
       '<span class="lect-temps">' + fmtDuree(duree) + "</span></div>";
   }
@@ -6250,6 +6352,14 @@ a.ev-pour:hover { text-decoration: underline; }
     priseAuto(src);
   }
   function arreterLecture() { if (lecteur && !lecteur.paused) lecteur.pause(); }
+  /* Reculer ou avancer de 5 secondes ; sur un audio pas encore lancé, il démarre (à 5 s pour « avancer »). */
+  function sauterLecture(el, n) {
+    var a = lecteur, d0 = Number(el.dataset.duree) || 0;
+    if (!a || lecteurSrc !== el.dataset.lect) { jouer(el, n > 0 && d0 ? Math.min(1, n / d0) : 0); return; }
+    var d = isFinite(a.duration) && a.duration > 0 ? a.duration : d0;
+    try { a.currentTime = Math.max(0, Math.min(d ? d - 0.1 : Infinity, (a.currentTime || 0) + n)); } catch (e) { /* position impossible */ }
+    majLecteurs();
+  }
   function pauserReference() {
     try { var f = app.querySelector(".lecture-frame"), r = f && f.contentDocument && f.contentDocument.getElementById("audio"); if (r && !r.paused) r.pause(); } catch (e) { /* page pas encore prête */ }
   }
@@ -6374,6 +6484,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function clicTaris(b) {
     var d = b.dataset;
     if (d.lectJouer !== undefined) { var el = b.closest(".lect"); if (el) jouer(el); return true; }
+    if (d.lectSaut) { var es = b.closest(".lect"); if (es) sauterLecture(es, Number(d.lectSaut)); return true; }
     if (d.studio) {
       var t = tariCourant();
       if (!t || t.mid !== moiCourant) return true;
@@ -6413,7 +6524,7 @@ a.ev-pour:hover { text-decoration: underline; }
       var tv = tariCourant();
       if (!tv) return true;
       var docVo = docTariId(tv.s.id, tv.mid);
-      if (d.vocal === "enregistrer") demarrerVocal(docVo);
+      if (d.vocal === "enregistrer") { priseSiLibre(); demarrerVocal(docVo); }
       else if (d.vocal === "pause") pauseVocal(false);
       else if (d.vocal === "reprendre") reprendreVocal();
       else if (d.vocal === "terminer") terminerVocal();
@@ -6481,7 +6592,14 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   app.addEventListener("pointerup", function (e) { finGlisse(e, true); });
   app.addEventListener("pointercancel", function (e) { finGlisse(e, false); });
-  app.addEventListener("input", function (e) { if (e.target.id === "tari-mot") correction.mot = e.target.value; });
+  app.addEventListener("input", function (e) { if (e.target.id === "tari-mot") { correction.mot = e.target.value; tailleMot(e.target); } });
+  app.addEventListener("focusin", function (e) {
+    if (e.target.id !== "tari-mot") return;
+    correction.ecrire = true;
+    var dk = document.getElementById("tari-dock");
+    if (dk) dk.classList.add("ecrit");
+    priseSiLibre();
+  });
 
   /* ---------- Notifications sur le téléphone et chiffre sur l'icône ----------
      Sur iPhone : seulement depuis l'icône de l'écran d'accueil (iOS 16.4 et plus). Le chiffre de l'icône = Taris à enregistrer,
