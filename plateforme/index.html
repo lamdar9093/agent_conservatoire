@@ -6182,6 +6182,7 @@ a.ev-pour:hover { text-decoration: underline; }
       try { if (st.ctx) { st.analyseur = st.ctx.createAnalyser(); st.analyseur.fftSize = 1024; st.ctx.createMediaStreamSource(flux).connect(st.analyseur); } } catch (e) { st.analyseur = null; }
       rec.start(1000);
       st.debut = Date.now(); st.etat = "enreg";
+      garderEcranAllume(st);
       st.minuteur = setInterval(function () {
         if (vocal !== st || st.etat !== "enreg") return;
         var el = document.getElementById("vocal-temps"), sec = dureeVocal(st);
@@ -6244,7 +6245,7 @@ a.ev-pour:hover { text-decoration: underline; }
     var blob = new Blob(st.morceaux || [], { type: (st.mime || "audio/webm").split(";")[0] });
     if (st.annule) { vocal = null; afficher(); return; }
     if ((st.duree || 0) < 1 || blob.size < 1000) { vocal = null; afficher(); toast("Vocal trop court : recommencez."); return; }
-    vocal = { docId: st.docId, etat: "revue", blob: blob, url: URL.createObjectURL(blob), duree: st.duree };
+    vocal = { docId: st.docId, etat: "revue", blob: blob, url: URL.createObjectURL(blob), duree: st.duree, coupeEcran: !!st.coupeEcran };
     afficher();
   }
   function annulerVocal() {
@@ -6423,10 +6424,33 @@ a.ev-pour:hover { text-decoration: underline; }
     champFichier.dataset.sid = sid;
     champFichier.click();
   }
+  /* L'écran reste allumé pendant un vocal (comme pour un Tari ou l'audio d'une répétition) : sur iPhone, sans toucher l'écran,
+     le verrouillage automatique (souvent 2 minutes) coupait le micro et le vocal s'arrêtait vers 1:50 (signalé par l'utilisateur,
+     11 décembre 2026). Le système rend ce verrou quand la page est cachée : on le redemande au retour. */
+  function garderEcranAllume(st) {
+    try {
+      if (!navigator.wakeLock || document.hidden || st.eveil) return;
+      navigator.wakeLock.request("screen").then(function (w) {
+        if (!st.flux) { w.release().catch(function () {}); return; }
+        st.eveil = w;
+        w.addEventListener("release", function () { if (st.eveil === w) st.eveil = null; });
+      }, function () { /* refusé : l'écran peut s'éteindre */ });
+    } catch (e) { /* l'écran peut s'éteindre */ }
+  }
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && studio && studio.etat === "enreg") arreterEnregistrement("cache");
     if (document.hidden && enrA && enrA.etat === "enreg") arreterAudioSeance("cache");
-    if (document.hidden && vocal && vocal.etat === "enreg") pauseVocal(false);
+    if (document.hidden && vocal && vocal.etat === "enreg") { vocal.coupeEcran = true; pauseVocal(false); }
+    if (!document.hidden && vocal && (vocal.etat === "enreg" || vocal.etat === "pause")) garderEcranAllume(vocal);
+    /* Au retour, dire clairement que la suite n'a pas été enregistrée (le vocal attend en pause, ou s'est arrêté). */
+    if (!document.hidden && vocal && vocal.coupeEcran) {
+      var vc = vocal;
+      vc.coupeEcran = false;
+      setTimeout(function () {
+        if (vocal === vc && vc.etat === "pause") toast("Vocal en pause depuis que l’écran s’est éteint (" + fmtDuree(dureeVocal(vc)) + " enregistrés). Touchez « Reprendre » pour continuer.");
+        else if (vocal && vocal.etat === "revue") toast("Le vocal s’est arrêté quand l’écran s’est éteint : réécoutez-le avant d’envoyer.");
+      }, 400);
+    }
   });
   window.addEventListener("beforeunload", function (e) {
     if ((studio && (studio.etat === "enreg" || studio.etat === "revue" || studio.etat === "envoi")) || (vocal && ["enreg", "pause", "revue", "envoi"].indexOf(vocal.etat) > -1) ||
