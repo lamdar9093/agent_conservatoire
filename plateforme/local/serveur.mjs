@@ -1313,7 +1313,9 @@ async function api(req, res, parts, sess) {
      POST taris/<séance>/envoi       le membre envoie son audio (corps = le fichier), ?duree=secondes
      POST taris/<dossier>/prise      le Conservatoire prend le Tari ({ liberer: true } pour le laisser)
      POST taris/<dossier>/vocal      le correcteur envoie sa réponse vocale (corps = le fichier), ?duree=secondes
-     POST taris/<dossier>/verdict    { envoi, verdict: maitrise | retravailler, mot, vocal: { fichier, duree } } */
+     POST taris/<dossier>/verdict    { envoi, verdict: maitrise | retravailler, mot, vocal: { fichier, duree } }
+     POST taris/<dossier>/message    après la réponse, le membre et le Conservatoire continuent l'échange (texte et/ou vocal) :
+                                     { envoi, texte, vocal: { fichier, duree } } → envois[i].reponses (demande de l'utilisateur, 11 décembre 2026) */
   if (parts[0] === "taris" && (parts.length > 2 || req.method !== "GET")) {
     const [, a, b] = parts;
     if (a === "audio" && req.method === "GET" && parts.length === 3) {
@@ -1360,14 +1362,47 @@ async function api(req, res, parts, sess) {
     }
 
     if (b === "vocal") {
-      if (!peut(sess, "suivi")) return json(res, 403, { code: "invalid_argument", message: "Réservé au Conservatoire." });
+      // Le Conservatoire (réponse ou échange) ; le membre lui-même, pour répondre par un vocal après la réponse.
       const d = await stock.lireDoc("taris", a);
       if (!d) return json(res, 404, { code: "not_found", message: "Ce Tari n’existe plus." });
-      if (d.membre === sess.membre) return json(res, 403, { code: "soi", message: "Votre propre Tari est écouté par un autre membre du Conservatoire." });
+      if (d.membre !== sess.membre && !peut(sess, "suivi")) return json(res, 403, { code: "invalid_argument", message: "Réservé au Conservatoire." });
       if (tropDAudios(sess.membre)) return json(res, 429, { code: "rate_limited", message: "Beaucoup d’envois rapprochés : réessayez dans une heure." });
       const au = await enregistrerAudio(req, d.membre);
       if (au.erreur) { if (au.coupe && (res.destroyed || req.destroyed)) return; return json(res, au.erreur, { code: au.code, message: au.message }); }
       return json(res, 200, { ok: true, fichier: au.fichier, duree: dureeDe(req) });
+    }
+
+    if (b === "message") {
+      const d0 = await stock.lireDoc("taris", a), c = await lireCorps(req);
+      if (!d0) return json(res, 404, { code: "not_found", message: "Ce Tari n’existe plus." });
+      const proprio = d0.membre === sess.membre;
+      if (!proprio && !peut(sess, "suivi")) return json(res, 403, { code: "invalid_argument", message: "Seuls le membre et le Conservatoire écrivent ici." });
+      const txt = String(c.texte || "").trim().slice(0, 1000);
+      let vocal = null;
+      if (c.vocal && c.vocal.fichier) {
+        const mv = FICHIER_AUDIO.exec(String(c.vocal.fichier));
+        if (!mv || mv[1] !== d0.membre || !(await fsp.stat(path.join(AUDIOS, c.vocal.fichier)).catch(() => null))) return json(res, 400, { code: "vocal", message: "Le vocal n’a pas été reçu : réenregistrez-le." });
+        vocal = { fichier: String(c.vocal.fichier), duree: Math.max(0, Math.min(3600, Number(c.vocal.duree) || 0)) };
+      }
+      if (!txt && !vocal) return json(res, 400, { code: "vide", message: "Écrivez un mot ou enregistrez un vocal." });
+      const r = await sousVerrou(a, async () => {
+        const d = await stock.lireDoc("taris", a), envois = (d && d.envois) || [], e = envois.filter((x) => x.id === c.envoi)[0];
+        if (!e || !e.verdict) return { erreur: 409, code: "pas_de_reponse", message: "Cet envoi n’a pas encore reçu de réponse." };
+        const l = e.reponses || [];
+        if (l.length >= 60) return { erreur: 400, code: "trop", message: "Échange trop long : continuez de vive voix." };
+        const m = { id: crypto.randomBytes(5).toString("hex"), par: sess.membre, parNom: moiNom, texte: txt, vocal, le: Date.now() };
+        e.reponses = l.concat([m]);
+        await stock.ecrireDoc("taris", a, { ...d, envois, majLe: Date.now() });
+        return { d, e, m };
+      });
+      if (r.erreur) return json(res, r.erreur, { code: r.code, message: r.message });
+      prevenir("taris");
+      // Le membre répond : le correcteur est prévenu (sinon le Conservatoire) ; le Conservatoire répond : le membre est prévenu.
+      const apercu = txt ? " : « " + txt.slice(0, 120) + " »" : " (vocal)";
+      const dest = proprio ? (r.e.par && r.e.par !== sess.membre ? [r.e.par] : await lecteursTaris(sess.membre)) : [r.d.membre];
+      notifs.notifier(dest, { titre: "💬 Tari" + (r.e.titre ? " · " + r.e.titre : ""), texte: moiNom + " a répondu" + apercu,
+        url: "/#tari/" + encodeURIComponent(r.d.seance) + (proprio ? "/" + encodeURIComponent(r.d.membre) : "") }).catch((er) => console.error(er));
+      return json(res, 200, { ok: true, message: r.m });
     }
 
     if (b === "prise" || b === "verdict") {

@@ -184,6 +184,7 @@
     prendre: function (dossier) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/prise", {}).then(function (r) { rafraichir("taris"); return r; }); },
     liberer: function (dossier) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/prise", { liberer: true }).then(function (r) { rafraichir("taris"); return r; }); },
     repondre: function (dossier, data) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/verdict", data).then(function (r) { rafraichir("taris"); rafraichir("seances"); return r; }); },
+    message: function (dossier, data) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/message", data).then(function (r) { rafraichir("taris"); return r; }); },
     audio: function (fichier) { return "/api/taris/audio/" + encodeURIComponent(fichier); }
   });
 
