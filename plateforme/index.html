@@ -485,6 +485,8 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 /* Mon espace : ma place, avec un petit cercle */
 .dp-mini { flex: none; display: block; width: 44px; height: 44px; }
 .dp-pilote { font-size: 11.5px; vertical-align: 1px; }
+.dp-onglets { margin-top: 0; }
+.dp-lignes { display: grid; gap: 2px; }
 .dp-mini .dp-anneau { stroke-width: 10; stroke-dasharray: none; opacity: 0.6; }
 .dp-mini .dp-halo { stroke-width: 12; }
 .dp-mini-vide { border-radius: 50%; border: 3px dashed var(--rule); }
@@ -5911,8 +5913,8 @@ a.ev-pour:hover { text-decoration: underline; }
      l'admin la changent en glissant les places le long du cercle ; tout le monde la voit changer en direct.
      On commence par le Kourel général, à valider ; Kourel 1 et Kourel 2 suivront (DISPOS_ACTIVES).
      dispositions/{general|k1|k2} = { ordre: [membres, place 1 d'abord], majLe, majPar, majParNom } (voir serveur.mjs). */
-  var dispositions = {}, dispoK = "general", dispoEdit = null, dispoSel = null, dispoGl = null, dispoAjout = null, dispoAjoute = null, dispoRetire = null;
-  var DISPOS = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2" }, DISPOS_ACTIVES = ["general"];
+  var dispositions = {}, dispoK = (function () { try { var v = localStorage.getItem("dispo-k"); return /^(general|k1|k2)$/.test(v || "") ? v : "general"; } catch (e) { return "general"; } })(), dispoEdit = null, dispoSel = null, dispoGl = null, dispoAjout = null, dispoAjoute = null, dispoRetire = null;
+  var DISPOS = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2" }, DISPOS_ACTIVES = ["k1", "k2", "general"];
   var DP_C = 200, DP_R = 150;
   /* Pilote en test (demande de l'utilisateur, 12 décembre 2026) : seul l'admin la voit, aucune annonce dans l'appli.
      Pour l'ouvrir au dieuwrigne et aux membres : DISPO_PILOTE = false (et seulement quand l'utilisateur le demande). */
@@ -6005,37 +6007,43 @@ a.ev-pour:hover { text-decoration: underline; }
   function dispoVue(k) { try { return localStorage.getItem("dispo-vu-" + k + "-" + moiCourant); } catch (e) { return ""; } }
   function marquerDispoVue(k) { try { localStorage.setItem("dispo-vu-" + k + "-" + moiCourant, signePlace(k)); } catch (e) { /* stockage indisponible */ } }
   /* Mon espace : ma place, avec un petit cercle ; pour le dieuwrigne et l'admin, la disposition à faire. */
+  /* Mon espace : une seule carte « Ma place dans le kourel », une ligne par kourel (le sien et le général) ;
+     pour le dieuwrigne et l'admin, aussi celles qui ne sont pas encore faites. */
   function carteMaPlace() {
     if (!dispoVisible()) return "";
-    var out = "", moiM = membres[moiCourant];
+    var moiM = membres[moiCourant], lignes = [], mini = "", neufTout = false;
     DISPOS_ACTIVES.forEach(function (k) {
       var ordre = (dispositions[k] || {}).ordre ? ordreDispo(k) : [], gere = gereDispo(k);
-      if (!ordre.length) {
-        if (gere) out += '<a class="chartes-lien dp-lien" href="#disposition"><span class="dp-mini dp-mini-vide" aria-hidden="true"></span><span><b>Disposition du ' + esc(DISPOS[k].replace("Kourel", "kourel")) +
-          (DISPO_PILOTE ? " " + PILOTE_TXT : "") + "</b><small>Pas encore faite : placez les membres sur le cercle, chacun verra sa place</small></span><span aria-hidden=\"true\">›</span></a>";
-        return;
-      }
+      if (!ordre.length) { if (gere) lignes.push("<span><b>" + esc(DISPOS[k]) + "</b> : pas encore faite</span>"); return; }
       if (!dansKourelDispo(moiM, k) && ordre.indexOf(moiCourant) < 0 && !gere) return;
       var mp = maPlace(k), vu = dispoVue(k), neuf = !!mp && vu !== signePlace(k) && Date.now() - ((dispositions[k] || {}).majLe || 0) < 30 * 86400000;
-      out += '<a class="chartes-lien dp-lien' + (neuf ? " aud-neuf" : "") + '" href="#disposition"><span class="dp-mini">' + cercleDispo(k, ordre, { mini: true }) + "</span>" +
-        "<span><b>Ma place · " + esc(DISPOS[k]) + (DISPO_PILOTE ? " " + PILOTE_TXT : neuf ? ' <span class="pill p">' + (vu ? "A changé" : "Nouveau") + "</span>" : "") + "</b><small>" +
-        esc(mp ? "N° " + (mp.i + 1) + (mp.i === 0 ? " (responsable)" : "") + " · " + voisinsTxt(mp) : "Vous n’êtes pas encore placé sur le cercle") + '</small></span><span aria-hidden="true">›</span></a>';
+      if (neuf) neufTout = true;
+      if (!mini && mp) mini = cercleDispo(k, ordre, { mini: true });
+      lignes.push("<span><b>" + esc(DISPOS[k]) + "</b> : " + esc(mp ? "n° " + (mp.i + 1) + (mp.i === 0 ? " (responsable)" : "") + " · " + voisinsTxt(mp) : "pas encore placé") + "</span>");
     });
-    return out;
+    if (!lignes.length) return "";
+    return '<a class="chartes-lien dp-lien' + (neufTout && !DISPO_PILOTE ? " aud-neuf" : "") + '" href="#disposition">' + (mini ? '<span class="dp-mini">' + mini + "</span>" : '<span class="dp-mini dp-mini-vide" aria-hidden="true"></span>') +
+      "<span><b>Ma place dans le kourel" + (DISPO_PILOTE ? ' <span class="pill n dp-pilote">Pilote</span>' : neufTout ? ' <span class="pill p">Nouveau</span>' : "") + '</b><small class="dp-lignes">' + lignes.join("") + '</small></span><span aria-hidden="true">›</span></a>';
   }
   function vueDisposition() {
     var k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0], d = dispositions[k] || {}, ed = !!dispoEdit && dispoEdit.k === k;
-    var ordre = ordreDispo(k), gere = gereDispo(k), large = window.matchMedia("(min-width: 700px)").matches;
+    var ordre = ordreDispo(k), gere = gereDispo(k), large = window.matchMedia("(min-width: 700px)").matches, moiD = membres[moiCourant];
+    /* Onglets : les kourels qu'on voit (le sien et le général ; tous pour le dieuwrigne et l'admin). */
+    var onglets = DISPOS_ACTIVES.filter(function (kk) { return gereDispo(kk) || dansKourelDispo(moiD, kk) || ordreDispo(kk).indexOf(moiCourant) > -1; });
+    if (onglets.length && onglets.indexOf(k) < 0) { k = onglets[0]; d = dispositions[k] || {}; ed = !!dispoEdit && dispoEdit.k === k; ordre = ordreDispo(k); gere = gereDispo(k); }
     if (dispoSel != null && !ordre[dispoSel]) dispoSel = null;
     var html = '<div><a class="btn ghost" href="#moi">← Mon espace</a></div><section class="prg-intro"><h1>Disposition du kourel</h1>' + (DISPO_PILOTE ? "<p>" + PILOTE_TXT + " Les membres ne la voient pas encore : elle sera annoncée une fois validée.</p>" : "") + "<p>" +
       (ed ? "Glissez une place le long du cercle pour la déplacer. Touchez une place pour la mettre en n° 1 (responsable) ou la retirer."
         : "Comment le " + esc(DISPOS[k].replace("Kourel", "kourel")) + " est assis : votre place et entre qui vous êtes. Touchez une place pour voir qui y est.") + "</p></section>";
+    if (onglets.length > 1) html += '<span class="seg seg-full kh-filtre dp-onglets" role="group" aria-label="Kourel">' + onglets.map(function (kk) {
+      return '<button type="button" data-dp-k="' + kk + '" aria-pressed="' + (kk === k) + '">' + (kk === "general" ? "Général" : DISPOS[kk]) + (dispoEdit && dispoEdit.k === kk && kk !== k ? " ✎" : "") + "</button>";
+    }).join("") + "</span>";
     html += '<section class="panel dp-panneau">';
     if (!ordre.length && !ed) {
       html += '<div class="dp-vide"><span class="dp-mini dp-mini-vide" aria-hidden="true"></span><p>' + (gere ? "Personne n’est encore placé. Commencez par placer les membres, puis glissez-les à leur place."
         : "Le dieuwrigne n’a pas encore placé les membres. Vous verrez ici votre place dès qu’elle sera faite.") + "</p>" +
-        (gere ? '<div class="row" style="justify-content:center">' + (peutModifier ? '<button type="button" class="btn primary" data-dp-photo>Reprendre la disposition de la photo</button>' : "") +
-          '<button type="button" class="btn' + (peutModifier ? "" : " primary") + '" data-dp-modifier>Placer les membres</button></div>' : "") + "</div>";
+        (gere ? '<div class="row" style="justify-content:center">' + (peutModifier && k === "general" ? '<button type="button" class="btn primary" data-dp-photo>Reprendre la disposition de la photo</button>' : "") +
+          '<button type="button" class="btn' + (peutModifier && k === "general" ? "" : " primary") + '" data-dp-modifier>Placer les membres</button></div>' : "") + "</div>";
     } else {
       var reste = ed ? aPlacerDispo(k, ordre) : [];
       if (ed && dispoAjout && (ordre.indexOf(dispoAjout) > -1 || !membres[dispoAjout])) dispoAjout = null;
@@ -6128,6 +6136,11 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function clicDisposition(b) {
     var d = b.dataset, k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0];
+    if (d.dpK) {
+      dispoK = d.dpK; dispoSel = null; dispoAjout = null; dispoAjoute = null; dispoRetire = null;
+      try { localStorage.setItem("dispo-k", dispoK); } catch (e) { /* stockage indisponible */ }
+      afficher(); return true;
+    }
     if (d.dpModifier !== undefined) { dispoEdit = { k: k, ordre: ordreDispo(k).slice() }; dispoSel = null; dispoAjout = null; dispoAjoute = null; dispoRetire = null; afficher(); return true; }
     if (d.dpPhoto !== undefined) {
       b.disabled = true;
