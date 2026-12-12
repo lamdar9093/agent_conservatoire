@@ -43,6 +43,7 @@
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
+@supports (-webkit-touch-callout: none) { input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; } }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 40; background: var(--surface); }
@@ -707,15 +708,22 @@ a.dk-reduire { text-decoration: none; }
 .vocal-tag svg { width: 19px; height: 19px; }
 .dk-info { padding: 8px 12px; border-radius: 10px; font-size: 13.5px; background: var(--paper); color: var(--ink-soft); }
 .dk-info.autre { background: var(--warn-soft); color: var(--warn); }
-/* Échange après la réponse : comme une conversation, ses messages à droite */
-.fil { display: grid; gap: 8px; }
-.fil-msg { justify-self: start; max-width: 88%; min-width: 0; display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 4px 14px 14px 14px; background: var(--paper); }
-.fil-msg.moi { justify-self: end; border-color: transparent; border-radius: 14px 4px 14px 14px; background: var(--accent-soft); }
-.fil-msg.avec-vocal { width: 88%; }
-.fil-msg .lect { background: var(--surface); }
-.fil-tete { font-size: 12px; color: var(--ink-soft); }
-.fil-tete b { color: var(--ink); font-weight: 600; }
-.fil-texte { font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Échange d'un Tari, comme WhatsApp : à droite ce que j'ai envoyé, à gauche les autres avec leur nom */
+.fil { display: grid; gap: 6px; }
+.fil-msg { justify-self: start; max-width: 85%; min-width: 0; display: grid; gap: 4px; padding: 7px 11px 5px; border: 1px solid var(--rule); border-radius: 4px 16px 16px 16px; background: var(--paper); }
+.fil-msg.moi { justify-self: end; border-color: transparent; border-radius: 16px 4px 16px 16px; background: var(--accent-soft); }
+.fil-msg.avec-vocal, .fil-msg.tari { width: 85%; }
+.fil-msg.tari.large { width: 100%; max-width: 100%; }
+.fil-msg .lect { background: var(--surface); border-color: transparent; }
+.fil-nom { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.fil-quand { justify-self: end; font-size: 11px; color: var(--ink-soft); }
+.fil-texte { font-size: 15px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fil-verdict { justify-self: start; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+.fil-verdict.ok { background: var(--good-soft); color: var(--good); }
+.fil-verdict.r { background: var(--warn-soft); color: var(--warn); }
+.fil-form .dk-envoyer { display: none; }
+.fil-form.a-envoyer .dk-envoyer { display: grid; }
+.fil-form.a-envoyer .fil-micro { display: none; }
 .dk-envoyer { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; }
 .dk-envoyer svg { width: 20px; height: 20px; }
 .dk-envoyer:disabled { opacity: 0.45; cursor: default; }
@@ -3249,11 +3257,21 @@ a.ev-pour:hover { text-decoration: underline; }
     document.body.classList.toggle("avec-dock", avec);
     var haut = f.getBoundingClientRect().top + window.scrollY;
     if (cote) { var hh = Math.max(320, window.innerHeight - haut) + "px"; f.style.height = hh; dk.style.height = hh; return; }
-    if (dk) dk.style.height = "";
+    /* Clavier ouvert (iPhone : seule la zone visible rétrécit) : la page du khassida rapetisse et le volet reste juste
+       au-dessus du clavier, comme WhatsApp ; il prend au besoin presque toute la place. */
+    var vv = window.visualViewport, h = window.innerHeight, clavier = !!vv && Math.abs(vv.scale - 1) < 0.01 && vv.height < h - 120;
+    if (clavier) h = vv.height;
+    if (dk) { dk.style.height = ""; dk.style.maxHeight = clavier && avec ? Math.max(180, h - haut - 48) + "px" : ""; }
     var bas = avec ? dk.offsetHeight : 0;
-    f.style.height = Math.max(bas ? 150 : 420, window.innerHeight - haut - bas) + "px";
+    f.style.height = Math.max(bas ? (clavier ? 48 : 150) : 420, h - haut - bas) + "px";
   }
   window.addEventListener("resize", function () { if (vue === "khassida" || vue === "tari") ajusterLecture(); });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () {
+    if (vue !== "khassida" && vue !== "tari") return;
+    ajusterLecture();
+    var a = document.activeElement, dk = document.getElementById("tari-dock");
+    if (a && dk && dk.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName)) requestAnimationFrame(function () { window.scrollTo(0, 0); });
+  });
 
   /* ---------- Khassidas (réglages) ---------- */
   function vueKhassidas(ajouter) {
@@ -6021,9 +6039,8 @@ a.ev-pour:hover { text-decoration: underline; }
       c = '<div class="dk-etat"><span class="dk-etat-ico" aria-hidden="true">🎙️</span><span><b>' + esc(st.erreur === "NotFoundError" ? "Aucun micro trouvé" : st.erreur === "NonSupporte" ? "Enregistrement impossible ici" : "Le micro est bloqué") + "</b><small>" + aideMicro(st.erreur) + "</small></span></div>" +
         '<div class="dk-actions"><button type="button" class="btn" data-studio="fichier">Envoyer un fichier audio</button>' + (st.erreur === "NonSupporte" ? "" : '<button type="button" class="btn primary" data-studio="enregistrer">Réessayer</button>') + "</div>" + aideFichierHTML();
     } else if (etat === "maitrise") {
-      c = '<div class="dk-etat"><span class="dk-etat-ico ok" aria-hidden="true">✓</span><span><b>Tari maîtrisé</b><small>' +
-        (e && e.verdict === "maitrise" ? "Validé par " + esc(e.parNom || "le Conservatoire") + ", " + esc(ilYa(e.corrigeLe)) : "Validé par le Conservatoire") + "</small></span></div>" +
-        (e && e.verdict === "maitrise" && (e.mot || e.vocal) ? motHTML(e) : "") + (e && e.verdict === "maitrise" ? lecteurHTML(audioUrl(e), e.duree) + filTari(docTariId(s.id, t.mid), e, true) : "");
+      c = e && e.verdict === "maitrise" ? conversationTari(t.mid, e, docTariId(s.id, t.mid), true, false)
+        : '<div class="dk-etat"><span class="dk-etat-ico ok" aria-hidden="true">✓</span><span><b>Tari maîtrisé</b><small>Validé par le Conservatoire</small></span></div>';
     } else if (att) {
       c = '<div class="dk-etat"><span class="dk-etat-ico" aria-hidden="true">' + (p ? "🎧" : "✓") + "</span><span><b>" + (p ? esc(nomPar(p.par, p.nom)) + " écoute votre Tari" : "Envoyé, en attente d’écoute") + "</b>" +
         "<small>Envoyé " + esc(ilYa(att.le)) + (p ? " · sa réponse s’affichera ici" : " · vous pouvez encore le remplacer") + "</small></span></div>" +
@@ -6031,7 +6048,7 @@ a.ev-pour:hover { text-decoration: underline; }
         '<div class="dk-actions"><a class="btn primary" href="#moi">Terminé</a>' + (page && kh0 ? '<a class="btn" href="#khassida/' + encodeURIComponent(kh0.id) + '">Continuer à lire</a>' : "") + "</div>" +
         (p ? "" : '<div class="dk-plus"><div class="dk-liens"><button type="button" class="linkish" data-studio="enregistrer">↺ Remplacer par un nouvel enregistrement</button></div></div>');
     } else {
-      c = (etat === "retravailler" && e && e.verdict === "retravailler" ? motHTML(e) + filTari(docTariId(s.id, t.mid), e, true) : "") +
+      c = (etat === "retravailler" && e && e.verdict === "retravailler" ? conversationTari(t.mid, e, docTariId(s.id, t.mid), true, false) : "") +
         '<div class="rec"><button type="button" class="rec-btn" data-studio="enregistrer" aria-label="Enregistrer mon Tari"><span class="rec-rond"></span></button>' +
         '<span class="rec-txt"><b>' + (etat === "retravailler" ? "Réenregistrer mon Tari" : "Enregistrer mon Tari") + "</b><span>" +
         (depasse ? "Échéance dépassée : à maîtriser au plus vite." : "À maîtriser avant la répétition du " + esc(jourEcheance(ech)) + ".") + "</span></span></div>" +
@@ -6053,31 +6070,42 @@ a.ev-pour:hover { text-decoration: underline; }
   function blocHistorique(hist, correcteur) {
     var h = '<div class="dk-plus"><button type="button" class="linkish dk-liens" data-hist-basculer aria-expanded="' + histOuvert + '" style="color:var(--accent);font-weight:600;text-decoration:none">' +
       (histOuvert ? "▾ " : "▸ ") + (correcteur ? "Envois précédents" : "Mes envois précédents") + " (" + hist.length + ")</button>";
-    if (histOuvert) h += '<div class="dk-hist">' + hist.map(envoiHistHTML).join("") + "</div>";
+    if (histOuvert) h += '<div class="dk-hist">' + hist.map(function (x) { return envoiHistHTML(x, moiCourant); }).join("") + "</div>";
     return h + "</div>";
   }
-  function envoiHistHTML(x) {
+  function envoiHistHTML(x, membreId) {
     return '<div class="dk-hist-item"><div class="dk-hist-tete"><b>Envoi du ' + esc(dateCourte(x.le)) + "</b><span>" + fmtDuree(x.duree) + "</span>" +
       (x.verdict === "maitrise" ? '<span class="pill p">Maîtrisé</span>' : '<span class="pill r">À retravailler</span>') + "</div>" +
-      lecteurHTML(audioUrl(x), x.duree, true) + motHTML(x) + filTari("", x, false) + "</div>";
+      conversationTari(membreId, x, "", false, false) + "</div>";
   }
-  /* Échange après la réponse (demande de l'utilisateur, 11 décembre 2026) : maîtrisé ou à retravailler, le membre peut répondre
-     par un mot ou un vocal, et le Conservatoire aussi, comme une conversation (ses messages à droite). */
+  /* L'échange d'un envoi, comme WhatsApp (demande de l'utilisateur, 12 décembre 2026) : à droite ce que j'ai envoyé, à gauche
+     les autres avec leur nom. D'abord le Tari du membre, puis la réponse du Conservatoire (maîtrisé ou à retravailler, son mot,
+     son vocal), puis les messages de chacun ; en bas, le champ « Écrire un message » avec le micro, qui devient ➤ dès qu'on écrit. */
   var filBrouillon = {};
-  function filTari(docId, e, avecForm) {
-    var l = e.reponses || [], h = "";
-    if (l.length) h += '<div class="fil">' + l.map(function (m) {
-      var mien = m.par === moiCourant;
-      return '<div class="fil-msg' + (mien ? " moi" : "") + (m.vocal ? " avec-vocal" : "") + '"><span class="fil-tete"><b>' + esc(mien ? "Vous" : nomPar(m.par, m.parNom)) + "</b> · " + esc(ilYa(m.le)) + "</span>" +
-        (m.texte ? '<span class="fil-texte">' + esc(m.texte) + "</span>" : "") + (m.vocal ? lecteurHTML(audioUrl(m.vocal), m.vocal.duree, true) : "") + "</div>";
-    }).join("") + "</div>";
-    if (!avecForm || !tarisApi) return h;
+  var ICO_ENVOYER = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>';
+  function bulleFil(mien, nom, quand, corps, classe) {
+    return '<div class="fil-msg' + (mien ? " moi" : "") + (classe ? " " + classe : "") + '">' + (mien ? "" : '<span class="fil-nom">' + esc(nom) + "</span>") +
+      corps + '<span class="fil-quand">' + esc(quand) + "</span></div>";
+  }
+  function conversationTari(membreId, e, docId, avecForm, sauts) {
+    var nomM = nomPar(membreId, (membres[membreId] || {}).nom) || "Le membre";
+    var h = bulleFil(membreId === moiCourant, nomM, (membreId === moiCourant ? "Mon Tari · " : "Tari · ") + ilYa(e.le), lecteurHTML(audioUrl(e), e.duree, !sauts, sauts), "tari" + (sauts ? " large" : ""));
+    if (e.verdict) h += bulleFil(e.par === moiCourant, nomPar(e.par, e.parNom) || "Le Conservatoire", ilYa(e.corrigeLe),
+      '<span class="fil-verdict ' + (e.verdict === "maitrise" ? "ok" : "r") + '">' + (e.verdict === "maitrise" ? "✓ Maîtrisé" : "↻ À retravailler") + "</span>" +
+      (e.mot ? '<span class="fil-texte">' + esc(e.mot) + "</span>" : "") + (e.vocal ? lecteurHTML(audioUrl(e.vocal), e.vocal.duree, true) : ""), e.vocal ? "avec-vocal" : "");
+    (e.reponses || []).forEach(function (m) {
+      h += bulleFil(m.par === moiCourant, nomPar(m.par, m.parNom), ilYa(m.le),
+        (m.texte ? '<span class="fil-texte">' + esc(m.texte) + "</span>" : "") + (m.vocal ? lecteurHTML(audioUrl(m.vocal), m.vocal.duree, true) : ""), m.vocal ? "avec-vocal" : "");
+    });
+    h = '<div class="fil">' + h + "</div>";
+    if (!avecForm || !tarisApi || !e.verdict) return h;
     var v = vocal && vocal.docId === docId ? vocal : null;
     if (v && ["autorisation", "fin", "enreg", "pause"].indexOf(v.etat) > -1) return h + vocalHTML(docId);
+    var brouillon = filBrouillon[docId] || "", pret = !!brouillon.trim() || !!v;
     return h + (v ? vocalHTML(docId) : "") +
-      '<div class="dk-compose fil-form"><textarea class="dk-champ" id="tari-fil" data-fil="' + esc(docId) + '" rows="1" maxlength="1000" aria-label="Répondre" placeholder="Répondre : un mot ou un vocal">' + esc(filBrouillon[docId] || "") + "</textarea>" +
-      (v ? "" : '<button type="button" class="dk-micro" data-vocal="enregistrer" aria-label="Répondre par un vocal" title="Répondre par un vocal">' + ICO_MICRO + "</button>") +
-      '<button type="button" class="dk-envoyer" data-tari-fil="' + esc(docId + "|" + e.id) + '" aria-label="Envoyer"' + (vocalOccupe(docId) ? " disabled" : "") + '><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 20l17-8L4 4l2.5 8L4 20zm2.5-8H13"/></svg></button></div>';
+      '<div class="dk-compose fil-form' + (pret ? " a-envoyer" : "") + '"><textarea class="dk-champ" id="tari-fil" data-fil="' + esc(docId) + '" rows="1" maxlength="1000" aria-label="Écrire un message" placeholder="Écrire un message">' + esc(brouillon) + "</textarea>" +
+      (v ? "" : '<button type="button" class="dk-micro fil-micro" data-vocal="enregistrer" aria-label="Répondre par un vocal" title="Répondre par un vocal">' + ICO_MICRO + "</button>") +
+      '<button type="button" class="dk-envoyer" data-tari-fil="' + esc(docId + "|" + e.id) + '" aria-label="Envoyer"' + (vocalOccupe(docId) ? " disabled" : "") + ">" + ICO_ENVOYER + "</button></div>";
   }
   /* Volet du Conservatoire : écouter, répondre (et passer au suivant).
      Sur la page du khassida, l'essentiel seulement pour que le texte garde la place au-dessus : une ligne d'en-tête,
@@ -6114,9 +6142,7 @@ a.ev-pour:hover { text-decoration: underline; }
       c += lecteurHTML(audioUrl(e), e.duree, false, true) + reponseCorrecteur(docId, e.id, pr) +
         piedCorrecteur(docId, false, hist, '<span>Nouvelle réponse pour l’envoi du ' + esc(dateCourte(e.le)) + ' · <button type="button" class="linkish" data-tari-changer="">Annuler</button></span>');
     } else if (e && e.verdict) {
-      c += '<div class="dk-etat"><span class="dk-etat-ico' + (e.verdict === "maitrise" ? " ok" : "") + '" aria-hidden="true">' + (e.verdict === "maitrise" ? "✓" : "↻") + "</span><span><b>" +
-        (e.verdict === "maitrise" ? "Maîtrisé" : "À retravailler : " + esc(pr) + " doit le renvoyer") + "</b><small>Réponse de " + esc(e.parNom || "…") + ", " + esc(ilYa(e.corrigeLe)) + "</small></span></div>" +
-        motHTML(e) + lecteurHTML(audioUrl(e), e.duree, false, true) + filTari(docId, e, true) +
+      c += conversationTari(mid, e, docId, true, true) +
         piedCorrecteur(docId, false, hist, e === dernierEnvoi(d) && mid !== moiCourant ? '<button type="button" class="linkish" data-tari-changer="' + esc(docId) + '">Changer la réponse</button>' : "");
     } else if (etat === "maitrise") {
       c += '<div class="dk-etat"><span class="dk-etat-ico ok" aria-hidden="true">✓</span><span><b>Maîtrisé</b><small>Marqué sur la séance (reçu en dehors de la plateforme).</small></span></div>';
@@ -6138,7 +6164,7 @@ a.ev-pour:hover { text-decoration: underline; }
     var dr = hist.length ? '<button type="button" class="linkish" data-hist-basculer aria-expanded="' + histOuvert + '">' + (histOuvert ? "▾ " : "▸ ") + "Envois précédents (" + hist.length + ")</button>" : "";
     if (!g && !dr) return "";
     return '<div class="dk-plus dk-pied">' + (g || "<span></span>") + dr + "</div>" +
-      (histOuvert && hist.length ? '<div class="dk-plus dk-hist">' + hist.map(envoiHistHTML).join("") + "</div>" : "");
+      (histOuvert && hist.length ? '<div class="dk-plus dk-hist">' + hist.map(function (x) { return envoiHistHTML(x, docId.split("~")[1]); }).join("") + "</div>" : "");
   }
   /* La réponse : pendant un vocal, seulement sa barre ; sinon le vocal terminé, les mots rapides (en écrivant),
      le champ du mot avec le micro à côté, et les deux boutons. */
@@ -6299,6 +6325,9 @@ a.ev-pour:hover { text-decoration: underline; }
       dk.innerHTML = html; dk.__h = html; dk.scrollTop = haut;
       if (fid) { var n = document.getElementById(fid); if (n) try { n.focus({ preventScroll: true }); if (sel && n.setSelectionRange) n.setSelectionRange(sel[0], sel[1]); } catch (e) { /* sans sélection */ } }
       tailleMot(document.getElementById("tari-mot")); tailleMot(document.getElementById("tari-fil"));
+      var nbMsg = dk.querySelectorAll(".fil-msg").length;
+      if (dk.__nbMsg !== undefined && nbMsg > dk.__nbMsg) dk.scrollTop = dk.scrollHeight;
+      dk.__nbMsg = nbMsg;
     }
     dk.hidden = false;
     majLecteurs();
@@ -6796,7 +6825,11 @@ a.ev-pour:hover { text-decoration: underline; }
   app.addEventListener("pointercancel", function (e) { finGlisse(e, false); });
   app.addEventListener("input", function (e) {
     if (e.target.id === "tari-mot") { correction.mot = e.target.value; tailleMot(e.target); }
-    if (e.target.id === "tari-fil") { filBrouillon[e.target.dataset.fil || ""] = e.target.value; tailleMot(e.target); }
+    if (e.target.id === "tari-fil") {
+      var idF = e.target.dataset.fil || "", rang = e.target.closest(".fil-form");
+      filBrouillon[idF] = e.target.value; tailleMot(e.target);
+      if (rang) rang.classList.toggle("a-envoyer", !!e.target.value.trim() || !!(vocal && vocal.docId === idF && vocal.etat === "revue"));
+    }
   });
   app.addEventListener("focusin", function (e) {
     if (e.target.id !== "tari-mot") return;
