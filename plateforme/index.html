@@ -506,6 +506,8 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .wa-item.ouvert .wa-chevron { transform: rotate(90deg); }
 .wa-detail { display: grid; gap: 10px; padding: 4px 12px 12px; }
 .wa-detail .wa-bulle { max-width: none; }
+.wa-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px; }
+.wa-opts .toggle { font-size: 13px; }
 .dp-onglets { margin-top: 0; }
 .dp-options { display: grid; gap: 10px; width: 100%; max-width: 520px; text-align: left; }
 .dp-option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -2223,7 +2225,7 @@ a.ev-pour:hover { text-decoration: underline; }
         '<button type="button" data-prg-col="dz" aria-pressed="' + (prgCol === "dz") + '">' + icoDz + "Dahira" + (pDz ? ' <span class="pastille">' + pDz + "</span>" : "") + "</button>" +
         '<button type="button" data-prg-col="ev" aria-pressed="' + (prgCol === "ev") + '">' + icoEv + "Événements" + (nouveaux ? ' <span class="pastille">' + nouveaux + "</span>" : "") + "</button></span>" +
       '<div class="prg-cols" data-col="' + prgCol + '">' +
-        colonne("dz", icoDz, "Dahira", "Chaque samedi : qui chante et ce qu’il chante", cartesDz, "Aucun dahira dans les prochains jours.") +
+        colonne("dz", icoDz, "Dahira", "Chaque samedi : quel kourel va prester et son programme", cartesDz, "Aucun dahira dans les prochains jours.") +
         colonne("ev", icoEv, "Événements", "Ramadan, Magal, Gamou… : tout ce qui s’y passe", grands.map(carteEvenementColonne).join(""),
           "Aucun événement annoncé." + (peutSuivi ? " Touchez « Nouvel événement » pour en créer un." : "")) +
       "</div>";
@@ -2248,7 +2250,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (nb) html += '<div class="me-banner wait" style="margin-top:10px">⏳ <span>' + nb + " membre" + (nb > 1 ? "s attendent encore leur" : " attend encore son") + " Tari : voir plus bas.</span></div>";
     if (peutModifier) html += '<div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-action="apercu-dahira">' + (apercuDahira ? "Masquer le message" : "Préparer le message WhatsApp") + "</button></div>";
     if (apercuDahira && peutModifier) {
-      html += '<div class="wa"><p class="muted" style="margin:0 0 8px">Aperçu du message, tel qu’il s’affichera dans WhatsApp :</p>' +
+      html += '<div class="wa"><p class="muted" style="margin:0 0 8px">Aperçu du message, tel qu’il s’affichera dans WhatsApp :</p>' + optionsDahiraHTML() +
         '<div class="wa-bulle">' + waHtml(texteDahira(dz, e)) + "</div>" +
         '<div class="row" style="margin-top:10px"><button type="button" class="btn primary" data-action="copier-dahira">Copier le message</button>' +
         '<button type="button" class="btn ghost" data-action="apercu-dahira">Fermer</button></div>' +
@@ -2280,20 +2282,27 @@ a.ev-pour:hover { text-decoration: underline; }
     });
     app.innerHTML = html;
   }
+  /* Message du dahira. Par défaut, simple : quel kourel va prester (et dans quel ordre) et ce qui est au programme ; en option, les noms
+     de ceux qui prestent et les Taris en attente (demande de l'utilisateur, 13 décembre 2026 : « pas tout le temps »). Choix gardés. */
+  var dzOpts = (function () { try { return JSON.parse(localStorage.getItem("wa-dahira-opts") || "{}") || {}; } catch (e) { return {}; } })();
+  function optionsDahiraHTML() {
+    return '<div class="wa-opts" role="group" aria-label="À inclure dans le message"><span class="dp-lbl">Inclure</span>' +
+      '<button type="button" class="toggle" data-dz-opt="membres" aria-pressed="' + !!dzOpts.membres + '">' + (dzOpts.membres ? "✓ " : "") + "Qui va prester (les noms)</button>" +
+      '<button type="button" class="toggle" data-dz-opt="taris" aria-pressed="' + !!dzOpts.taris + '">' + (dzOpts.taris ? "✓ " : "") + "Taris en attente</button></div>";
+  }
   function texteDahira(dz, e) {
     var L = [];
     L.push("🕌 *DAHIRA DU " + samediLong(dz).toUpperCase() + "*");
     L.push("");
-    L.push("_Selon les dernières informations reçues et en application des chartes, voici la liste pour la prestation :_");
-    L.push("");
+    if (dzOpts.membres) { L.push("_Selon les dernières informations reçues et en application des chartes, voici la liste pour la prestation :_"); L.push(""); }
     e.groupes.forEach(function (g) {
-      L.push("✅ *" + (g.ordre ? g.ordre + " : " : (e.groupes.length === 1 && !e.fusion ? "Prestation : " : "")) + g.label + "* (" + g.ok.length + ")");
-      puces(L, g.ok.map(function (m) { return m.nom; }));
+      L.push((dzOpts.membres ? "✅ *" : "🎙️ *") + (g.ordre ? g.ordre + " : " : (e.groupes.length === 1 && !e.fusion ? "Prestation : " : "")) + g.label + "*" + (dzOpts.membres ? " (" + g.ok.length + ")" : ""));
+      if (dzOpts.membres) puces(L, g.ok.map(function (m) { return m.nom; }));
       var pg = itemsCle(cleDahira(dz, g.k), "retenu");
       if (pg.length) { L.push("🎶 _Au programme :_"); pg.forEach(function (x, i) { L.push(ligneProgramme(x, i)); }); }
       L.push("");
     });
-    if (e.tariBloques.length) {
+    if (dzOpts.taris && e.tariBloques.length) {
       var plusieurs = e.tariSeances.length > 1;
       e.tariSeances.forEach(function (s) {
         var noms = e.tariBloques.filter(function (x) { return x.seances.indexOf(s) > -1; }).map(function (x) { return x.m.nom; });
@@ -4905,7 +4914,7 @@ a.ev-pour:hover { text-decoration: underline; }
   /* ---------- Événements (Ramadan, Magal, Gamou, Kazu Rajab…) ----------
      Demandes de l'utilisateur (7 décembre 2026). Un événement est un contenant : on le crée (nom, dates, lieu, un mot), puis tout
      ce qui se passe pendant s'y range de lui-même : les répétitions de chaque kourel avec leur programme, les dahiras du samedi
-     (qui chante, ce qu'il chante), la lecture partagée, et les répétitions rattachées pour le préparer. Pas de « qui chante » ni
+     (quel kourel va prester, et son programme), la lecture partagée, et les répétitions rattachées pour le préparer. Pas de « qui chante » ni
      de programme propre à l'événement : ce sont ceux des répétitions et des dahiras, avec les règles habituelles.
      Le Conservatoire et l'admin créent et modifient (choix de l'utilisateur) ; tous les membres sont prévenus. */
   var evenementsDocs = {}, evVue = null, evForm = null, evEdit = null, evPanneau = null, evRepForm = null, evOccupe = false, evSemaines = {};
@@ -5051,8 +5060,8 @@ a.ev-pour:hover { text-decoration: underline; }
   function sectionRdvEv(E, passe) {
     var l = rdvEvVisibles(E), types = typesGeres(), presents = kPresents(l.map(function (x) { return x.k; })), actif = kActif(presents);
     var h = '<section class="panel evt-section"><h2>Répétitions et dahiras</h2><p class="muted">' +
-      (l.length ? (presents.length > 1 ? "Kourel par kourel : le programme de chaque répétition, et ce que chaque kourel chante le samedi."
-        : "Le programme de chaque répétition, et ce que votre kourel chante le samedi.")
+      (l.length ? (presents.length > 1 ? "Kourel par kourel : le programme de chaque répétition, et la prestation de chaque kourel le samedi."
+        : "Le programme de chaque répétition, et la prestation de votre kourel le samedi.")
         : "Aucune répétition ni dahira sur ces dates.") + "</p>" + segK(presents, actif);
     h += groupesK(l, function (x) { return x.k; }, function (items, g) { return semainesEv(E, items, g); }, presents, actif, function (items) {
       var nbR = items.filter(function (x) { return x.sorte === "rep"; }).length, nbD = items.length - nbR;
@@ -5149,7 +5158,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (!l.length) return "";
     return '<section class="lp-autres"><h3 class="group">Autres événements</h3>' + l.slice(0, 6).map(carteEvenementProgramme).join("") + "</section>";
   }
-  /* Message WhatsApp de l'événement : dates, lieu, un mot, les dahiras à venir et qui chante, la lecture partagée, le lien. */
+  /* Message WhatsApp de l'événement : dates, lieu, un mot, les dahiras à venir et quel kourel va prester, la lecture partagée, le lien. */
   function texteEvenementWa(E) {
     var L = [], lien = adressePlateforme() + "/#evenements/" + E.id, sign = "Cellule Conservatoire · Dahira Mafatihul Bichri Touba Estrie";
     if (E.annule) {
@@ -5957,7 +5966,7 @@ a.ev-pour:hover { text-decoration: underline; }
         sous: jourLong(r.date).replace(/ \d{4}$/, "") + (p.horaire && !p.annulee ? " · " + p.horaire : ""), fait: !!p.envoye, texte: function () { return texteRappel(r.id); } });
     });
     if (peutModifier) prochainsDahiras().slice(0, 2).forEach(function (dz) {
-      out.push({ cle: "dz-" + dz, sorte: "dz", id: dz, date: dz, titre: "Dahira · qui va prester", sous: samediLong(dz).replace(/^./, function (c) { return c.toUpperCase(); }),
+      out.push({ cle: "dz-" + dz, sorte: "dz", id: dz, date: dz, titre: "Dahira · prestation et programme", sous: samediLong(dz).replace(/^./, function (c) { return c.toUpperCase(); }),
         texte: function () { return texteDahira(dz, etatDahira(dz)); } });
     });
     if (peutSuivi) evenementsAVenirListe().filter(function (E) { return !E.annule; }).forEach(function (E) {
@@ -5980,7 +5989,7 @@ a.ev-pour:hover { text-decoration: underline; }
       var etat = x.sorte === "rep" ? (x.fait ? '<span class="pill p">Envoyé ✓</span>' : '<span class="pill e">À envoyer</span>') : "";
       var h = '<div class="wa-item' + (ouvert ? " ouvert" : "") + '"><button type="button" class="wa-ligne" data-wa-ouvrir="' + esc(x.cle) + '" aria-expanded="' + ouvert + '">' + dateBloc(x.dateAff || x.date) +
         '<span class="wa-ligne-txt"><b>' + esc(x.titre) + "</b><small>" + esc(x.sous) + "</small></span>" + etat + '<span class="wa-chevron" aria-hidden="true">›</span></button>';
-      if (ouvert) h += '<div class="wa-detail"><div class="wa-bulle">' + waHtml(x.texte()) + "</div>" +
+      if (ouvert) h += '<div class="wa-detail">' + (x.sorte === "dz" ? optionsDahiraHTML() : "") + '<div class="wa-bulle">' + waHtml(x.texte()) + "</div>" +
         '<div class="row"><button type="button" class="btn primary" data-wa-copier="' + esc(x.cle) + '">Copier le message</button>' +
         (x.sorte === "rep" && !x.fait ? '<button type="button" class="btn" data-wa-envoye="' + esc(x.id) + '">Marquer comme envoyé</button>' : "") +
         '<button type="button" class="btn ghost" data-wa-modifier="' + esc(x.cle) + '">Modifier le message ›</button></div>' +
@@ -6001,6 +6010,7 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function clicMessagesWa(b) {
     var d = b.dataset;
+    if (d.dzOpt) { dzOpts[d.dzOpt] = !dzOpts[d.dzOpt]; try { localStorage.setItem("wa-dahira-opts", JSON.stringify(dzOpts)); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
     if (d.waOuvrir) { waOuvert = waOuvert === d.waOuvrir ? null : d.waOuvrir; afficher(); return true; }
     if (d.waCopier) {
       var x = messagesWa().filter(function (y) { return y.cle === d.waCopier; })[0], ta = document.getElementById("wa-texte");
@@ -7731,7 +7741,7 @@ a.ev-pour:hover { text-decoration: underline; }
         : "Créez la séance du jour et faites l’appel : retards, absences, motifs, sanctions et Taris." +
           (typesGeres().length ? " Comme dieuwrigne, vous gérez aussi les répétitions que vous dirigez : rappel WhatsApp, changement de date, annulation." : "")) +
         " Le programme de chaque répétition est aussi ici. " + decide });
-    e.push({ vue: "dahira", titre: "Événements", texte: "Le dahira du samedi (qui chante, ce qu’il chante) et les grands événements : Ramadan, Magal, Gamou…" +
+    e.push({ vue: "dahira", titre: "Événements", texte: "Le dahira du samedi (quel kourel va prester, et son programme) et les grands événements : Ramadan, Magal, Gamou…" +
       (peutSuivi ? " " + decide + " Touchez « Nouvel événement » pour en annoncer un." : " Vous pouvez proposer un khassida pour le dahira de votre kourel.") });
     if (peutSuivi) e.push({ vue: "bilan", titre: "Bilan", texte: "Les présences et retards de chacun, et le suivi des membres : qui accompagner, qui est prêt pour le Kourel 1." });
     else if (estDiscipline) e.push({ vue: "bilan", titre: "Bilan", texte: "Pour la commission de discipline : les présences, retards et absences de chacun, par séance ou par mois." });
