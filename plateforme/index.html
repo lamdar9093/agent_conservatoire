@@ -400,7 +400,7 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-place.vide .dp-num, .dp-place.absent .dp-num { fill: var(--ink-soft); }
 .dp-nom.vide { fill: var(--ink-soft); font-style: italic; }
 .dp-choix { flex: 1 1 100%; }
-.dp-svg.en-glisse .dp-nom { opacity: 0; }
+.dp-svg.en-glisse .dp-nom, .dp-svg.en-glisse .dp-trait { opacity: 0; }
 .dp-place.nouveau .dp-rond { stroke: var(--or); stroke-width: 4; }
 @media (prefers-reduced-motion: no-preference) { .dp-place.nouveau .dp-rond { animation: dp-nouveau 1.4s ease-in-out 3; } }
 @keyframes dp-nouveau { 0%, 100% { stroke-width: 4; } 50% { stroke-width: 9; } }
@@ -447,6 +447,12 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-resp { fill: var(--or); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-anchor: middle; }
 .dp-nom { fill: var(--ink); font-size: 13px; font-family: inherit; pointer-events: none; }
 .dp-nom.moi { fill: var(--or); font-weight: 700; }
+.dp-nom2 { font-size: 17px; font-weight: 500; }
+.dp-nom2.resp { fill: var(--or); font-weight: 700; }
+.dp-nom2.serre { font-size: 15px; }
+.dp-tous-noms { justify-self: center; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 8px; }
+.dp-trait { stroke: var(--ink-soft); stroke-width: 1.2; opacity: 0.5; }
+@media (max-width: 699px) { .dp-panneau .dp-cercle { margin-inline: -8px; width: calc(100% + 16px); } }
 .dp-svg text { font-family: inherit; }
 .dp-c-titre, .dp-c-sous, .dp-c-moi, .dp-c-num, .dp-c-nom { text-anchor: middle; }
 .dp-c-titre { fill: var(--accent); font-size: 32px; font-weight: 800; letter-spacing: 0.02em; }
@@ -6022,6 +6028,9 @@ a.ev-pour:hover { text-decoration: underline; }
      On commence par le Kourel général, à valider ; Kourel 1 et Kourel 2 suivront (DISPOS_ACTIVES).
      dispositions/{general|k1|k2} = { ordre: [membres, place 1 d'abord], majLe, majPar, majParNom } (voir serveur.mjs). */
   var dispositions = {}, dispoK = (function () { try { var v = localStorage.getItem("dispo-k"); return /^(general|k1|k2)$/.test(v || "") ? v : "general"; } catch (e) { return "general"; } })(), dispoEdit = null, dispoSel = null, dispoGl = null, dispoAjout = null, dispoAjoute = null, dispoRetire = null;
+  /* Sur téléphone, hors modification : seulement les noms qui comptent (moi, mes deux voisins, le responsable), et un bouton
+     « Voir tous les noms » (choix de l'utilisateur, 13 décembre 2026 : tout se fait au téléphone, le cercle doit rester lisible). */
+  var dispoTousNoms = (function () { try { return localStorage.getItem("dispo-tous-noms") === "1"; } catch (e) { return false; } })();
   var DISPOS = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2" }, DISPOS_ACTIVES = ["k1", "k2", "general"];
   var DP_C = 200, DP_R = 150;
   /* Pilote en test (demande de l'utilisateur, 12 décembre 2026) : seul l'admin la voit, aucune annonce dans l'appli.
@@ -6076,8 +6085,10 @@ a.ev-pour:hover { text-decoration: underline; }
     o = o || {};
     var n = ordre.length, r = n > 36 ? 10 : n > 28 ? 12 : n > 20 ? 15 : 19, mp = ordre.indexOf(moiCourant), vois = {};
     if (mp > -1 && n > 1) { vois[ordre[(mp + 1) % n]] = 1; vois[ordre[(mp - 1 + n) % n]] = 1; }
-    var noms = !!o.noms && n <= 24 && !o.mini;
-    var h = '<svg class="dp-svg" viewBox="' + (noms ? "-150 -22 700 470" : o.mini ? "30 30 340 340" : "0 0 400 412") + '"' + (o.mini ? ' aria-hidden="true"' : ' role="img" aria-label="Disposition du ' + esc(DISPOS[k]) + " : " + n + ' places"') + ">" +
+    /* Noms autour du cercle : sur une ligne sur ordinateur ; sur téléphone, sur deux lignes (prénom, puis le reste du nom),
+       pour que chacun voie qui est assis où, pas seulement les numéros (demande de l'utilisateur). */
+    var deux = o.noms === "deux" && !o.mini, noms = (!!o.noms && n <= 24 && !o.mini) || deux, etiquettes = [];
+    var h = '<svg class="dp-svg" viewBox="' + (deux ? "__VB__" : noms ? "-150 -22 700 470" : o.mini ? "30 30 340 340" : "0 0 400 412") + '"' + (o.mini ? ' aria-hidden="true"' : ' role="img" aria-label="Disposition du ' + esc(DISPOS[k]) + " : " + n + ' places"') + ">" +
       '<circle class="dp-anneau" cx="' + DP_C + '" cy="' + DP_C + '" r="' + DP_R + '"/>' + (o.mini ? "" : '<circle class="dp-coeur" cx="' + DP_C + '" cy="' + DP_C + '" r="' + (DP_R - r - 30) + '"/>');
     ordre.forEach(function (id, i) {
       var p = posDp(i, n), m = membres[id] || {};
@@ -6085,18 +6096,20 @@ a.ev-pour:hover { text-decoration: underline; }
       h += '<g class="' + cl + '" data-dp="' + i + '" style="transform:translate(' + p.x.toFixed(1) + "px," + p.y.toFixed(1) + 'px)">' +
         (id === moiCourant ? '<circle class="dp-halo" r="' + (o.mini ? 30 : r + 6) + '"/>' : "") +
         '<circle class="dp-rond" r="' + (o.mini ? 15 : r) + '"/>' + (o.mini ? "" : personneDp(r) + badgeDp(i, n, r)) + "</g>";
-      if (noms) {
+      if (deux) { if (!o.seuls || o.seuls[id]) etiquettes.push({ i: i, id: id, a: p.a }); }
+      else if (noms) {
         var d = DP_R + r + 12, nx = DP_C + d * Math.sin(p.a), ny = DP_C + d * Math.cos(p.a), sn = Math.sin(p.a), cs = Math.cos(p.a);
         h += '<text class="dp-nom' + (id === moiCourant ? " moi" : "") + (estPlaceVide(id) ? " vide" : "") + '" x="' + nx.toFixed(1) + '" y="' + ny.toFixed(1) + '" text-anchor="' + (sn > 0.08 ? "start" : sn < -0.08 ? "end" : "middle") +
           '" dy="' + (cs > 0.5 ? "0.85em" : cs < -0.5 ? "-0.15em" : "0.35em") + '">' + esc(nomPlace(id)) + "</text>";
       }
     });
+    if (deux && etiquettes.length) h += placerNomsDp(etiquettes, n, r);
     if (o.ajout) for (var gi = 0; gi < Math.max(n, 1); gi++) {
       var ga = n ? (gi + 0.5) * 2 * Math.PI / n : 0, gx = DP_C + DP_R * Math.sin(ga), gy = DP_C + DP_R * Math.cos(ga);
       h += '<g class="dp-insert" data-dp-insert="' + (n ? gi + 1 : 0) + '" style="transform:translate(' + gx.toFixed(1) + "px," + gy.toFixed(1) + 'px)" role="button" aria-label="Placer ici, en n° ' + (gi + 2) + '">' +
         '<circle r="13"/><path d="M-5.5 0H5.5M0 -5.5V5.5"/></g>';
     }
-    if (!o.mini && n) h += '<text class="dp-resp" x="' + DP_C + '" y="' + (DP_C + DP_R + r + (noms ? 44 : 18)) + '" dy="0.35em">Responsable</text>';
+    if (!o.mini && n && !deux) h += '<text class="dp-resp" x="' + DP_C + '" y="' + (DP_C + DP_R + r + (deux ? 62 : noms ? 44 : 18)) + '" dy="0.35em">Responsable</text>';
     if (!o.mini) {
       var sel = o.sel != null && ordre[o.sel] ? ordre[o.sel] : null, L;
       if (o.ajout) L = [["dp-c-sous", "Où s’assoit"]].concat(deuxLignes(nomPar(o.ajout, "")).map(function (t) { return ["dp-c-nom", t]; })).concat([["dp-c-moi", "Touchez un +"]]);
@@ -6108,7 +6121,52 @@ a.ev-pour:hover { text-decoration: underline; }
       var y0 = DP_C - (L.length - 1) * 15;
       L.forEach(function (l, j) { h += '<text class="' + l[0] + '" x="' + DP_C + '" y="' + (y0 + j * 30) + '" dy="0.35em">' + esc(l[1]) + "</text>"; });
     }
+    if (deux) h = h.replace("__VB__", dpCadre ? dpCadre : "-92 -68 584 556");
     return h + "</svg>";
+  }
+  function nomsUtilesDp(ordre, large, ed) {
+    if (large || ed || dispoTousNoms || !ordre.length) return null;
+    var s = {}, n = ordre.length, i = ordre.indexOf(moiCourant);
+    s[ordre[0]] = 1;
+    if (i > -1) { s[moiCourant] = 1; if (n > 1) { s[ordre[(i + 1) % n]] = 1; s[ordre[(i - 1 + n) % n]] = 1; } }
+    return s;
+  }
+  /* Noms sur téléphone (deux lignes : prénom, puis le reste) : chacun au plus près de sa place ; s'il touche un nom déjà posé
+     ou une place, il s'éloigne du cercle pas à pas, et un petit trait le relie alors à sa place (comme sur la photo de l'utilisateur).
+     Le cadre du dessin est ensuite ajusté pour que tout tienne, cercle au milieu. */
+  var dpCadre = null;
+  function placerNomsDp(etiq, n, r) {
+    var fs = n > 20 ? 15 : 17, lh = fs * 1.12, cw = fs * 0.62, poses = [], out = "", base = DP_R + r + 9;
+    var places = [];
+    for (var j = 0; j < n; j++) { var q = posDp(j, n); places.push([q.x - r - 6, q.y - r - 6, q.x + r + 6, q.y + r + 6]); }
+    var touche = function (b) {
+      var t = function (c) { return b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]; };
+      return poses.some(t) || places.some(t) || Math.hypot((b[0] + b[2]) / 2 - DP_C, (b[1] + b[3]) / 2 - DP_C) < DP_R - r - 10;
+    };
+    var minX = DP_C - DP_R - r - 10, maxX = DP_C + DP_R + r + 10, minY = minX, maxY = maxX;
+    etiq.forEach(function (e) {
+      var s2 = Math.sin(e.a), c2 = Math.cos(e.a), mots = nomPlace(e.id).split(" "), l1 = mots[0] || "", l2 = mots.slice(1).join(" ");
+      var w = Math.max(l1.length, l2.length) * cw, hh = l2 ? 2 * lh : lh;
+      var anc = s2 > 0.15 ? "start" : s2 < -0.15 ? "end" : "middle", vert = c2 > 0.6 ? "bas" : c2 < -0.6 ? "haut" : "milieu";
+      var boite = function (d) {
+        var x = DP_C + d * s2, y = DP_C + d * c2;
+        var x0 = anc === "start" ? x : anc === "end" ? x - w : x - w / 2, y0 = vert === "bas" ? y : vert === "haut" ? y - hh : y - hh / 2;
+        return { x: x, y: y, b: [x0 - 5, y0 - 2, x0 + w + 5, y0 + hh + 2], y0: y0 };
+      };
+      var d = base, bx = boite(d);
+      for (var k = 0; k < 24 && touche(bx.b); k++) { d += 7; bx = boite(d); }
+      poses.push(bx.b);
+      minX = Math.min(minX, bx.b[0]); maxX = Math.max(maxX, bx.b[2]); minY = Math.min(minY, bx.b[1]); maxY = Math.max(maxY, bx.b[3]);
+      if (d > base + 6) out += '<line class="dp-trait" x1="' + (DP_C + (DP_R + r + 2) * s2).toFixed(1) + '" y1="' + (DP_C + (DP_R + r + 2) * c2).toFixed(1) +
+        '" x2="' + (DP_C + (d - 3) * s2).toFixed(1) + '" y2="' + (DP_C + (d - 3) * c2).toFixed(1) + '"/>';
+      var base1 = bx.y0 + fs * 0.86;
+      out += '<text class="dp-nom dp-nom2' + (n > 20 ? " serre" : "") + (e.id === moiCourant ? " moi" : "") + (e.i === 0 ? " resp" : "") + (estPlaceVide(e.id) ? " vide" : "") + '" text-anchor="' + anc + '">' +
+        '<tspan x="' + bx.x.toFixed(1) + '" y="' + base1.toFixed(1) + '">' + esc(l1) + "</tspan>" +
+        (l2 ? '<tspan x="' + bx.x.toFixed(1) + '" y="' + (base1 + lh).toFixed(1) + '">' + esc(l2) + "</tspan>" : "") + "</text>";
+    });
+    var demi = Math.max(DP_C - minX, maxX - DP_C) + 4, haut = DP_C - minY + 4, bas = maxY - DP_C + 4;
+    dpCadre = (DP_C - demi).toFixed(0) + " " + (DP_C - haut).toFixed(0) + " " + (2 * demi).toFixed(0) + " " + (haut + bas).toFixed(0);
+    return out;
   }
   /* Signature de ma place (numéro et voisins) : « Nouveau » dans Mon espace quand elle a changé depuis ma dernière visite. */
   function signePlace(k) { var mp = maPlace(k); return mp ? (mp.i + 1) + "|" + mp.voisins.join(",") : ""; }
@@ -6176,7 +6234,7 @@ a.ev-pour:hover { text-decoration: underline; }
         '<p class="dp-aide">Touchez un nom, puis l’endroit du cercle où il s’assoit.</p><div class="dp-chips">' +
         reste.map(function (m) { return '<button type="button" class="toggle" data-dp-ajouter="' + esc(m.id) + '">+ ' + esc(m.nom) + "</button>"; }).join("") + "</div>" +
         (reste.length > 1 ? '<button type="button" class="linkish dp-tous" data-dp-tous>Les ajouter tous à la fin du cercle</button>' : "") + "</div>";
-      html += '<div class="dp-cercle' + (ed ? " edition" : "") + (ed && dispoAjout ? " ajout" : "") + '">' + cercleDispo(k, ordre, { sel: dispoAjout ? null : dispoSel, noms: large, ajout: ed ? dispoAjout : null, nouveau: ed ? dispoAjoute : null }) + "</div>";
+      html += '<div class="dp-cercle' + (ed ? " edition" : "") + (ed && dispoAjout ? " ajout" : "") + '">' + cercleDispo(k, ordre, { sel: dispoAjout ? null : dispoSel, noms: large && ordre.length <= 24 ? true : "deux", seuls: nomsUtilesDp(ordre, large, ed), ajout: ed ? dispoAjout : null, nouveau: ed ? dispoAjoute : null }) + "</div>";
       /* En main : les endroits possibles avec les noms de ceux qui sont déjà assis (sur téléphone, le cercle n'a que les numéros). */
       if (ed && dispoAjout && ordre.length) html += '<div class="dp-entre"><span class="dp-lbl">Ou choisissez entre qui</span>' + ordre.map(function (id, i) {
         var j = (i + 1) % ordre.length, dernier = i === ordre.length - 1;
@@ -6193,6 +6251,7 @@ a.ev-pour:hover { text-decoration: underline; }
         if (dispoEdit.photo) html += '<div class="dp-import">' + esc(dispoEdit.photo) + "</div>";
         html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>';
       } else {
+        if (!large && ordre.length > 3) html += '<button type="button" class="linkish dp-tous-noms" data-dp-noms>' + (dispoTousNoms ? "Voir moins de noms" : "Voir tous les noms sur le cercle") + "</button>";
         var mp = maPlace(k);
         if (mp) html += '<div class="dp-ma-place"><span class="dp-ma-num">' + (mp.i + 1) + "</span><span><b>Votre place" + (mp.i === 0 ? " · responsable" : "") + "</b><small>" + esc(voisinsTxt(mp).replace(/^./, function (c) { return c.toUpperCase(); })) + "</small></span></div>";
         else if (dansKourelDispo(membres[moiCourant], k)) html += '<p class="muted dp-pas-place">Vous n’êtes pas encore placé sur le cercle : le dieuwrigne vous placera.</p>';
@@ -6249,6 +6308,7 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function clicDisposition(b) {
     var d = b.dataset, k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0];
+    if (d.dpNoms !== undefined) { dispoTousNoms = !dispoTousNoms; try { localStorage.setItem("dispo-tous-noms", dispoTousNoms ? "1" : "0"); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
     if (d.dpK) {
       dispoK = d.dpK; dispoSel = null; dispoAjout = null; dispoAjoute = null; dispoRetire = null;
       try { localStorage.setItem("dispo-k", dispoK); } catch (e) { /* stockage indisponible */ }
