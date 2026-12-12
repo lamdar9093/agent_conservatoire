@@ -380,6 +380,28 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .tari-choix-liste { display: flex; flex-wrap: wrap; gap: 6px; }
 .tari-choix-liste .toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .tari-choix-liste .tags { font-size: 11px; color: var(--ink-soft); font-weight: 400; }
+/* Mes envois (Mon espace) : comme la liste des discussions de WhatsApp */
+.mt-envois-titre { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
+.mt-envois-nb { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-soft); font-size: 11.5px; letter-spacing: 0; }
+.mt-envois { display: grid; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.mt-envoi { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; color: var(--ink); text-decoration: none; min-width: 0; }
+.mt-envoi + .mt-envoi { border-top: 1px solid var(--rule); }
+.mt-envoi:hover, .mt-envoi:active { background: var(--paper); }
+.mt-envoi-ico { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
+.mt-envoi-ico.ok { background: var(--good-soft); color: var(--good); }
+.mt-envoi-ico.r { background: var(--warn-soft); color: var(--warn); }
+.mt-envoi-ico.e { background: var(--info-soft); color: var(--info); font-size: 17px; }
+.mt-envoi-corps { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.mt-envoi-l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.mt-envoi-l1 b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+.mt-envoi-quand { flex: none; font-size: 12px; color: var(--ink-soft); }
+.mt-envoi-l2 { font-size: 12.5px; color: var(--ink-soft); }
+.mt-envoi-l3 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mt-envoi-apercu { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--ink-soft); }
+.mt-envoi.non-lu .mt-envoi-apercu { color: var(--ink); font-weight: 500; }
+.mt-envoi.non-lu .mt-envoi-quand { color: var(--good); font-weight: 600; }
+.mt-envoi-nonlu { flex: none; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--good); color: var(--surface); font-size: 12px; font-weight: 700; }
+.mt-envois-plus { margin-top: 8px; font-size: 13.5px; font-weight: 600; color: var(--accent); text-decoration: none; }
 .taris-faits { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .taris-faits li { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; }
 .taris-faits .ok { color: var(--good); font-weight: 700; flex: none; }
@@ -5913,24 +5935,70 @@ a.ev-pour:hover { text-decoration: underline; }
     L.push("");
   }
 
-  /* ----- Mes Taris (Mon espace) ----- */
+  /* ----- Mes Taris (Mon espace) -----
+     En haut, ce qu'il reste à faire (enregistrer, réenregistrer). Puis « Mes envois » : tous les Taris envoyés, comme la liste
+     des discussions de WhatsApp (demande de l'utilisateur, 12 décembre 2026) : l'état, le dernier message, et un rond vert
+     quand le Conservatoire a répondu depuis la dernière fois qu'on l'a ouvert. */
+  var mesEnvoisTout = false;
   function blocMesTaris(moi) {
     var items = tarisDemandes(moi.id).map(function (x) { x.ech = echeanceTari(x.s); return x; });
-    var rang = { attendu: 0, retravailler: 0, envoye: 1, ecoute: 1 };
-    var aFaire = items.filter(function (x) { return x.etat !== "maitrise"; }).sort(function (a, b) { return (rang[a.etat] - rang[b.etat]) || (a.ech < b.ech ? -1 : 1); });
-    var faits = items.filter(function (x) { return x.etat === "maitrise" && x.ech >= isoPlus(today(), -30); });
-    var nb = aFaire.filter(function (x) { return x.etat === "attendu" || x.etat === "retravailler"; }).length;
+    var aFaire = items.filter(function (x) { return x.etat === "attendu" || x.etat === "retravailler"; }).sort(function (a, b) { return a.ech < b.ech ? -1 : a.ech > b.ech ? 1 : 0; });
+    var envois = mesEnvois(moi.id), nb = aFaire.length;
     var h = '<section class="panel" id="mes-taris"><h2>Mes Taris</h2><p class="muted">' +
       (nb ? (nb > 1 ? nb + " Taris" : "Un Tari") + " à enregistrer. Chantez-le ici, sur la plateforme : le Conservatoire l’écoute et vous répond."
-        : aFaire.length ? "Envoyé : le Conservatoire va l’écouter et vous répondre ici." : "Aucun Tari à envoyer pour le moment.") + "</p>";
+        : envois.length ? "Rien à enregistrer pour le moment. Vos envois et les réponses du Conservatoire sont ci-dessous."
+        : "Aucun Tari à envoyer pour le moment.") + "</p>";
     if (aFaire.length) h += '<div class="mt-liste">' + aFaire.map(function (x) { return '<div class="mt-bloc">' + carteMonTari(x) + ligneKourelTari(x) + "</div>"; }).join("") + "</div>";
-    /* Rien de demandé : on explique où et quand le bouton d'enregistrement apparaîtra. */
-    else h += '<div class="mt-vide"><span class="mt-ico" aria-hidden="true"><span></span></span><span>Quand le Conservatoire vous demande un Tari (après une absence, ou pour une partie à retravailler), il apparaît ici avec un bouton rouge <b>«&nbsp;Enregistrer mon Tari&nbsp;»</b>. Vous chantez en lisant le texte du khassida, vous vous réécoutez, puis vous l’envoyez.</span></div>';
-    if (faits.length) h += '<h3 class="group">Déjà maîtrisés</h3><ul class="taris-faits">' + faits.map(function (x) {
-      return '<li><span class="ok" aria-hidden="true">✓</span><span><a href="' + lienTari(x.s.id) + '">' + esc(titreTari(x.td, x.d, x.s)) + "</a>" +
-        (plageTari(x.td) ? " · " + esc(plageTari(x.td)) : "") + ' <span class="muted">· demandé ' + esc(quandDemande(x.s)) + "</span></span></li>";
-    }).join("") + "</ul>";
+    /* Rien de demandé ni d'envoyé : on explique où et quand le bouton d'enregistrement apparaîtra. */
+    else if (!envois.length) h += '<div class="mt-vide"><span class="mt-ico" aria-hidden="true"><span></span></span><span>Quand le Conservatoire vous demande un Tari (après une absence, ou pour une partie à retravailler), il apparaît ici avec un bouton rouge <b>«&nbsp;Enregistrer mon Tari&nbsp;»</b>. Vous chantez en lisant le texte du khassida, vous vous réécoutez, puis vous l’envoyez.</span></div>';
+    if (envois.length) {
+      var vus = mesEnvoisTout ? envois : envois.slice(0, 5);
+      h += '<h3 class="group mt-envois-titre">Mes envois <span class="mt-envois-nb">' + envois.length + "</span></h3>" +
+        '<div class="mt-envois">' + vus.map(ligneMonEnvoi).join("") + "</div>" +
+        (envois.length > 5 ? '<button type="button" class="linkish mt-envois-plus" data-mes-envois>' + (mesEnvoisTout ? "Voir moins" : "Voir tous mes envois (" + envois.length + ")") + "</button>" : "");
+    }
     return h + "</section>";
+  }
+  /* Ouvert pour la dernière fois (sur cet appareil) : ce qui est arrivé après est « nouveau ». */
+  function tarisVus() { try { return JSON.parse(localStorage.getItem("taris-vus") || "{}") || {}; } catch (e) { return {}; } }
+  function marquerTariVu(id) { try { var v = tarisVus(); v[id] = Date.now(); localStorage.setItem("taris-vus", JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+  /* Les Taris que j'ai envoyés, du plus récemment actif au plus ancien, avec leur dernière activité. */
+  function mesEnvois(mid) {
+    var vus = tarisVus(), out = [];
+    Object.keys(tarisDocs).forEach(function (id) {
+      var d = tarisDocs[id], s = d && d.membre === mid && envoisDe(d).length ? seances.filter(function (x) { return x.id === d.seance; })[0] : null;
+      if (!s) return;
+      var e = dernierEnvoi(d), acts = [{ le: e.le, par: mid, type: "envoi" }];
+      if (e.verdict) acts.push({ le: e.corrigeLe || e.le, par: e.par, type: "verdict" });
+      (e.reponses || []).forEach(function (m) { acts.push({ le: m.le, par: m.par, type: "message", m: m }); });
+      acts.sort(function (a, b) { return a.le - b.le; });
+      var der = acts[acts.length - 1], moiDer = acts.filter(function (a) { return a.par === mid; }).pop();
+      /* Nouveau : ce que les autres ont envoyé après mon dernier message et après ma dernière visite (15 derniers jours). */
+      var depuis = Math.max(moiDer ? moiDer.le : 0, vus[id] || 0, Date.now() - 15 * 86400000);
+      var nonLus = acts.filter(function (a) { return a.par !== mid && a.le > depuis; }).length;
+      out.push({ id: id, s: s, d: d, e: e, etat: etatAffiche(s, mid), der: der, nonLus: nonLus });
+    });
+    return out.sort(function (a, b) { return b.der.le - a.der.le; });
+  }
+  function quandCourt(t) {
+    var d = new Date(t), j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (j === today()) return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    if (j === isoPlus(today(), -1)) return "Hier";
+    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "") + (d.getFullYear() !== new Date().getFullYear() ? " " + d.getFullYear() : "");
+  }
+  function ligneMonEnvoi(x) {
+    var e = x.e, a = x.der, td = x.s.tariDetail || {}, p = priseActive(enAttente(x.d));
+    var ico = x.etat === "maitrise" ? ["ok", "✓"] : x.etat === "retravailler" ? ["r", "↻"] : ["e", "🎧"];
+    var qui = function (par, nom) { return par === moiCourant ? "Vous" : nomPar(par, nom); };
+    var apercu = a.type === "message" ? qui(a.m.par, a.m.parNom) + " : " + (a.m.texte || "🎙️ Vocal " + fmtDuree(a.m.vocal ? a.m.vocal.duree : 0))
+      : a.type === "verdict" ? qui(e.par, e.parNom) + " : " + (e.verdict === "maitrise" ? "✓ Maîtrisé" : "↻ À retravailler") + (e.mot ? " · " + e.mot : e.vocal ? " · 🎙️ vocal" : "")
+      : p ? nomPar(p.par, p.nom) + " écoute votre Tari" : "Envoyé · en attente d’écoute";
+    var n = envoisDe(x.d).length;
+    return '<a class="mt-envoi' + (x.nonLus ? " non-lu" : "") + '" href="' + lienTari(x.s.id) + '"><span class="mt-envoi-ico ' + ico[0] + '" aria-hidden="true">' + ico[1] + "</span>" +
+      '<span class="mt-envoi-corps"><span class="mt-envoi-l1"><b>' + esc(titreTari(td, x.d, x.s)) + '</b><small class="mt-envoi-quand">' + esc(quandCourt(a.le)) + "</small></span>" +
+      '<span class="mt-envoi-l2">' + esc([plageTari(td), ETATS_AFF[x.etat][0], n > 1 ? n + " envois" : ""].filter(Boolean).join(" · ")) + "</span>" +
+      '<span class="mt-envoi-l3"><span class="mt-envoi-apercu">' + esc(apercu) + "</span>" +
+      (x.nonLus ? '<span class="mt-envoi-nonlu" aria-label="' + x.nonLus + " nouveau" + (x.nonLus > 1 ? "x" : "") + '">' + x.nonLus + "</span>" : "") + "</span></span></a>";
   }
   /* Sous un Tari demandé : où en est le reste du kourel (qui a envoyé, maîtrisé, à retravailler), pour motiver.
      Ceux qui n'ont pas encore envoyé ne sont jamais nommés : seulement leur nombre. */
@@ -5983,6 +6051,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function tariAvecPage() { var t = tariCourant(), kh = t && khassidas[t.td.khassida]; return !!(kh && kh.page); }
   function vueTari() {
     var t = tariCourant(), estMoi = !!t && t.mid === moiCourant;
+    if (estMoi) marquerTariVu(docTariId(t.s.id, t.mid));
     var retour = estMoi || !peutSuivi ? { href: "#moi", txt: "← Mes Taris" } : { href: "#taris" + (tarisFiltreKh ? "/" + encodeURIComponent(tarisFiltreKh) : ""), txt: "← Taris" };
     if (!t || !membres[t.mid] || (!tariConcerne(t.s, t.mid) && !envoisDe(dossierTari(t.s.id, t.mid)).length)) {
       app.innerHTML = '<div><a class="btn ghost" href="' + retour.href + '">' + retour.txt + '</a></div><div class="empty">Ce Tari n’existe plus, ou il ne vous est pas demandé.</div>';
@@ -6708,6 +6777,7 @@ a.ev-pour:hover { text-decoration: underline; }
     }
     if (d.dockReduire !== undefined) { dockReduit = !dockReduit; afficher(); return true; }
     if (d.histBasculer !== undefined) { histOuvert = !histOuvert; afficher(); return true; }
+    if (d.mesEnvois !== undefined) { mesEnvoisTout = !mesEnvoisTout; afficher(); return true; }
     if (d.tarisOnglet) { tarisOnglet = d.tarisOnglet; afficher(); return true; }
     if (d.tarisTout !== undefined) { tarisHistTout = true; afficher(); return true; }
     if (!tarisApi) return false;
