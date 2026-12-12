@@ -6013,8 +6013,7 @@ a.ev-pour:hover { text-decoration: underline; }
           reste.map(function (m) { return '<button type="button" class="toggle" data-dp-ajouter="' + esc(m.id) + '">+ ' + esc(m.nom) + "</button>"; }).join("") + "</div>" +
           (reste.length > 1 ? '<button type="button" class="linkish dp-tous" data-dp-tous>Placer les ' + reste.length + " à la suite</button>" : "") + "</div>";
         if (dispoEdit.photo) html += '<div class="dp-import">' + esc(dispoEdit.photo) + "</div>";
-        html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>' +
-          (peutModifier ? '<button type="button" class="linkish dp-tous" data-dp-photo>Repartir de la disposition de la photo</button>' : "");
+        html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>';
       } else {
         var mp = maPlace(k);
         if (mp) html += '<div class="dp-ma-place"><span class="dp-ma-num">' + (mp.i + 1) + "</span><span><b>Votre place" + (mp.i === 0 ? " · responsable" : "") + "</b><small>" + esc(voisinsTxt(mp).replace(/^./, function (c) { return c.toUpperCase(); })) + "</small></span></div>";
