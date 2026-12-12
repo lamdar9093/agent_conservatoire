@@ -400,6 +400,18 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-place.vide .dp-num, .dp-place.absent .dp-num { fill: var(--ink-soft); }
 .dp-nom.vide { fill: var(--ink-soft); font-style: italic; }
 .dp-choix { flex: 1 1 100%; }
+.dp-insert { cursor: pointer; }
+.dp-insert circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.dp-insert path { stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; }
+.dp-insert:hover circle, .dp-insert:active circle { fill: var(--accent); }
+.dp-insert:hover path, .dp-insert:active path { stroke: var(--accent-ink); }
+.dp-cercle.ajout .dp-place { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) { .dp-cercle.ajout .dp-insert circle { animation: dp-appel 1.6s ease-in-out infinite; } }
+@keyframes dp-appel { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 4; } }
+.dp-ajout-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14.5px; scroll-margin-top: 80px; }
+.dp-ajout-bandeau > span:first-child { flex: 1 1 220px; }
+.dp-ajout-actions { display: flex; gap: 8px; }
+.dp-aide { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
 .dp-import { padding: 10px 12px; border-radius: 10px; background: var(--info-soft); color: var(--info); font-size: 13.5px; }
 .dp-liste li.vide .dp-li-num { background: var(--surface); color: var(--ink-soft); box-shadow: inset 0 0 0 2px var(--rule); }
 .dp-liste li.vide .dp-li-nom { color: var(--ink-soft); font-style: italic; }
@@ -5882,7 +5894,7 @@ a.ev-pour:hover { text-decoration: underline; }
      l'admin la changent en glissant les places le long du cercle ; tout le monde la voit changer en direct.
      On commence par le Kourel général, à valider ; Kourel 1 et Kourel 2 suivront (DISPOS_ACTIVES).
      dispositions/{general|k1|k2} = { ordre: [membres, place 1 d'abord], majLe, majPar, majParNom } (voir serveur.mjs). */
-  var dispositions = {}, dispoK = "general", dispoEdit = null, dispoSel = null, dispoGl = null;
+  var dispositions = {}, dispoK = "general", dispoEdit = null, dispoSel = null, dispoGl = null, dispoAjout = null;
   var DISPOS = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2" }, DISPOS_ACTIVES = ["general"];
   var DP_C = 200, DP_R = 150;
   /* Pilote en test (demande de l'utilisateur, 12 décembre 2026) : seul l'admin la voit, aucune annonce dans l'appli.
@@ -5952,10 +5964,16 @@ a.ev-pour:hover { text-decoration: underline; }
           '" dy="' + (cs > 0.5 ? "0.85em" : cs < -0.5 ? "-0.15em" : "0.35em") + '">' + esc(nomPlace(id)) + "</text>";
       }
     });
+    if (o.ajout) for (var gi = 0; gi < Math.max(n, 1); gi++) {
+      var ga = n ? (gi + 0.5) * 2 * Math.PI / n : 0, gx = DP_C + DP_R * Math.sin(ga), gy = DP_C + DP_R * Math.cos(ga);
+      h += '<g class="dp-insert" data-dp-insert="' + (n ? gi + 1 : 0) + '" style="transform:translate(' + gx.toFixed(1) + "px," + gy.toFixed(1) + 'px)" role="button" aria-label="Placer ici, en n° ' + (gi + 2) + '">' +
+        '<circle r="13"/><path d="M-5.5 0H5.5M0 -5.5V5.5"/></g>';
+    }
     if (!o.mini && n) h += '<text class="dp-resp" x="' + DP_C + '" y="' + (DP_C + DP_R + r + (noms ? 44 : 18)) + '" dy="0.35em">Responsable</text>';
     if (!o.mini) {
       var sel = o.sel != null && ordre[o.sel] ? ordre[o.sel] : null, L;
-      if (sel) L = [["dp-c-num", "N° " + (o.sel + 1)]].concat(deuxLignes(nomPlace(sel)).map(function (t) { return ["dp-c-nom", t]; }))
+      if (o.ajout) L = [["dp-c-sous", "Où s’assoit"]].concat(deuxLignes(nomPar(o.ajout, "")).map(function (t) { return ["dp-c-nom", t]; })).concat([["dp-c-moi", "Touchez un +"]]);
+      else if (sel) L = [["dp-c-num", "N° " + (o.sel + 1)]].concat(deuxLignes(nomPlace(sel)).map(function (t) { return ["dp-c-nom", t]; }))
         .concat([["dp-c-sous", estPlaceVide(sel) ? "membre à choisir" : sel === moiCourant ? "Vous" : o.sel === 0 ? "Responsable" : ""]]);
       else L = [["dp-c-titre", k === "general" ? "KOUREL" : "KOUREL " + k.slice(1)], ["dp-c-sous", (k === "general" ? "général · " : "") + n + " place" + (n > 1 ? "s" : "")]]
         .concat(mp > -1 ? [["dp-c-moi", "Vous : n° " + (mp + 1)]] : []);
@@ -6002,16 +6020,22 @@ a.ev-pour:hover { text-decoration: underline; }
         (gere ? '<div class="row" style="justify-content:center">' + (peutModifier ? '<button type="button" class="btn primary" data-dp-photo>Reprendre la disposition de la photo</button>' : "") +
           '<button type="button" class="btn' + (peutModifier ? "" : " primary") + '" data-dp-modifier>Placer les membres</button></div>' : "") + "</div>";
     } else {
-      html += '<div class="dp-cercle' + (ed ? " edition" : "") + '">' + cercleDispo(k, ordre, { sel: dispoSel, noms: large && !ed }) + "</div>";
+      var reste = ed ? aPlacerDispo(k, ordre) : [];
+      if (ed && dispoAjout && (ordre.indexOf(dispoAjout) > -1 || !membres[dispoAjout])) dispoAjout = null;
+      /* Ajouter quelqu'un : toucher son nom, puis le « + » à l'endroit du cercle où il s'assoit. */
+      if (ed && dispoAjout) html += '<div class="dp-ajout-bandeau"><span>Où s’assoit <b>' + esc(nomPar(dispoAjout, "")) + "</b> ? Touchez un <b>+</b> sur le cercle, entre deux places.</span>" +
+        '<span class="dp-ajout-actions"><button type="button" class="btn small" data-dp-fin>À la fin (n° ' + (ordre.length + 1) + ')</button><button type="button" class="btn small ghost" data-dp-ajout-annuler>Annuler</button></span></div>';
+      else if (ed && reste.length) html += '<div class="dp-aplacer"><span class="dp-lbl">Pas encore dans le cercle · ' + reste.length + "</span>" +
+        '<p class="dp-aide">Touchez un nom, puis l’endroit du cercle où il s’assoit.</p><div class="dp-chips">' +
+        reste.map(function (m) { return '<button type="button" class="toggle" data-dp-ajouter="' + esc(m.id) + '">+ ' + esc(m.nom) + "</button>"; }).join("") + "</div>" +
+        (reste.length > 1 ? '<button type="button" class="linkish dp-tous" data-dp-tous>Les ajouter tous à la fin du cercle</button>' : "") + "</div>";
+      html += '<div class="dp-cercle' + (ed ? " edition" : "") + (ed && dispoAjout ? " ajout" : "") + '">' + cercleDispo(k, ordre, { sel: dispoAjout ? null : dispoSel, noms: large && !ed, ajout: ed ? dispoAjout : null }) + "</div>";
       if (ed) {
-        var sel = dispoSel != null ? ordre[dispoSel] : null, reste = aPlacerDispo(k, ordre);
+        var sel = dispoSel != null && !dispoAjout ? ordre[dispoSel] : null;
         if (sel) html += '<div class="dp-sel"><span><b>N° ' + (dispoSel + 1) + " · " + esc(nomPlace(sel)) + "</b>" + (estPlaceVide(sel) ? "<small>Membre à choisir</small>" : dispoSel === 0 ? "<small>Responsable</small>" : "") + "</span>" +
           choixMembrePlace(k, ordre, sel) +
           (dispoSel ? '<button type="button" class="btn small" data-dp-premier>Mettre en n° 1</button>' : "") +
           '<button type="button" class="btn small ghost" data-dp-retirer>Retirer du cercle</button><button type="button" class="dp-x" data-dp-desel aria-label="Fermer">✕</button></div>';
-        if (reste.length) html += '<div class="dp-aplacer"><span class="dp-lbl">À placer · ' + reste.length + "</span><div class=\"dp-chips\">" +
-          reste.map(function (m) { return '<button type="button" class="toggle" data-dp-ajouter="' + esc(m.id) + '">+ ' + esc(m.nom) + "</button>"; }).join("") + "</div>" +
-          (reste.length > 1 ? '<button type="button" class="linkish dp-tous" data-dp-tous>Placer les ' + reste.length + " à la suite</button>" : "") + "</div>";
         if (dispoEdit.photo) html += '<div class="dp-import">' + esc(dispoEdit.photo) + "</div>";
         html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>';
       } else {
@@ -6070,7 +6094,7 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function clicDisposition(b) {
     var d = b.dataset, k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0];
-    if (d.dpModifier !== undefined) { dispoEdit = { k: k, ordre: ordreDispo(k).slice() }; dispoSel = null; afficher(); return true; }
+    if (d.dpModifier !== undefined) { dispoEdit = { k: k, ordre: ordreDispo(k).slice() }; dispoSel = null; dispoAjout = null; afficher(); return true; }
     if (d.dpPhoto !== undefined) {
       b.disabled = true;
       fetch("/api/disposition-photo/" + k, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r); }).then(function (j) {
@@ -6082,8 +6106,15 @@ a.ev-pour:hover { text-decoration: underline; }
     }
     if (!dispoEdit) return false;
     var o = dispoEdit.ordre;
-    if (d.dpAnnuler !== undefined) { dispoEdit = null; dispoSel = null; afficher(); return true; }
-    if (d.dpAjouter) { if (o.indexOf(d.dpAjouter) < 0) o.push(d.dpAjouter); dispoSel = o.length - 1; afficher(); return true; }
+    if (d.dpAnnuler !== undefined) { dispoEdit = null; dispoSel = null; dispoAjout = null; afficher(); return true; }
+    if (d.dpAjouter) {
+      dispoAjout = d.dpAjouter; dispoSel = null; afficher();
+      var cc = app.querySelector(".dp-ajout-bandeau");
+      if (cc) cc.scrollIntoView({ block: "start", behavior: "smooth" });
+      return true;
+    }
+    if (d.dpAjoutAnnuler !== undefined) { dispoAjout = null; afficher(); return true; }
+    if (d.dpFin !== undefined && dispoAjout) { o.push(dispoAjout); dispoSel = o.length - 1; dispoAjout = null; afficher(); return true; }
     if (d.dpTous !== undefined) { aPlacerDispo(k, o).forEach(function (m) { o.push(m.id); }); dispoSel = null; afficher(); return true; }
     if (d.dpDesel !== undefined) { dispoSel = null; afficher(); return true; }
     if (d.dpRetirer !== undefined && dispoSel != null) { o.splice(dispoSel, 1); dispoSel = null; afficher(); return true; }
@@ -6136,6 +6167,15 @@ a.ev-pour:hover { text-decoration: underline; }
     dispoSel = G.cible;
     afficher();
   }
+  /* Toucher un « + » du cercle : la personne en main s'assoit là, les suivants se décalent d'une place. */
+  app.addEventListener("click", function (e) {
+    var g = e.target.closest && e.target.closest("[data-dp-insert]");
+    if (!g || !dispoEdit || !dispoAjout) return;
+    var at = Number(g.dataset.dpInsert);
+    dispoEdit.ordre.splice(at, 0, dispoAjout);
+    dispoSel = at; dispoAjout = null;
+    afficher();
+  });
   app.addEventListener("change", function (e) {
     if (!e.target.matches || !e.target.matches("[data-dp-choisir]") || !dispoEdit || dispoSel == null || !e.target.value) return;
     dispoEdit.ordre[dispoSel] = e.target.value;
