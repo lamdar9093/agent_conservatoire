@@ -328,6 +328,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .prg-dz .prg-col-ico { background: var(--or-soft); color: var(--or); }
 .prg-ev .prg-col-ico { background: linear-gradient(160deg, var(--accent-soft), var(--or-soft)); color: var(--or); }
 .rep-prog { margin-top: 6px; }
+/* Onglet Répétitions : « À venir » (une carte par répétition, avec le rappel et Modifier en bas) et « Séances passées » */
+.rep-onglets { margin-top: 0; }
+.rep-avenir { display: grid; gap: 12px; }
+.rep-gestion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.rep-gestion .inline-form { flex: 1 1 100%; margin-top: 4px; }
+.rep-ajout { display: grid; }
+.rep-passees-tete { margin-top: 0; }
+.rep-passees-tete .muted { flex: 1 1 200px; }
 .rep-prog-liste { display: grid; gap: 12px; margin-top: 10px; }
 .prg-vide-col { padding: 22px 16px; border: 1px dashed var(--rule); border-radius: 12px; color: var(--ink-soft); font-size: 14px; text-align: center; }
 @media (max-width: 959px) {
@@ -1478,6 +1486,7 @@ a.ev-pour:hover { text-decoration: underline; }
   var toutesRep = false;
   var vue = "seances", seanceOuverte = null, confirmerSuppression = false, filtreAppel = "tous", formSeance = false, toutesSeances = false, seanceAttendue = null;
   var lecture = null;
+  var repOnglet = (function () { try { return localStorage.getItem("rep-onglet") === "passees" ? "passees" : "avenir"; } catch (e) { return "avenir"; } })();
   var dahiraAOuvrir = null, dahiraOuvert = null, apercuDahira = false, rappelOuvert = null, programmes = {}, editRep = null, discOuvert = null, supprRep = null;
   var filtre = { periode: "mois", kourel: "tous" };
   var bilanMode = "presences", evalOuvert = null, promoOuvert = null, evaluations = {};
@@ -1786,114 +1795,106 @@ a.ev-pour:hover { text-decoration: underline; }
         '<label class="field">Horaire<input type="text" id="s-heure" value="' + esc(HORAIRE[typeDuJour(d)]) + '" placeholder="18h - 21h" style="width:120px"></label>' +
         '<button class="btn primary" type="submit">Créer la séance</button></form></section>';
     }
-    html += banniereTaris(true);
-    /* Kourel 1, Kourel 2, Général séparés (comme l'onglet Khassidas) : un sélecteur, et avec « Tous » un groupe par kourel. */
+    /* Onglet Répétitions refait (demande de l'utilisateur, 13 décembre 2026 : « je me perds beaucoup là-bas ») :
+       un titre, ce qui est à faire tout de suite (l'appel, les Taris), puis deux onglets, « À venir » et « Séances passées ».
+       À venir : une seule carte par répétition, qui réunit tout (date, lieu, dieuwrigne, programme) et, pour celui qui la dirige,
+       le rappel WhatsApp et « Modifier ». Avant, chaque répétition apparaissait deux fois (Prochaines répétitions et Programme). */
+    var aFaire = html + banniereTaris(true);
+    html = "";
     var geres = typesGeres();
-    var pr = geres.length ? prochainesRepetitions().filter(function (r) { return gereRep(r.type); }) : [];
-    var repsProg = evenementsAVenir().filter(function (x) { return x.sorte === "rep"; });
+    var reps = prochainesRepetitions().filter(function (r) { return voitK(r.type); });
     var actives = seances.filter(function (x) { return momentSeance(x) !== "passee" && !enHaut[x.id]; }).sort(function (a, b) {
       var ra = momentSeance(a) === "encours" ? 0 : 1, rb = momentSeance(b) === "encours" ? 0 : 1;
       return (ra - rb) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
     });
     var passees = seances.filter(function (x) { return momentSeance(x) === "passee"; });
     var kS = function (x) { return groupeK(x.type); };
-    var presents = kPresents([].concat(pr.map(kS), repsProg.map(function (x) { return groupeK(x.k); }), seances.map(kS))), actif = kActif(presents);
-    html += segK(presents, actif);
-    /* Prochaines répétitions : rappel WhatsApp, avec modification, annulation et ajout exceptionnel.
-       Avec « Tous », la prochaine de chaque kourel ; un kourel choisi, ses deux prochaines ; « Voir les suivantes » pour le reste. */
-    if (geres.length) {
-      var prK = pr.filter(function (r) { return actif === "tout" || kS(r) === actif; });
-      var idPrim = (prK.filter(function (r) { var pg = progDe(r.id); return !pg.annulee && !pg.envoye; })[0] || {}).id;
-      var ligneRappel = function (r) {
-          var prog = progDe(r.id), kh = khassidas[prog.khassida];
-          /* Case date d'agenda (comme dans Programme) : on distingue d'un coup d'œil ce qui est à venir de l'historique en bas. */
-          var when = dateBloc(r.date) + '<span class="rap-when"><span class="chip">' + esc(TYPES[r.type]) + "</span>" +
-            (prog.exceptionnelle && !prog.annulee ? ' <span class="pill e">Date exceptionnelle</span>' : "");
-          /* Adresse toujours visible ; mise en évidence seulement si le lieu change exceptionnellement. */
-          var lieuR = prog.lieu ? (lieuInhabituel(prog) ? '<span class="rap-lieu inhabituel">⚠️ Exceptionnellement : ' + esc(prog.lieu) + "</span>" : '<span class="rap-lieu">📍 ' + esc(prog.lieu) + "</span>") : "";
-          if (prog.annulee) {
-            return '<div class="rap-row annulee">' + when + '<span class="muted">' +
-              (prog.deplaceeVers ? "Déplacée au " + esc(jourCourt(prog.deplaceeVers.slice(0, 10))) + (prog.deplaceeVers.slice(11) !== r.type ? " (" + esc(TYPES[prog.deplaceeVers.slice(11)]) + ")" : "") : "Annulée" + (prog.motifAnnulation ? " · " + esc(prog.motifAnnulation) : "")) + "</span></span>" +
-              (prog.deplaceeVers ? "" : '<button type="button" class="btn small primary" data-rappel="' + esc(r.id) + '">Message d’annulation</button><button type="button" class="btn small ghost" data-action="rep-retablir" data-id="' + esc(r.id) + '">Rétablir</button>') +
-              (supprRep === r.id
-                ? '<button type="button" class="btn small danger" data-action="rep-suppr-ok" data-id="' + esc(r.id) + '">Oui, supprimer</button><button type="button" class="btn small ghost" data-action="rep-suppr-non">Non</button>'
-                : '<button type="button" class="btn small ghost" data-action="rep-suppr" data-id="' + esc(r.id) + '" title="Retirer cette date de la liste">Supprimer</button>') + "</div>";
-          }
-          var nbP = itemsCle("rep-" + r.id, "retenu").length;
-          var h = '<div class="rap-row">' + when + '<span class="rap-heure">' + esc(prog.horaire) + '</span><span class="rap-saut"></span>' + lieuR +
-            (nbP ? '<span class="rap-prog">🎵 ' + nbP + " khassida" + (nbP > 1 ? "s" : "") + " au programme</span>" : kh ? '<span class="rap-prog">🎵 ' + esc(kh.titre) + "</span>" : "") +
-            (nomEvRep(prog.evenement) ? '<span class="rap-prog ev-pour">🎯 Pour ' + esc(nomEvRep(prog.evenement)) + "</span>" : "") + "</span>" +
-            '<button type="button" class="btn small' + (r.id === idPrim ? " primary" : "") + '" data-rappel="' + esc(r.id) + '">' + (prog.envoye ? "Rappel envoyé ✓" : "Préparer le rappel") + "</button>" +
-            '<button type="button" class="btn small ghost" data-action="rep-edit" data-id="' + esc(r.id) + '">Modifier</button>';
-          if (editRep === r.id) {
-            h += '<div class="inline-form">' +
-              '<label class="field" style="flex:1 1 150px">Date<input type="date" id="e-date" value="' + r.date + '"></label>' +
-              '<label class="field" style="flex:1 1 150px">Répétition<select id="e-type">' + geres.map(function (k) { return '<option value="' + k + '"' + (k === r.type ? " selected" : "") + ">" + TYPES[k] + "</option>"; }).join("") + "</select></label>" +
-              '<label class="field" style="flex:1 1 110px">Horaire<input type="text" id="e-heure" value="' + esc(prog.horaire) + '" placeholder="18h - 21h"></label>' +
-              '<label class="field" style="flex:1 1 100%">Lieu de cette répétition<input type="text" id="e-lieu" value="' + esc(prog.lieu) + '" placeholder="' + esc(lieuParDefaut()) + '"></label>' +
-              '<label class="check" style="flex:1 1 100%"><input type="checkbox" data-rep-exc="' + esc(r.id) + '"' + (prog.exceptionnelle ? " checked" : "") + '> Date exceptionnelle <span class="muted">(le rappel prévient d’un changement de jour)</span></label>' +
-              '<div class="row" style="flex:1 1 100%"><button type="button" class="btn primary small" data-action="rep-save" data-id="' + esc(r.id) + '">Enregistrer</button>' +
-              '<button type="button" class="btn small" data-action="rep-fermer">Fermer</button>' +
-              '<button type="button" class="btn danger small" data-action="rep-annuler" data-id="' + esc(r.id) + '" style="margin-left:auto">Annuler cette répétition</button></div>' +
-              '<label class="field" style="flex:1 1 100%">Motif de l’annulation (facultatif)<input type="text" id="e-motif" placeholder="Événement au dahira, fête…"></label>' +
-              '<div class="row" style="flex:1 1 100%;justify-content:flex-end">' + (supprRep === r.id
-                ? '<span class="muted" style="font-size:13px">Retirer cette date sans message d’annulation ?</span><button type="button" class="btn small danger" data-action="rep-suppr-ok" data-id="' + esc(r.id) + '">Oui, retirer</button><button type="button" class="btn small ghost" data-action="rep-suppr-non">Non</button>'
-                : '<button type="button" class="linkish" data-action="rep-suppr" data-id="' + esc(r.id) + '">Retirer cette date de la liste (sans message)</button>') + "</div></div>";
-          }
+    var presents = kPresents([].concat(reps.map(kS), seances.map(kS))), actif = kActif(presents);
+    var repsK = reps.filter(function (r) { return actif === "tout" || kS(r) === actif; });
+    html += '<section class="prg-intro"><h1>Répétitions</h1></section>' + aFaire +
+      '<span class="seg seg-full rep-onglets" role="group" aria-label="Répétitions">' +
+        '<button type="button" data-rep-onglet="avenir" aria-pressed="' + (repOnglet === "avenir") + '">À venir' + (repsK.length ? " · " + repsK.length : "") + "</button>" +
+        '<button type="button" data-rep-onglet="passees" aria-pressed="' + (repOnglet === "passees") + '">Séances passées</button></span>' +
+      segK(presents, actif);
+    if (repOnglet === "avenir") {
+      /* En bas de la carte, pour le dieuwrigne qui la dirige et l'admin : le rappel, l'appel s'il est ouvert, « Modifier ». */
+      var gestion = function (r) {
+        if (!gereRep(r.type)) return "";
+        var prog = progDe(r.id), h = '<div class="rep-gestion">';
+        if (prog.annulee) {
+          h += (prog.deplaceeVers ? "" : '<button type="button" class="btn small primary" data-rappel="' + esc(r.id) + '">Message d’annulation</button><button type="button" class="btn small ghost" data-action="rep-retablir" data-id="' + esc(r.id) + '">Rétablir</button>') +
+            (supprRep === r.id
+              ? '<button type="button" class="btn small danger" data-action="rep-suppr-ok" data-id="' + esc(r.id) + '">Oui, supprimer</button><button type="button" class="btn small ghost" data-action="rep-suppr-non">Non</button>'
+              : '<button type="button" class="btn small ghost" data-action="rep-suppr" data-id="' + esc(r.id) + '" title="Retirer cette date de la liste">Supprimer</button>');
           return h + "</div>";
-      };
-      var parK = actif === "tout" && presents.length > 1, nVus = 0, nGr = kPresents(prK.map(kS)).length, max = parK && nGr > 1 ? 1 : 2;
-      var vusDe = function (l) {
-        var v = toutesRep || l.some(function (r) { return r.id === editRep; }) ? l : l.slice(0, max);
-        nVus += v.length;
-        return v;
-      };
-      var lignes = parK ? groupesK(prK, kS, function (l) { return vusDe(l).map(ligneRappel).join(""); }, presents, actif) : vusDe(prK).map(ligneRappel).join("");
-      html += '<section class="panel"><h2>Prochaines répétitions</h2><p class="muted">' + (peutModifier ? "À venir : préparez le rappel WhatsApp de chaque répétition. Un changement exceptionnel ? Touchez « Modifier »."
-        : "Celles que vous dirigez (" + geres.map(function (k) { return TYPES[k]; }).join(", ") + ") : préparez le rappel WhatsApp. Pour changer la date ou le lieu, ou pour annuler, touchez « Modifier ».") + '</p><div class="list" style="margin-top:10px">' +
-        (prK.length ? "" : '<p class="muted" style="margin:0">Aucune répétition prévue dans les prochains jours.</p>') + lignes + "</div>";
-      if (prK.length > (max === 1 ? nGr : Math.min(2, prK.length))) html += '<div class="rap-plus"><button type="button" class="linkish" data-action="rep-tout">' + (nVus < prK.length ? (prK.length - nVus === 1 ? "Voir la suivante" : "Voir les " + (prK.length - nVus) + " suivantes") : "Voir moins") + "</button></div>";
-      if (editRep === "new") {
-        var dn = isoPlus(today(), 1), tn = typeGere(dn);
-        html += '<div class="inline-form" style="margin-top:10px">' +
-          '<label class="field" style="flex:1 1 150px">Date<input type="date" id="n-date" value="' + dn + '"></label>' +
-          '<label class="field" style="flex:1 1 150px">Répétition<select id="n-type">' + geres.map(function (k) { return '<option value="' + k + '"' + (k === tn ? " selected" : "") + ">" + TYPES[k] + "</option>"; }).join("") + "</select></label>" +
-          '<label class="field" style="flex:1 1 110px">Horaire<input type="text" id="n-heure" value="' + esc(HORAIRE[tn]) + '" placeholder="18h - 21h"></label>' +
-          '<div class="row" style="flex:1 1 100%"><button type="button" class="btn primary small" data-action="rep-add">Ajouter la répétition</button><button type="button" class="btn small" data-action="rep-fermer">Fermer</button></div></div>';
-      } else {
-        html += '<div style="margin-top:10px"><button type="button" class="btn ghost small" data-action="rep-new">+ Ajouter une répétition exceptionnelle</button></div>';
-      }
-      html += "</section>";
-    }
-    /* Programme des prochaines répétitions (avant dans l'onglet Programme ; demande de l'utilisateur, 7 décembre 2026). */
-    html += sectionProgrammeRepetitions(presents, actif);
-    /* Séances pas encore passées : « En cours » pendant l'horaire, « À venir » avant (la séance du jour déjà en haut n'est pas répétée). */
-    var activesK = actives.filter(function (x) { return actif === "tout" || kS(x) === actif; });
-    if (activesK.length) {
-      var nEnCours = activesK.filter(function (x) { return momentSeance(x) === "encours"; }).length;
-      html += '<h3 class="group">' + (nEnCours === activesK.length ? "En cours" : nEnCours ? "En cours et à venir" : "À venir") + '</h3><section class="list" aria-label="Séances en cours et à venir">' +
-        groupesK(activesK, kS, function (l) { return l.map(carteSeance).join(""); }, presents, actif) + "</section>";
-    }
-    html += '<div class="seances-tete"><h2>Séances passées</h2>' + (peutSuivi && !formSeance ? '<button type="button" class="btn ghost small" data-action="seance-form">+ Séance d’une autre date</button>' : "") +
-      '<p class="muted">Les présences de chaque répétition, de la plus récente à la plus ancienne.</p></div>' + formHTML;
-    var passeesK = passees.filter(function (x) { return actif === "tout" || kS(x) === actif; });
-    if (!passeesK.length) {
-      html += '<div class="empty">' + (seances.length ? "Aucune séance passée pour l’instant." : "Aucune séance enregistrée pour l’instant." + (peutSuivi ? " Le jour de la répétition, touchez « Faire l’appel »." : "")) + "</div>";
-    } else {
-      /* Dans chaque kourel, par mois : les deux derniers mois, puis « Voir les mois précédents ». */
-      html += groupesK(passeesK, kS, function (l) {
-        var parMois = {};
-        l.forEach(function (x) { (parMois[x.date.slice(0, 7)] = parMois[x.date.slice(0, 7)] || []).push(x); });
-        var mois = Object.keys(parMois).sort().reverse(), vus = toutesSeances ? mois : mois.slice(0, 2), h = vus.map(function (mo) {
-          var lm = parMois[mo];
-          return '<h3 class="group seances-mois">' + esc(moisLabel(mo)) + " · " + lm.length + " séance" + (lm.length > 1 ? "s" : "") + '</h3><section class="list" aria-label="Séances de ' + esc(moisLabel(mo)) + '">' + lm.map(carteSeance).join("") + "</section>";
-        }).join("");
-        if (mois.length > vus.length) {
-          var reste = mois.slice(vus.length).reduce(function (n, mo) { return n + parMois[mo].length; }, 0);
-          h += '<div><button type="button" class="btn ghost small" data-action="seances-tout">Voir les mois précédents (' + reste + " séance" + (reste > 1 ? "s" : "") + ")</button></div>";
         }
-        return h;
-      }, presents, actif, function (l) { return pluriel(l.length, "séance"); });
+        var sx = seances.filter(function (x) { return x.id === r.id; })[0];
+        h += '<button type="button" class="btn small' + (prog.envoye ? "" : " primary") + '" data-rappel="' + esc(r.id) + '">' + (prog.envoye ? "✓ Rappel envoyé" : "Préparer le rappel WhatsApp") + "</button>" +
+          (sx ? '<button type="button" class="btn small" data-open="' + esc(sx.id) + '">Ouvrir l’appel</button>' : "") +
+          '<button type="button" class="btn small ghost" data-action="rep-edit" data-id="' + esc(r.id) + '">Modifier</button>';
+          if (editRep === r.id) {
+          h += '<div class="inline-form">' +
+            '<label class="field" style="flex:1 1 150px">Date<input type="date" id="e-date" value="' + r.date + '"></label>' +
+            '<label class="field" style="flex:1 1 150px">Répétition<select id="e-type">' + geres.map(function (k) { return '<option value="' + k + '"' + (k === r.type ? " selected" : "") + ">" + TYPES[k] + "</option>"; }).join("") + "</select></label>" +
+            '<label class="field" style="flex:1 1 110px">Horaire<input type="text" id="e-heure" value="' + esc(prog.horaire) + '" placeholder="18h - 21h"></label>' +
+            '<label class="field" style="flex:1 1 100%">Lieu de cette répétition<input type="text" id="e-lieu" value="' + esc(prog.lieu) + '" placeholder="' + esc(lieuParDefaut()) + '"></label>' +
+            '<label class="check" style="flex:1 1 100%"><input type="checkbox" data-rep-exc="' + esc(r.id) + '"' + (prog.exceptionnelle ? " checked" : "") + '> Date exceptionnelle <span class="muted">(le rappel prévient d’un changement de jour)</span></label>' +
+            '<div class="row" style="flex:1 1 100%"><button type="button" class="btn primary small" data-action="rep-save" data-id="' + esc(r.id) + '">Enregistrer</button>' +
+            '<button type="button" class="btn small" data-action="rep-fermer">Fermer</button>' +
+            '<button type="button" class="btn danger small" data-action="rep-annuler" data-id="' + esc(r.id) + '" style="margin-left:auto">Annuler cette répétition</button></div>' +
+            '<label class="field" style="flex:1 1 100%">Motif de l’annulation (facultatif)<input type="text" id="e-motif" placeholder="Événement au dahira, fête…"></label>' +
+            '<div class="row" style="flex:1 1 100%;justify-content:flex-end">' + (supprRep === r.id
+              ? '<span class="muted" style="font-size:13px">Retirer cette date sans message d’annulation ?</span><button type="button" class="btn small danger" data-action="rep-suppr-ok" data-id="' + esc(r.id) + '">Oui, retirer</button><button type="button" class="btn small ghost" data-action="rep-suppr-non">Non</button>'
+              : '<button type="button" class="linkish" data-action="rep-suppr" data-id="' + esc(r.id) + '">Retirer cette date de la liste (sans message)</button>') + "</div></div>";
+        }
+        return h + "</div>";
+      };
+      var carte = function (r) {
+        var c = carteRepetition({ sorte: "rep", date: r.date, k: r.type, cle: "rep-" + r.id, p: progDe(r.id) });
+        return c.replace(/<\/article>$/, gestion(r) + "</article>");
+      };
+      /* Rangées par kourel ; pas de titre de groupe : chaque carte porte déjà son kourel en titre et sa couleur. */
+      html += '<div class="rep-avenir">' + (repsK.length ? groupesK(repsK, kS, function (l) { return l.map(carte).join(""); }, ["sans-titre"], actif)
+        : '<div class="prg-vide-col">Aucune répétition dans les prochains jours.</div>') + "</div>";
+      /* Séances déjà ouvertes pour une autre date (rare) : on les retrouve ici. */
+      var autres = actives.filter(function (x) { return !reps.some(function (r) { return r.id === x.id; }) && (actif === "tout" || kS(x) === actif); });
+      if (autres.length) html += '<h3 class="group">Séances déjà ouvertes</h3><section class="list">' + autres.map(carteSeance).join("") + "</section>";
+      if (geres.length) {
+        html += '<div class="rep-ajout">';
+        if (editRep === "new") {
+          var dn = isoPlus(today(), 1), tn = typeGere(dn);
+          html += '<div class="inline-form" style="margin-top:10px">' +
+            '<label class="field" style="flex:1 1 150px">Date<input type="date" id="n-date" value="' + dn + '"></label>' +
+            '<label class="field" style="flex:1 1 150px">Répétition<select id="n-type">' + geres.map(function (k) { return '<option value="' + k + '"' + (k === tn ? " selected" : "") + ">" + TYPES[k] + "</option>"; }).join("") + "</select></label>" +
+            '<label class="field" style="flex:1 1 110px">Horaire<input type="text" id="n-heure" value="' + esc(HORAIRE[tn]) + '" placeholder="18h - 21h"></label>' +
+            '<div class="row" style="flex:1 1 100%"><button type="button" class="btn primary small" data-action="rep-add">Ajouter la répétition</button><button type="button" class="btn small" data-action="rep-fermer">Fermer</button></div></div>';
+        } else {
+          html += '<button type="button" class="prog-ajouter" data-action="rep-new">+ Ajouter une répétition exceptionnelle</button>';
+        }
+        html += "</div>";
+      }
+    } else {
+      html += '<div class="seances-tete rep-passees-tete"><p class="muted">Les présences de chaque répétition, de la plus récente à la plus ancienne.</p>' +
+        (peutSuivi && !formSeance ? '<button type="button" class="btn ghost small" data-action="seance-form">+ Séance d’une autre date</button>' : "") + "</div>" + formHTML;
+      var passeesK = passees.filter(function (x) { return actif === "tout" || kS(x) === actif; });
+      if (!passeesK.length) {
+        html += '<div class="empty">' + (seances.length ? "Aucune séance passée pour l’instant." : "Aucune séance enregistrée pour l’instant." + (peutSuivi ? " Le jour de la répétition, touchez « Faire l’appel »." : "")) + "</div>";
+      } else {
+        /* Dans chaque kourel, par mois : les deux derniers mois, puis « Voir les mois précédents ». */
+        html += groupesK(passeesK, kS, function (l) {
+          var parMois = {};
+          l.forEach(function (x) { (parMois[x.date.slice(0, 7)] = parMois[x.date.slice(0, 7)] || []).push(x); });
+          var mois = Object.keys(parMois).sort().reverse(), vus = toutesSeances ? mois : mois.slice(0, 2), h = vus.map(function (mo) {
+            var lm = parMois[mo];
+            return '<h3 class="group seances-mois">' + esc(moisLabel(mo)) + " · " + lm.length + " séance" + (lm.length > 1 ? "s" : "") + '</h3><section class="list" aria-label="Séances de ' + esc(moisLabel(mo)) + '">' + lm.map(carteSeance).join("") + "</section>";
+          }).join("");
+          if (mois.length > vus.length) {
+            var reste = mois.slice(vus.length).reduce(function (n, mo) { return n + parMois[mo].length; }, 0);
+            h += '<div><button type="button" class="btn ghost small" data-action="seances-tout">Voir les mois précédents (' + reste + " séance" + (reste > 1 ? "s" : "") + ")</button></div>";
+          }
+          return h;
+        }, presents, actif, function (l) { return pluriel(l.length, "séance"); });
+      }
     }
     app.innerHTML = html;
     var f = document.getElementById("f-seance");
@@ -4019,6 +4020,7 @@ a.ev-pour:hover { text-decoration: underline; }
       return;
     }
     if (b.dataset.khFiltre) { filtreKh = b.dataset.khFiltre; try { localStorage.setItem("kh-filtre", filtreKh); } catch (e) { /* stockage indisponible */ } afficher(); return; }
+    if (b.dataset.repOnglet) { repOnglet = b.dataset.repOnglet; try { localStorage.setItem("rep-onglet", repOnglet); } catch (e) { /* stockage indisponible */ } afficher(); return; }
     if (b.dataset.kVue) { kVue = b.dataset.kVue; try { localStorage.setItem("kourel-vue", kVue); } catch (e) { /* stockage indisponible */ } afficher(); return; }
     if (b.dataset.khRep && peutSuivi) {
       var kr = khassidas[b.dataset.khRep], oui = !(kr && kr.enRepetition);
@@ -7737,7 +7739,7 @@ a.ev-pour:hover { text-decoration: underline; }
       : "Le dieuwrigne de chaque kourel décide du programme ; vous pouvez proposer.";
     e.push({ vue: "seances", titre: "Répétitions", texte: !peutSuivi
       ? "Le programme des prochaines répétitions de votre kourel, avec l’ère de chaque khassida. Vous pouvez proposer un khassida : le dieuwrigne décide."
-      : (peutModifier ? "Créez la séance du jour et faites l’appel : retards, absences, motifs et Taris. Préparez aussi les rappels WhatsApp des prochaines répétitions."
+      : (peutModifier ? "En haut, l’appel du jour. Puis « À venir » : une carte par répétition, avec son programme, le rappel WhatsApp et « Modifier ». « Séances passées » : les appels déjà faits."
         : "Créez la séance du jour et faites l’appel : retards, absences, motifs, sanctions et Taris." +
           (typesGeres().length ? " Comme dieuwrigne, vous gérez aussi les répétitions que vous dirigez : rappel WhatsApp, changement de date, annulation." : "")) +
         " Le programme de chaque répétition est aussi ici. " + decide });
@@ -7772,7 +7774,7 @@ a.ev-pour:hover { text-decoration: underline; }
     } },
     { cle: "dieuwrigne-repetitions", contenu: function () {
       if (peutModifier || !peutSuivi || !typesGeres().length) return null;
-      return { vue: "seances", titre: "Gérez vos répétitions", texte: "Comme dieuwrigne, vous avez maintenant « Prochaines répétitions » : préparez le rappel WhatsApp, changez la date ou le lieu, annulez, ou ajoutez une répétition exceptionnelle pour celles que vous dirigez." };
+      return { vue: "seances", titre: "Gérez vos répétitions", texte: "Comme dieuwrigne, dans Répétitions › À venir, sous la carte de chaque répétition que vous dirigez : préparez le rappel WhatsApp, changez la date ou le lieu, ou annulez. En bas de la page, ajoutez une répétition exceptionnelle." };
     } },
     { cle: "evenements", contenu: function () {
       if (!peutSuivi) return null;
