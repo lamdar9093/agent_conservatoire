@@ -411,6 +411,12 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-ajout-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14.5px; scroll-margin-top: 80px; }
 .dp-ajout-bandeau > span:first-child { flex: 1 1 220px; }
 .dp-ajout-actions { display: flex; gap: 8px; }
+.dp-entre { display: grid; gap: 6px; }
+.dp-entre-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
+.dp-entre-btn:hover, .dp-entre-btn:active { border-color: var(--accent); background: var(--accent-soft); }
+.dp-entre-btn b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); font-size: 12px; margin-right: 2px; }
+.dp-entre-btn small { color: var(--ink-soft); }
+.dp-entre-plus { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 17px; line-height: 1; }
 .dp-aide { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
 .dp-import { padding: 10px 12px; border-radius: 10px; background: var(--info-soft); color: var(--info); font-size: 13.5px; }
 .dp-liste li.vide .dp-li-num { background: var(--surface); color: var(--ink-soft); box-shadow: inset 0 0 0 2px var(--rule); }
@@ -6023,13 +6029,20 @@ a.ev-pour:hover { text-decoration: underline; }
       var reste = ed ? aPlacerDispo(k, ordre) : [];
       if (ed && dispoAjout && (ordre.indexOf(dispoAjout) > -1 || !membres[dispoAjout])) dispoAjout = null;
       /* Ajouter quelqu'un : toucher son nom, puis le « + » à l'endroit du cercle où il s'assoit. */
-      if (ed && dispoAjout) html += '<div class="dp-ajout-bandeau"><span>Où s’assoit <b>' + esc(nomPar(dispoAjout, "")) + "</b> ? Touchez un <b>+</b> sur le cercle, entre deux places.</span>" +
+      if (ed && dispoAjout) html += '<div class="dp-ajout-bandeau"><span>Où s’assoit <b>' + esc(nomPar(dispoAjout, "")) + "</b> ? Touchez un <b>+</b> sur le cercle, ou choisissez entre qui dans la liste sous le cercle.</span>" +
         '<span class="dp-ajout-actions"><button type="button" class="btn small" data-dp-fin>À la fin (n° ' + (ordre.length + 1) + ')</button><button type="button" class="btn small ghost" data-dp-ajout-annuler>Annuler</button></span></div>';
       else if (ed && reste.length) html += '<div class="dp-aplacer"><span class="dp-lbl">Pas encore dans le cercle · ' + reste.length + "</span>" +
         '<p class="dp-aide">Touchez un nom, puis l’endroit du cercle où il s’assoit.</p><div class="dp-chips">' +
         reste.map(function (m) { return '<button type="button" class="toggle" data-dp-ajouter="' + esc(m.id) + '">+ ' + esc(m.nom) + "</button>"; }).join("") + "</div>" +
         (reste.length > 1 ? '<button type="button" class="linkish dp-tous" data-dp-tous>Les ajouter tous à la fin du cercle</button>' : "") + "</div>";
-      html += '<div class="dp-cercle' + (ed ? " edition" : "") + (ed && dispoAjout ? " ajout" : "") + '">' + cercleDispo(k, ordre, { sel: dispoAjout ? null : dispoSel, noms: large && !ed, ajout: ed ? dispoAjout : null }) + "</div>";
+      html += '<div class="dp-cercle' + (ed ? " edition" : "") + (ed && dispoAjout ? " ajout" : "") + '">' + cercleDispo(k, ordre, { sel: dispoAjout ? null : dispoSel, noms: large && (!ed || !!dispoAjout), ajout: ed ? dispoAjout : null }) + "</div>";
+      /* En main : les endroits possibles avec les noms de ceux qui sont déjà assis (sur téléphone, le cercle n'a que les numéros). */
+      if (ed && dispoAjout && ordre.length) html += '<div class="dp-entre"><span class="dp-lbl">Ou choisissez entre qui</span>' + ordre.map(function (id, i) {
+        var j = (i + 1) % ordre.length, dernier = i === ordre.length - 1;
+        return '<button type="button" class="dp-entre-btn" data-dp-entre="' + (i + 1) + '"><span class="dp-entre-plus" aria-hidden="true">+</span><span>' +
+          (ordre.length === 1 ? "À côté de " : "Entre ") + "<b>" + (i + 1) + "</b> " + esc(nomPlace(id)) + (ordre.length > 1 ? " et <b>" + (j + 1) + "</b> " + esc(nomPlace(ordre[j])) : "") +
+          (dernier ? ' <small>(à la fin)</small>' : "") + "</span></button>";
+      }).join("") + "</div>";
       if (ed) {
         var sel = dispoSel != null && !dispoAjout ? ordre[dispoSel] : null;
         if (sel) html += '<div class="dp-sel"><span><b>N° ' + (dispoSel + 1) + " · " + esc(nomPlace(sel)) + "</b>" + (estPlaceVide(sel) ? "<small>Membre à choisir</small>" : dispoSel === 0 ? "<small>Responsable</small>" : "") + "</span>" +
@@ -6114,6 +6127,7 @@ a.ev-pour:hover { text-decoration: underline; }
       return true;
     }
     if (d.dpAjoutAnnuler !== undefined) { dispoAjout = null; afficher(); return true; }
+    if (d.dpEntre && dispoAjout) { var at = Number(d.dpEntre); o.splice(at, 0, dispoAjout); dispoSel = at; dispoAjout = null; afficher(); return true; }
     if (d.dpFin !== undefined && dispoAjout) { o.push(dispoAjout); dispoSel = o.length - 1; dispoAjout = null; afficher(); return true; }
     if (d.dpTous !== undefined) { aPlacerDispo(k, o).forEach(function (m) { o.push(m.id); }); dispoSel = null; afficher(); return true; }
     if (d.dpDesel !== undefined) { dispoSel = null; afficher(); return true; }
