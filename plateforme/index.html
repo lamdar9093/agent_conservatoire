@@ -5926,7 +5926,7 @@ a.ev-pour:hover { text-decoration: underline; }
   var DP_C = 200, DP_R = 150;
   /* Pilote en test (demande de l'utilisateur, 12 décembre 2026) : seul l'admin la voit, aucune annonce dans l'appli.
      Pour l'ouvrir au dieuwrigne et aux membres : DISPO_PILOTE = false (et seulement quand l'utilisateur le demande). */
-  var DISPO_PILOTE = true;
+  var DISPO_PILOTE = false;   // ouverte à tous le 12 décembre 2026, à la demande de l'utilisateur
   function dispoVisible() { return !DISPO_PILOTE || peutModifier; }
   var PILOTE_TXT = '<span class="pill n dp-pilote">Pilote · visible seulement par vous</span>';
   function dansKourelDispo(m, k) { return !!m && statutMembre(m) === "actif" && (k === "general" ? !!(m.k1 || m.k2) : !!m[k]); }
@@ -7607,6 +7607,13 @@ a.ev-pour:hover { text-decoration: underline; }
     { cle: "evenements", contenu: function () {
       if (!peutSuivi) return null;
       return { vue: "dahira", titre: "Les événements", texte: "Ramadan, Magal, Gamou… : dans l’onglet Événements, touchez « Nouvel événement ». Tous les membres sont prévenus, et les répétitions et les dahiras de ces jours-là s’y rangent d’eux-mêmes, avec leur programme." };
+    } },
+    { cle: "disposition-ouverte", contenu: function () {
+      if (!dispoVisible()) return null;
+      var gere = DISPOS_ACTIVES.filter(gereDispo), place = DISPOS_ACTIVES.filter(function (k) { return maPlace(k); });
+      if (!place.length && !gere.length) return null;
+      return { vue: "moi", titre: "Ma place dans le kourel", texte: (place.length ? "Le kourel est assis en cercle : dans Mon espace, « Ma place dans le kourel » montre la disposition, votre place et entre qui vous êtes assis." : "La disposition du kourel en cercle est dans Mon espace, « Ma place dans le kourel ».") +
+        (gere.length ? " Vous pouvez la modifier : glisser une place, ajouter ou retirer un membre." : "") };
     } },
     { cle: "kourels-separes", contenu: function () {
       var m = membres[moiCourant] || {};
