@@ -264,6 +264,8 @@ const lienInscription = (req, code) => adresse(req) + "/inscription?c=" + encode
      verdict: null | "maitrise" | "retravailler", mot, par, parNom, corrigeLe }] }
    Le membre envoie ; un envoi pas encore écouté peut être remplacé. Le Conservatoire « prend » le dernier envoi,
    l'écoute et répond : la réponse met à jour l'état du Tari de la séance (tariEtat), comme les boutons de la séance. */
+const DISPOSITION_PHOTO = { general: ["S Lamine Dieng", "S Moustapha Diop", "S Mohamed C", "S Mountakha", "S Yacoub", "S Saliou Diop", "S Top", "S Xaadim S",
+  "S Issakha", "S Lahad fall", "S Mamadou lamine", "S Boucar", "S Cheikh bane", "S Bachir", "S Mouhamed S"] };
 const PRISE_MS = 45 * 60000;          // une prise oubliée se libère seule après 45 minutes
 const MAX_AUDIO = 40 * 1024 * 1024;   // 40 Mo par envoi
 const TYPES_AUDIO = { webm: "audio/webm", m4a: "audio/mp4", ogg: "audio/ogg", mp3: "audio/mpeg", wav: "audio/wav", aac: "audio/aac" };
@@ -1308,6 +1310,14 @@ async function api(req, res, parts, sess) {
     return json(res, 405, { code: "invalid_argument" });
   }
 
+  /* --- Disposition du kourel d'après la photo de l'utilisateur (pilote, 12 décembre 2026) : les places telles qu'il les a
+     notées, pour que l'admin reprenne cette disposition depuis la page (rien n'est écrit sans lui). Gardées ici et pas dans la page
+     publique : ce sont des noms de membres. Place 1 (le responsable) d'abord, dans le sens du cercle. --- */
+  if (parts[0] === "disposition-photo") {
+    if (!sess.admin) return json(res, 403, { code: "invalid_argument" });
+    return json(res, 200, { places: DISPOSITION_PHOTO[parts[1] || "general"] || [] });
+  }
+
   /* --- Taris enregistrés (voir plus haut : taris/{séance~membre}) ---
      GET  taris/audio/<fichier>      écouter : le membre lui-même, le Conservatoire, l'admin
      POST taris/<séance>/envoi       le membre envoie son audio (corps = le fichier), ?duree=secondes
@@ -1636,7 +1646,7 @@ async function api(req, res, parts, sess) {
     || (col === "dispositions" && await decideChant(sess, { k: id === "k2" ? "k2" : "k1" })));
   if (!gesteDiscipline && !gesteDieuwrigne && !peut(sess, marqueRepetition ? "suivi" : PERMISSION_COLLECTION[col])) return json(res, 403, { code: "invalid_argument", message: "Vous n’avez pas le droit de modifier ceci." });
   if (col === "dispositions" && corps) {
-    const ordre = [...new Set((Array.isArray(corps.ordre) ? corps.ordre : []).filter((x) => typeof x === "string" && nomValide(x)))].slice(0, 200);
+    const ordre = [...new Set((Array.isArray(corps.ordre) ? corps.ordre : []).filter((x) => typeof x === "string" && (nomValide(x) || /^\?[^<>"&]{1,60}$/.test(x))))].slice(0, 200);
     const nom = ((await stock.lireDoc("membres", sess.membre)) || {}).nom || "";
     for (const k of Object.keys(corps)) delete corps[k];
     Object.assign(corps, { ordre, majLe: Date.now(), majPar: sess.membre, majParNom: nom });

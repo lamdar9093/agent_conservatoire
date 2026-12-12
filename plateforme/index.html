@@ -396,6 +396,13 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-place.voisin .dp-rond { stroke: var(--or); stroke-width: 3; }
 .dp-place.absent .dp-rond { fill: var(--rule); }
 .dp-place.sel .dp-rond { stroke: var(--ink); stroke-width: 3; }
+.dp-place.vide .dp-rond { fill: var(--surface); stroke: var(--ink-soft); stroke-width: 2; stroke-dasharray: 4 3; }
+.dp-place.vide .dp-num { fill: var(--ink-soft); }
+.dp-nom.vide { fill: var(--ink-soft); font-style: italic; }
+.dp-choix { flex: 1 1 100%; }
+.dp-import { padding: 10px 12px; border-radius: 10px; background: var(--info-soft); color: var(--info); font-size: 13.5px; }
+.dp-liste li.vide .dp-li-num { background: var(--surface); color: var(--ink-soft); box-shadow: inset 0 0 0 2px var(--rule); }
+.dp-liste li.vide .dp-li-nom { color: var(--ink-soft); font-style: italic; }
 .dp-halo { fill: none; stroke: var(--or); stroke-width: 3.5; }
 .dp-num { fill: var(--accent-ink); font-weight: 700; text-anchor: middle; pointer-events: none; font-family: inherit; }
 .dp-place.absent .dp-num { fill: var(--ink-soft); }
@@ -440,6 +447,7 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 @media (min-width: 700px) { .dp-cercle { max-width: 620px; } .dp-liste { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 10px; } }
 /* Mon espace : ma place, avec un petit cercle */
 .dp-mini { flex: none; display: block; width: 44px; height: 44px; }
+.dp-pilote { font-size: 11.5px; vertical-align: 1px; }
 .dp-mini .dp-anneau { stroke-width: 10; stroke-dasharray: none; opacity: 0.6; }
 .dp-mini .dp-halo { stroke-width: 12; }
 .dp-mini-vide { border-radius: 50%; border: 3px dashed var(--rule); }
@@ -3557,6 +3565,7 @@ a.ev-pour:hover { text-decoration: underline; }
     /* Le Conservatoire n'a pas les réglages (accès, membres, khassidas, sauvegardes). */
     if (!peutModifier && vue === "reglages") vue = "seances";
     if (vue === "messages" && !peutSuivi) vue = "moi";
+    if (vue === "disposition" && !dispoVisible()) vue = "moi";
     /* Taris : la liste est au Conservatoire ; chacun n'ouvre que son propre Tari (le Conservatoire, ceux de tous). */
     if (vue === "taris" && !((peutSuivi || estDiscipline) && tarisApi)) vue = "moi";
     if (vue === "audios" && !audiosApi) vue = "khassidas";
@@ -5868,11 +5877,19 @@ a.ev-pour:hover { text-decoration: underline; }
   var dispositions = {}, dispoK = "general", dispoEdit = null, dispoSel = null, dispoGl = null;
   var DISPOS = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2" }, DISPOS_ACTIVES = ["general"];
   var DP_C = 200, DP_R = 150;
+  /* Pilote en test (demande de l'utilisateur, 12 décembre 2026) : seul l'admin la voit, aucune annonce dans l'appli.
+     Pour l'ouvrir au dieuwrigne et aux membres : DISPO_PILOTE = false (et seulement quand l'utilisateur le demande). */
+  var DISPO_PILOTE = true;
+  function dispoVisible() { return !DISPO_PILOTE || peutModifier; }
+  var PILOTE_TXT = '<span class="pill n dp-pilote">Pilote · visible seulement par vous</span>';
   function dansKourelDispo(m, k) { return !!m && statutMembre(m) === "actif" && (k === "general" ? !!(m.k1 || m.k2) : !!m[k]); }
   function ordreDispo(k) {
     var o = dispoEdit && dispoEdit.k === k ? dispoEdit.ordre : ((dispositions[k] || {}).ordre || []);
-    return o.filter(function (id) { return membres[id] && statutMembre(membres[id]) !== "parti"; });
+    return o.filter(function (id) { return estPlaceVide(id) || (membres[id] && statutMembre(membres[id]) !== "parti"); });
   }
+  /* Place pas encore attribuée (reprise de la photo) : « ?S Boucar », le nom tel qu'il est noté sur la photo. */
+  function estPlaceVide(id) { return String(id).charAt(0) === "?"; }
+  function nomPlace(id) { return estPlaceVide(id) ? id.slice(1) : nomPar(id, ""); }
   function gereDispo(k) { return peutModifier || (!!moiCourant && (reglagesKourels.dieuwrigne || {})[k === "k2" ? "k2" : "k1"] === moiCourant); }
   function aPlacerDispo(k, ordre) {
     return Object.keys(membres).map(function (id) { return membres[id]; }).filter(function (m) { return dansKourelDispo(m, k) && ordre.indexOf(m.id) < 0; }).sort(triNom);
@@ -5884,7 +5901,7 @@ a.ev-pour:hover { text-decoration: underline; }
     return { i: i, n: n, voisins: [ap, av].filter(Boolean) };
   }
   function voisinsTxt(mp) {
-    var v = mp.voisins.map(function (id) { return nomPar(id, ""); });
+    var v = mp.voisins.map(nomPlace);
     return v.length === 2 ? "entre " + v[0] + " et " + v[1] : v.length ? "à côté de " + v[0] : "seul pour l’instant";
   }
   /* Le nom au centre du cercle, sur deux lignes s'il est long. */
@@ -5905,21 +5922,21 @@ a.ev-pour:hover { text-decoration: underline; }
       '<circle class="dp-anneau" cx="' + DP_C + '" cy="' + DP_C + '" r="' + DP_R + '"/>' + (o.mini ? "" : '<circle class="dp-coeur" cx="' + DP_C + '" cy="' + DP_C + '" r="' + (DP_R - r - 30) + '"/>');
     ordre.forEach(function (id, i) {
       var p = posDp(i, n), m = membres[id] || {};
-      var cl = "dp-place" + (i === 0 ? " resp" : "") + (id === moiCourant ? " moi" : vois[id] ? " voisin" : "") + (statutMembre(m) !== "actif" ? " absent" : "") + (o.sel === i ? " sel" : "");
+      var cl = "dp-place" + (i === 0 ? " resp" : "") + (id === moiCourant ? " moi" : vois[id] ? " voisin" : "") + (estPlaceVide(id) ? " vide" : statutMembre(m) !== "actif" ? " absent" : "") + (o.sel === i ? " sel" : "");
       h += '<g class="' + cl + '" data-dp="' + i + '" style="transform:translate(' + p.x.toFixed(1) + "px," + p.y.toFixed(1) + 'px)">' +
         (id === moiCourant ? '<circle class="dp-halo" r="' + (o.mini ? 30 : r + 6) + '"/>' : "") +
         '<circle class="dp-rond" r="' + (o.mini ? 15 : r) + '"/>' + (o.mini ? "" : '<text class="dp-num" dy="0.36em" style="font-size:' + Math.round(r * 0.95) + 'px">' + (i + 1) + "</text>") + "</g>";
       if (noms) {
         var d = DP_R + r + 12, nx = DP_C + d * Math.sin(p.a), ny = DP_C + d * Math.cos(p.a), sn = Math.sin(p.a), cs = Math.cos(p.a);
-        h += '<text class="dp-nom' + (id === moiCourant ? " moi" : "") + '" x="' + nx.toFixed(1) + '" y="' + ny.toFixed(1) + '" text-anchor="' + (sn > 0.3 ? "start" : sn < -0.3 ? "end" : "middle") +
-          '" dy="' + (cs > 0.5 ? "0.85em" : cs < -0.5 ? "-0.15em" : "0.35em") + '">' + esc(m.nom || "") + "</text>";
+        h += '<text class="dp-nom' + (id === moiCourant ? " moi" : "") + (estPlaceVide(id) ? " vide" : "") + '" x="' + nx.toFixed(1) + '" y="' + ny.toFixed(1) + '" text-anchor="' + (sn > 0.08 ? "start" : sn < -0.08 ? "end" : "middle") +
+          '" dy="' + (cs > 0.5 ? "0.85em" : cs < -0.5 ? "-0.15em" : "0.35em") + '">' + esc(nomPlace(id)) + "</text>";
       }
     });
     if (!o.mini && n) h += '<text class="dp-resp" x="' + DP_C + '" y="' + (DP_C + DP_R + r + (noms ? 44 : 18)) + '" dy="0.35em">Responsable</text>';
     if (!o.mini) {
       var sel = o.sel != null && ordre[o.sel] ? ordre[o.sel] : null, L;
-      if (sel) L = [["dp-c-num", "N° " + (o.sel + 1)]].concat(deuxLignes(nomPar(sel, "")).map(function (t) { return ["dp-c-nom", t]; }))
-        .concat([["dp-c-sous", sel === moiCourant ? "Vous" : o.sel === 0 ? "Responsable" : ""]]);
+      if (sel) L = [["dp-c-num", "N° " + (o.sel + 1)]].concat(deuxLignes(nomPlace(sel)).map(function (t) { return ["dp-c-nom", t]; }))
+        .concat([["dp-c-sous", estPlaceVide(sel) ? "membre à choisir" : sel === moiCourant ? "Vous" : o.sel === 0 ? "Responsable" : ""]]);
       else L = [["dp-c-titre", k === "general" ? "KOUREL" : "KOUREL " + k.slice(1)], ["dp-c-sous", (k === "general" ? "général · " : "") + n + " place" + (n > 1 ? "s" : "")]]
         .concat(mp > -1 ? [["dp-c-moi", "Vous : n° " + (mp + 1)]] : []);
       L = L.filter(function (l) { return l[1]; });
@@ -5934,18 +5951,19 @@ a.ev-pour:hover { text-decoration: underline; }
   function marquerDispoVue(k) { try { localStorage.setItem("dispo-vu-" + k + "-" + moiCourant, signePlace(k)); } catch (e) { /* stockage indisponible */ } }
   /* Mon espace : ma place, avec un petit cercle ; pour le dieuwrigne et l'admin, la disposition à faire. */
   function carteMaPlace() {
+    if (!dispoVisible()) return "";
     var out = "", moiM = membres[moiCourant];
     DISPOS_ACTIVES.forEach(function (k) {
       var ordre = (dispositions[k] || {}).ordre ? ordreDispo(k) : [], gere = gereDispo(k);
       if (!ordre.length) {
         if (gere) out += '<a class="chartes-lien dp-lien" href="#disposition"><span class="dp-mini dp-mini-vide" aria-hidden="true"></span><span><b>Disposition du ' + esc(DISPOS[k].replace("Kourel", "kourel")) +
-          "</b><small>Pas encore faite : placez les membres sur le cercle, chacun verra sa place</small></span><span aria-hidden=\"true\">›</span></a>";
+          (DISPO_PILOTE ? " " + PILOTE_TXT : "") + "</b><small>Pas encore faite : placez les membres sur le cercle, chacun verra sa place</small></span><span aria-hidden=\"true\">›</span></a>";
         return;
       }
       if (!dansKourelDispo(moiM, k) && ordre.indexOf(moiCourant) < 0 && !gere) return;
       var mp = maPlace(k), vu = dispoVue(k), neuf = !!mp && vu !== signePlace(k) && Date.now() - ((dispositions[k] || {}).majLe || 0) < 30 * 86400000;
       out += '<a class="chartes-lien dp-lien' + (neuf ? " aud-neuf" : "") + '" href="#disposition"><span class="dp-mini">' + cercleDispo(k, ordre, { mini: true }) + "</span>" +
-        "<span><b>Ma place · " + esc(DISPOS[k]) + (neuf ? ' <span class="pill p">' + (vu ? "A changé" : "Nouveau") + "</span>" : "") + "</b><small>" +
+        "<span><b>Ma place · " + esc(DISPOS[k]) + (DISPO_PILOTE ? " " + PILOTE_TXT : neuf ? ' <span class="pill p">' + (vu ? "A changé" : "Nouveau") + "</span>" : "") + "</b><small>" +
         esc(mp ? "N° " + (mp.i + 1) + (mp.i === 0 ? " (responsable)" : "") + " · " + voisinsTxt(mp) : "Vous n’êtes pas encore placé sur le cercle") + '</small></span><span aria-hidden="true">›</span></a>';
     });
     return out;
@@ -5954,25 +5972,29 @@ a.ev-pour:hover { text-decoration: underline; }
     var k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0], d = dispositions[k] || {}, ed = !!dispoEdit && dispoEdit.k === k;
     var ordre = ordreDispo(k), gere = gereDispo(k), large = window.matchMedia("(min-width: 700px)").matches;
     if (dispoSel != null && !ordre[dispoSel]) dispoSel = null;
-    var html = '<div><a class="btn ghost" href="#moi">← Mon espace</a></div><section class="prg-intro"><h1>Disposition du kourel</h1><p>' +
+    var html = '<div><a class="btn ghost" href="#moi">← Mon espace</a></div><section class="prg-intro"><h1>Disposition du kourel</h1>' + (DISPO_PILOTE ? "<p>" + PILOTE_TXT + " Les membres ne la voient pas encore : elle sera annoncée une fois validée.</p>" : "") + "<p>" +
       (ed ? "Glissez une place le long du cercle pour la déplacer. Touchez une place pour la mettre en n° 1 (responsable) ou la retirer."
         : "Comment le " + esc(DISPOS[k].replace("Kourel", "kourel")) + " est assis : votre place et entre qui vous êtes. Touchez une place pour voir qui y est.") + "</p></section>";
     html += '<section class="panel dp-panneau">';
     if (!ordre.length && !ed) {
       html += '<div class="dp-vide"><span class="dp-mini dp-mini-vide" aria-hidden="true"></span><p>' + (gere ? "Personne n’est encore placé. Commencez par placer les membres, puis glissez-les à leur place."
         : "Le dieuwrigne n’a pas encore placé les membres. Vous verrez ici votre place dès qu’elle sera faite.") + "</p>" +
-        (gere ? '<button type="button" class="btn primary" data-dp-modifier>Placer les membres</button>' : "") + "</div>";
+        (gere ? '<div class="row" style="justify-content:center">' + (peutModifier ? '<button type="button" class="btn primary" data-dp-photo>Reprendre la disposition de la photo</button>' : "") +
+          '<button type="button" class="btn' + (peutModifier ? "" : " primary") + '" data-dp-modifier>Placer les membres</button></div>' : "") + "</div>";
     } else {
       html += '<div class="dp-cercle' + (ed ? " edition" : "") + '">' + cercleDispo(k, ordre, { sel: dispoSel, noms: large && !ed }) + "</div>";
       if (ed) {
         var sel = dispoSel != null ? ordre[dispoSel] : null, reste = aPlacerDispo(k, ordre);
-        if (sel) html += '<div class="dp-sel"><span><b>N° ' + (dispoSel + 1) + " · " + esc(nomPar(sel, "")) + "</b>" + (dispoSel === 0 ? "<small>Responsable</small>" : "") + "</span>" +
+        if (sel) html += '<div class="dp-sel"><span><b>N° ' + (dispoSel + 1) + " · " + esc(nomPlace(sel)) + "</b>" + (estPlaceVide(sel) ? "<small>Membre à choisir</small>" : dispoSel === 0 ? "<small>Responsable</small>" : "") + "</span>" +
+          choixMembrePlace(k, ordre, sel) +
           (dispoSel ? '<button type="button" class="btn small" data-dp-premier>Mettre en n° 1</button>' : "") +
           '<button type="button" class="btn small ghost" data-dp-retirer>Retirer du cercle</button><button type="button" class="dp-x" data-dp-desel aria-label="Fermer">✕</button></div>';
         if (reste.length) html += '<div class="dp-aplacer"><span class="dp-lbl">À placer · ' + reste.length + "</span><div class=\"dp-chips\">" +
           reste.map(function (m) { return '<button type="button" class="toggle" data-dp-ajouter="' + esc(m.id) + '">+ ' + esc(m.nom) + "</button>"; }).join("") + "</div>" +
           (reste.length > 1 ? '<button type="button" class="linkish dp-tous" data-dp-tous>Placer les ' + reste.length + " à la suite</button>" : "") + "</div>";
-        html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>';
+        if (dispoEdit.photo) html += '<div class="dp-import">' + esc(dispoEdit.photo) + "</div>";
+        html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>' +
+          (peutModifier ? '<button type="button" class="linkish dp-tous" data-dp-photo>Repartir de la disposition de la photo</button>' : "");
       } else {
         var mp = maPlace(k);
         if (mp) html += '<div class="dp-ma-place"><span class="dp-ma-num">' + (mp.i + 1) + "</span><span><b>Votre place" + (mp.i === 0 ? " · responsable" : "") + "</b><small>" + esc(voisinsTxt(mp).replace(/^./, function (c) { return c.toUpperCase(); })) + "</small></span></div>";
@@ -5983,17 +6005,62 @@ a.ev-pour:hover { text-decoration: underline; }
     html += "</section>";
     if (ordre.length) {
       html += '<section class="panel"><h2>Les places, dans l’ordre</h2><ol class="dp-liste">' + ordre.map(function (id, i) {
-        var m = membres[id] || {};
-        return '<li class="' + (id === moiCourant ? "moi" : "") + (i === 0 ? " resp" : "") + '"><span class="dp-li-num">' + (i + 1) + '</span><span class="dp-li-nom">' + esc(m.nom || "") + "</span>" +
-          (i === 0 ? '<span class="pill e">Responsable</span>' : "") + (id === moiCourant ? '<span class="pill p">Vous</span>' : "") + (statutMembre(m) !== "actif" ? '<span class="pill n">En pause</span>' : "") + "</li>";
+        var m = membres[id] || {}, vide = estPlaceVide(id);
+        return '<li class="' + (id === moiCourant ? "moi" : "") + (i === 0 ? " resp" : "") + (vide ? " vide" : "") + '"><span class="dp-li-num">' + (i + 1) + '</span><span class="dp-li-nom">' + esc(nomPlace(id)) + "</span>" +
+          (i === 0 ? '<span class="pill e">Responsable</span>' : "") + (id === moiCourant ? '<span class="pill p">Vous</span>' : "") +
+          (vide ? '<span class="pill r">À choisir</span>' : statutMembre(m) !== "actif" ? '<span class="pill n">En pause</span>' : "") + "</li>";
       }).join("") + "</ol>" + (d.majLe && !ed ? '<p class="muted dp-maj">Mise à jour par ' + esc(nomPar(d.majPar, d.majParNom) || "le dieuwrigne") + ", " + esc(ilYa(d.majLe)) + ".</p>" : "") + "</section>";
     }
     app.innerHTML = html;
     if (!ed) marquerDispoVue(k);
   }
+  /* Reprendre la photo : chaque nom noté (« S Mohamed C », « S Saliou Diop ») est cherché parmi les membres des deux kourels
+     (prénom et nom en entier, ou initiale) ; s'il n'y a pas exactement un membre qui correspond, la place reste « à choisir ». */
+  function sansAccents(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function candidatsPhoto(label, pris) {
+    var toks = sansAccents(label).replace(/^s\.?\s+/, "").split(/[\s.]+/).filter(Boolean);
+    return Object.keys(membres).map(function (id) { return membres[id]; }).filter(function (m) {
+      if (!m || pris[m.id] || statutMembre(m) === "parti" || !(m.k1 || m.k2)) return false;
+      var mt = sansAccents(m.nom).split(/[\s-]+/).filter(Boolean);
+      return toks.length && toks.every(function (t, i) {
+        return t.length === 1 ? mt.slice(i ? 1 : 0).some(function (x) { return x.charAt(0) === t; }) : mt.indexOf(t) > -1;
+      });
+    });
+  }
+  function depuisPhoto(places) {
+    var pris = {}, ordre = [], trouves = 0;
+    places.forEach(function (label) {
+      var c = candidatsPhoto(label, pris);
+      if (c.length === 1) { pris[c[0].id] = true; ordre.push(c[0].id); trouves++; }
+      else ordre.push("?" + label);
+    });
+    return { ordre: ordre, trouves: trouves };
+  }
+  /* Choisir (place à choisir) ou remplacer le membre d'une place : d'abord ceux qui correspondent au nom de la photo. */
+  function choixMembrePlace(k, ordre, sel) {
+    var pris = {};
+    ordre.forEach(function (id) { if (!estPlaceVide(id) && id !== sel) pris[id] = true; });
+    var prop = estPlaceVide(sel) ? candidatsPhoto(sel.slice(1), pris) : [];
+    var autres = Object.keys(membres).map(function (id) { return membres[id]; })
+      .filter(function (m) { return m && !pris[m.id] && statutMembre(m) !== "parti" && (k === "general" ? (m.k1 || m.k2) : m[k]) && prop.indexOf(m) < 0; }).sort(triNom);
+    var opt = function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === sel ? " selected" : "") + ">" + esc(m.nom) + "</option>"; };
+    return '<label class="field dp-choix">' + (estPlaceVide(sel) ? "Membre à cette place" : "Remplacer par") + '<select data-dp-choisir>' +
+      (estPlaceVide(sel) ? '<option value="">Choisir…</option>' : "") +
+      (prop.length ? '<optgroup label="Correspondent à « ' + esc(sel.slice(1)) + ' »">' + prop.map(opt).join("") + "</optgroup>" : "") +
+      '<optgroup label="' + (prop.length ? "Autres membres" : "Membres") + '">' + autres.map(opt).join("") + "</optgroup></select></label>";
+  }
   function clicDisposition(b) {
     var d = b.dataset, k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0];
     if (d.dpModifier !== undefined) { dispoEdit = { k: k, ordre: ordreDispo(k).slice() }; dispoSel = null; afficher(); return true; }
+    if (d.dpPhoto !== undefined) {
+      b.disabled = true;
+      fetch("/api/disposition-photo/" + k, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r); }).then(function (j) {
+        var res = depuisPhoto(j.places || []);
+        dispoEdit = { k: k, ordre: res.ordre, photo: res.trouves + " places reconnues sur " + res.ordre.length + (res.ordre.length - res.trouves ? " ; " + (res.ordre.length - res.trouves) + " à choisir (en gris) : touchez-les pour choisir le membre." : ".") + " Vérifiez chaque place en la touchant, puis enregistrez." };
+        dispoSel = null; afficher();
+      }, function () { b.disabled = false; toast("La disposition de la photo n’a pas pu être chargée."); });
+      return true;
+    }
     if (!dispoEdit) return false;
     var o = dispoEdit.ordre;
     if (d.dpAnnuler !== undefined) { dispoEdit = null; dispoSel = null; afficher(); return true; }
@@ -6004,7 +6071,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (d.dpPremier !== undefined && dispoSel != null) { o.unshift(o.splice(dispoSel, 1)[0]); dispoSel = 0; afficher(); return true; }
     if (d.dpEnregistrer !== undefined) {
       b.disabled = true;
-      db.doc("dispositions/" + dispoEdit.k).set({ ordre: o.slice() }).then(function () { dispoEdit = null; dispoSel = null; afficher(); toast("Disposition enregistrée : chacun voit sa place."); },
+      db.doc("dispositions/" + dispoEdit.k).set({ ordre: o.slice() }).then(function () { dispoEdit = null; dispoSel = null; afficher(); toast(DISPO_PILOTE ? "Disposition enregistrée (pilote : visible seulement par vous)." : "Disposition enregistrée : chacun voit sa place."); },
         function (e) { b.disabled = false; echec(e); });
       return true;
     }
@@ -6049,6 +6116,11 @@ a.ev-pour:hover { text-decoration: underline; }
     dispoSel = G.cible;
     afficher();
   }
+  app.addEventListener("change", function (e) {
+    if (!e.target.matches || !e.target.matches("[data-dp-choisir]") || !dispoEdit || dispoSel == null || !e.target.value) return;
+    dispoEdit.ordre[dispoSel] = e.target.value;
+    afficher();
+  });
   app.addEventListener("pointerup", function (e) { finGlisseDp(e, false); });
   app.addEventListener("pointercancel", function (e) { finGlisseDp(e, true); });
 
@@ -7394,12 +7466,6 @@ a.ev-pour:hover { text-decoration: underline; }
     { cle: "evenements", contenu: function () {
       if (!peutSuivi) return null;
       return { vue: "dahira", titre: "Les événements", texte: "Ramadan, Magal, Gamou… : dans l’onglet Événements, touchez « Nouvel événement ». Tous les membres sont prévenus, et les répétitions et les dahiras de ces jours-là s’y rangent d’eux-mêmes, avec leur programme." };
-    } },
-    { cle: "disposition-kourel", contenu: function () {
-      var gere = DISPOS_ACTIVES.some(gereDispo), fait = DISPOS_ACTIVES.some(function (k) { return ((dispositions[k] || {}).ordre || []).length; });
-      if (!gere && !(fait && maPlace("general"))) return null;
-      return { vue: "moi", titre: "Ma place dans le kourel", texte: gere && !fait ? "Placez les membres du kourel général sur un cercle : dans Mon espace, « Disposition du kourel général ». Chacun verra où il s’assoit et entre qui."
-        : "Dans Mon espace : la disposition du kourel général en cercle, votre place et entre qui vous êtes assis." };
     } },
     { cle: "kourels-separes", contenu: function () {
       var m = membres[moiCourant] || {};
