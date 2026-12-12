@@ -380,6 +380,70 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .tari-choix-liste { display: flex; flex-wrap: wrap; gap: 6px; }
 .tari-choix-liste .toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .tari-choix-liste .tags { font-size: 11px; color: var(--ink-soft); font-weight: 400; }
+/* Disposition du kourel : le cercle (place 1, le responsable, en bas à 6 h), ma place en or, mes voisins */
+.dp-panneau { display: grid; gap: 14px; }
+.dp-cercle { width: 100%; max-width: 440px; margin: 0 auto; }
+.dp-svg { display: block; width: 100%; height: auto; overflow: visible; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dp-cercle.edition .dp-svg { touch-action: none; }
+.dp-anneau { fill: none; stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 3 6; }
+.dp-coeur { fill: var(--accent-soft); }
+.dp-place { cursor: pointer; transition: transform 0.22s ease; }
+.dp-cercle.edition .dp-place { cursor: grab; }
+.dp-place.glisse { transition: none; cursor: grabbing; }
+.dp-place.glisse .dp-rond { stroke: var(--ink); stroke-width: 3; }
+.dp-rond { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.dp-place.resp .dp-rond { fill: var(--or); }
+.dp-place.voisin .dp-rond { stroke: var(--or); stroke-width: 3; }
+.dp-place.absent .dp-rond { fill: var(--rule); }
+.dp-place.sel .dp-rond { stroke: var(--ink); stroke-width: 3; }
+.dp-halo { fill: none; stroke: var(--or); stroke-width: 3.5; }
+.dp-num { fill: var(--accent-ink); font-weight: 700; text-anchor: middle; pointer-events: none; font-family: inherit; }
+.dp-place.absent .dp-num { fill: var(--ink-soft); }
+.dp-place.resp .dp-num { fill: var(--surface); }
+.dp-resp { fill: var(--or); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-anchor: middle; }
+.dp-nom { fill: var(--ink); font-size: 13px; font-family: inherit; pointer-events: none; }
+.dp-nom.moi { fill: var(--or); font-weight: 700; }
+.dp-svg text { font-family: inherit; }
+.dp-c-titre, .dp-c-sous, .dp-c-moi, .dp-c-num, .dp-c-nom { text-anchor: middle; }
+.dp-c-titre { fill: var(--accent); font-size: 32px; font-weight: 800; letter-spacing: 0.02em; }
+.dp-c-sous { fill: var(--ink-soft); font-size: 15px; }
+.dp-c-moi { fill: var(--or); font-size: 16px; font-weight: 700; }
+.dp-c-num { fill: var(--accent); font-size: 30px; font-weight: 800; }
+.dp-c-nom { fill: var(--ink); font-size: 17px; font-weight: 600; }
+.dp-ma-place { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--or-soft); }
+.dp-ma-num { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 3px var(--or); color: var(--or); font-size: 18px; font-weight: 800; }
+.dp-ma-place > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.dp-ma-place b { font-size: 15.5px; }
+.dp-ma-place small { font-size: 14px; color: var(--ink); }
+.dp-pas-place { margin: 0; text-align: center; }
+.dp-vide { display: grid; justify-items: center; gap: 12px; padding: 14px 8px; text-align: center; }
+.dp-vide p { margin: 0; max-width: 42ch; color: var(--ink-soft); }
+.dp-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--paper); border: 1px solid var(--rule); }
+.dp-sel > span { flex: 1 1 160px; display: grid; min-width: 0; }
+.dp-sel small { color: var(--or); font-weight: 600; font-size: 12.5px; }
+.dp-x { border: 0; background: transparent; color: var(--ink-soft); font-size: 16px; cursor: pointer; padding: 4px 6px; }
+.dp-aplacer { display: grid; gap: 8px; }
+.dp-lbl { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.dp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dp-chips .toggle { font-size: 13px; }
+.dp-tous { justify-self: start; font-size: 13.5px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.dp-barre { display: flex; flex-wrap: wrap; gap: 8px; }
+.dp-barre .btn.primary { flex: 1 1 200px; }
+.dp-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.dp-liste li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; font-size: 14.5px; }
+.dp-liste li.moi { background: var(--or-soft); font-weight: 600; }
+.dp-li-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12.5px; font-weight: 700; }
+.dp-liste li.resp .dp-li-num { background: var(--or); color: var(--surface); }
+.dp-li-nom { flex: 1; min-width: 0; }
+.dp-liste .pill { font-size: 11.5px; }
+.dp-maj { margin: 10px 0 0; font-size: 12.5px; }
+@media (min-width: 700px) { .dp-cercle { max-width: 620px; } .dp-liste { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 10px; } }
+/* Mon espace : ma place, avec un petit cercle */
+.dp-mini { flex: none; display: block; width: 44px; height: 44px; }
+.dp-mini .dp-anneau { stroke-width: 10; stroke-dasharray: none; opacity: 0.6; }
+.dp-mini .dp-halo { stroke-width: 12; }
+.dp-mini-vide { border-radius: 50%; border: 3px dashed var(--rule); }
+.dp-lien .dp-mini { margin-right: 2px; }
 /* Mes envois (Mon espace) : comme la liste des discussions de WhatsApp */
 .mt-envois-titre { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
 .mt-envois-nb { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-soft); font-size: 11.5px; letter-spacing: 0; }
@@ -2988,6 +3052,8 @@ a.ev-pour:hover { text-decoration: underline; }
     var moi = membres[moiCourant];
     /* Mes Taris en premier : c'est l'action à faire (enregistrer), juste sous le nom du membre. */
     if (moi && tarisApi) html += blocMesTaris(moi);
+    /* Ma place dans le kourel (disposition en cercle). */
+    if (moiCourant) html += carteMaPlace();
     /* Événement nouveau pour mon kourel (jusqu'à ce que je l'ouvre), puis la lecture partagée (ma part à lire ou à choisir). */
     html += banniereEvenements() + blocMaLecture();
     /* Nouveau khassida ajouté : on le voit dès la connexion, jusqu'à l'avoir ouvert. */
@@ -3497,7 +3563,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (vue === "lectures" && !lecturesApi) vue = "dahira";
     if (vue === "tari" && (!tarisApi || !tariVue || (tariVue.mid && tariVue.mid !== moiCourant && !peutSuivi))) vue = "moi";
     majPastilleTaris(); majPastilleMsg(); majBadgeIcone();
-    var actif = vue === "khassida" || vue === "taris" || vue === "audios" ? "khassidas" : (vue === "chartes" || vue === "messages") ? "moi" : vue === "lectures" || vue === "evenements" ? "dahira"
+    var actif = vue === "khassida" || vue === "taris" || vue === "audios" ? "khassidas" : (vue === "chartes" || vue === "messages" || vue === "disposition") ? "moi" : vue === "lectures" || vue === "evenements" ? "dahira"
       : vue === "tari" ? (tariVue.mid && tariVue.mid !== moiCourant ? "khassidas" : "moi") : vue;
     document.querySelectorAll(".tabs a, .bottom-nav a, .gear").forEach(function (a) { if (a.dataset.view === actif) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.body.classList.toggle("lecture", vue === "khassida" || (vue === "tari" && tariAvecPage()));
@@ -3509,6 +3575,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (vue === "audios") return vueAudios();
     if (vue === "lectures") return vueLectures();
     if (vue === "evenements") return vueEvenements();
+    if (vue === "disposition") return vueDisposition();
     if (vue === "bilan") vueBilan(); else if (vue === "reglages") vueReglages(); else if (vue === "moi") vueMoi();
     else if (vue === "khassidas") vueRepertoire(); else if (vue === "dahira") vueDahiras(); else if (vue === "chartes") vueChartes(); else if (vue === "messages") vueMessages(); else vueSeances();
     if (vue === "moi") app.insertAdjacentHTML("beforeend", (nbNouveaux() ? "" : lienMessages()) + blocMessagesMembre() + blocCompte());
@@ -3527,6 +3594,8 @@ a.ev-pour:hover { text-decoration: underline; }
     if (mt) { vue = "tari"; tariVue = { sid: decodeURIComponent(mt[1]), mid: mt[2] ? decodeURIComponent(mt[2]) : null }; return; }
     var ma = /^audios(?:\/([^\/]+))?$/.exec(h);
     if (ma) { vue = "audios"; audiosFiltreKh = ma[1] ? decodeURIComponent(ma[1]) : null; return; }
+    var mdp = /^disposition(?:\/(general|k1|k2))?$/.exec(h);
+    if (mdp) { vue = "disposition"; if (mdp[1]) dispoK = mdp[1]; return; }
     var me = /^evenements(?:\/([^\/]+))?$/.exec(h);
     if (me) { vue = "evenements"; evVue = me[1] ? decodeURIComponent(me[1]) : null; return; }
     var ml = /^lectures(?:\/([^\/]+))?$/.exec(h);
@@ -3558,6 +3627,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (clicMessages(b)) return;
     if (clicProgramme(b)) return;
     if (clicTaris(b)) return;
+    if (clicDisposition(b)) return;
     if (clicAudios(b)) return;
     if (clicNotifs(b)) return;
     if (b.dataset.appelFiltre) { filtreAppel = b.dataset.appelFiltre; afficher(); return; }
@@ -5789,6 +5859,199 @@ a.ev-pour:hover { text-decoration: underline; }
     if (suite) suite.focus();
   });
 
+  /* ---------- Disposition du kourel (demande de l'utilisateur, 12 décembre 2026) ----------
+     Le kourel est assis en cercle : chacun voit toute la disposition, sa place et entre qui il est assis. Place 1 = le responsable,
+     en bas du cercle (à 6 h), puis les places suivent le cercle. Le dieuwrigne du kourel (Kourel général : celui du Kourel 1) et
+     l'admin la changent en glissant les places le long du cercle ; tout le monde la voit changer en direct.
+     On commence par le Kourel général, à valider ; Kourel 1 et Kourel 2 suivront (DISPOS_ACTIVES).
+     dispositions/{general|k1|k2} = { ordre: [membres, place 1 d'abord], majLe, majPar, majParNom } (voir serveur.mjs). */
+  var dispositions = {}, dispoK = "general", dispoEdit = null, dispoSel = null, dispoGl = null;
+  var DISPOS = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2" }, DISPOS_ACTIVES = ["general"];
+  var DP_C = 200, DP_R = 150;
+  function dansKourelDispo(m, k) { return !!m && statutMembre(m) === "actif" && (k === "general" ? !!(m.k1 || m.k2) : !!m[k]); }
+  function ordreDispo(k) {
+    var o = dispoEdit && dispoEdit.k === k ? dispoEdit.ordre : ((dispositions[k] || {}).ordre || []);
+    return o.filter(function (id) { return membres[id] && statutMembre(membres[id]) !== "parti"; });
+  }
+  function gereDispo(k) { return peutModifier || (!!moiCourant && (reglagesKourels.dieuwrigne || {})[k === "k2" ? "k2" : "k1"] === moiCourant); }
+  function aPlacerDispo(k, ordre) {
+    return Object.keys(membres).map(function (id) { return membres[id]; }).filter(function (m) { return dansKourelDispo(m, k) && ordre.indexOf(m.id) < 0; }).sort(triNom);
+  }
+  function maPlace(k) {
+    var o = ordreDispo(k), i = o.indexOf(moiCourant), n = o.length;
+    if (i < 0) return null;
+    var av = n > 1 ? o[(i - 1 + n) % n] : null, ap = n > 2 ? o[(i + 1) % n] : null;
+    return { i: i, n: n, voisins: [ap, av].filter(Boolean) };
+  }
+  function voisinsTxt(mp) {
+    var v = mp.voisins.map(function (id) { return nomPar(id, ""); });
+    return v.length === 2 ? "entre " + v[0] + " et " + v[1] : v.length ? "à côté de " + v[0] : "seul pour l’instant";
+  }
+  /* Le nom au centre du cercle, sur deux lignes s'il est long. */
+  function deuxLignes(t) {
+    t = String(t || "");
+    if (t.length <= 15) return [t];
+    var mots = t.split(" "), best = [t], ecart = 1e9;
+    for (var i = 1; i < mots.length; i++) { var a = mots.slice(0, i).join(" "), b = mots.slice(i).join(" "), e = Math.abs(a.length - b.length); if (e < ecart) { ecart = e; best = [a, b]; } }
+    return best;
+  }
+  function posDp(i, n) { var a = i * 2 * Math.PI / n; return { x: DP_C + DP_R * Math.sin(a), y: DP_C + DP_R * Math.cos(a), a: a }; }
+  function cercleDispo(k, ordre, o) {
+    o = o || {};
+    var n = ordre.length, r = n > 36 ? 9 : n > 28 ? 11 : n > 20 ? 13 : 16, mp = ordre.indexOf(moiCourant), vois = {};
+    if (mp > -1 && n > 1) { vois[ordre[(mp + 1) % n]] = 1; vois[ordre[(mp - 1 + n) % n]] = 1; }
+    var noms = !!o.noms && n <= 24 && !o.mini;
+    var h = '<svg class="dp-svg" viewBox="' + (noms ? "-150 -22 700 470" : o.mini ? "30 30 340 340" : "0 0 400 412") + '"' + (o.mini ? ' aria-hidden="true"' : ' role="img" aria-label="Disposition du ' + esc(DISPOS[k]) + " : " + n + ' places"') + ">" +
+      '<circle class="dp-anneau" cx="' + DP_C + '" cy="' + DP_C + '" r="' + DP_R + '"/>' + (o.mini ? "" : '<circle class="dp-coeur" cx="' + DP_C + '" cy="' + DP_C + '" r="' + (DP_R - r - 30) + '"/>');
+    ordre.forEach(function (id, i) {
+      var p = posDp(i, n), m = membres[id] || {};
+      var cl = "dp-place" + (i === 0 ? " resp" : "") + (id === moiCourant ? " moi" : vois[id] ? " voisin" : "") + (statutMembre(m) !== "actif" ? " absent" : "") + (o.sel === i ? " sel" : "");
+      h += '<g class="' + cl + '" data-dp="' + i + '" style="transform:translate(' + p.x.toFixed(1) + "px," + p.y.toFixed(1) + 'px)">' +
+        (id === moiCourant ? '<circle class="dp-halo" r="' + (o.mini ? 30 : r + 6) + '"/>' : "") +
+        '<circle class="dp-rond" r="' + (o.mini ? 15 : r) + '"/>' + (o.mini ? "" : '<text class="dp-num" dy="0.36em" style="font-size:' + Math.round(r * 0.95) + 'px">' + (i + 1) + "</text>") + "</g>";
+      if (noms) {
+        var d = DP_R + r + 12, nx = DP_C + d * Math.sin(p.a), ny = DP_C + d * Math.cos(p.a), sn = Math.sin(p.a), cs = Math.cos(p.a);
+        h += '<text class="dp-nom' + (id === moiCourant ? " moi" : "") + '" x="' + nx.toFixed(1) + '" y="' + ny.toFixed(1) + '" text-anchor="' + (sn > 0.3 ? "start" : sn < -0.3 ? "end" : "middle") +
+          '" dy="' + (cs > 0.5 ? "0.85em" : cs < -0.5 ? "-0.15em" : "0.35em") + '">' + esc(m.nom || "") + "</text>";
+      }
+    });
+    if (!o.mini && n) h += '<text class="dp-resp" x="' + DP_C + '" y="' + (DP_C + DP_R + r + (noms ? 44 : 18)) + '" dy="0.35em">Responsable</text>';
+    if (!o.mini) {
+      var sel = o.sel != null && ordre[o.sel] ? ordre[o.sel] : null, L;
+      if (sel) L = [["dp-c-num", "N° " + (o.sel + 1)]].concat(deuxLignes(nomPar(sel, "")).map(function (t) { return ["dp-c-nom", t]; }))
+        .concat([["dp-c-sous", sel === moiCourant ? "Vous" : o.sel === 0 ? "Responsable" : ""]]);
+      else L = [["dp-c-titre", k === "general" ? "KOUREL" : "KOUREL " + k.slice(1)], ["dp-c-sous", (k === "general" ? "général · " : "") + n + " place" + (n > 1 ? "s" : "")]]
+        .concat(mp > -1 ? [["dp-c-moi", "Vous : n° " + (mp + 1)]] : []);
+      L = L.filter(function (l) { return l[1]; });
+      var y0 = DP_C - (L.length - 1) * 15;
+      L.forEach(function (l, j) { h += '<text class="' + l[0] + '" x="' + DP_C + '" y="' + (y0 + j * 30) + '" dy="0.35em">' + esc(l[1]) + "</text>"; });
+    }
+    return h + "</svg>";
+  }
+  /* Signature de ma place (numéro et voisins) : « Nouveau » dans Mon espace quand elle a changé depuis ma dernière visite. */
+  function signePlace(k) { var mp = maPlace(k); return mp ? (mp.i + 1) + "|" + mp.voisins.join(",") : ""; }
+  function dispoVue(k) { try { return localStorage.getItem("dispo-vu-" + k + "-" + moiCourant); } catch (e) { return ""; } }
+  function marquerDispoVue(k) { try { localStorage.setItem("dispo-vu-" + k + "-" + moiCourant, signePlace(k)); } catch (e) { /* stockage indisponible */ } }
+  /* Mon espace : ma place, avec un petit cercle ; pour le dieuwrigne et l'admin, la disposition à faire. */
+  function carteMaPlace() {
+    var out = "", moiM = membres[moiCourant];
+    DISPOS_ACTIVES.forEach(function (k) {
+      var ordre = (dispositions[k] || {}).ordre ? ordreDispo(k) : [], gere = gereDispo(k);
+      if (!ordre.length) {
+        if (gere) out += '<a class="chartes-lien dp-lien" href="#disposition"><span class="dp-mini dp-mini-vide" aria-hidden="true"></span><span><b>Disposition du ' + esc(DISPOS[k].replace("Kourel", "kourel")) +
+          "</b><small>Pas encore faite : placez les membres sur le cercle, chacun verra sa place</small></span><span aria-hidden=\"true\">›</span></a>";
+        return;
+      }
+      if (!dansKourelDispo(moiM, k) && ordre.indexOf(moiCourant) < 0 && !gere) return;
+      var mp = maPlace(k), vu = dispoVue(k), neuf = !!mp && vu !== signePlace(k) && Date.now() - ((dispositions[k] || {}).majLe || 0) < 30 * 86400000;
+      out += '<a class="chartes-lien dp-lien' + (neuf ? " aud-neuf" : "") + '" href="#disposition"><span class="dp-mini">' + cercleDispo(k, ordre, { mini: true }) + "</span>" +
+        "<span><b>Ma place · " + esc(DISPOS[k]) + (neuf ? ' <span class="pill p">' + (vu ? "A changé" : "Nouveau") + "</span>" : "") + "</b><small>" +
+        esc(mp ? "N° " + (mp.i + 1) + (mp.i === 0 ? " (responsable)" : "") + " · " + voisinsTxt(mp) : "Vous n’êtes pas encore placé sur le cercle") + '</small></span><span aria-hidden="true">›</span></a>';
+    });
+    return out;
+  }
+  function vueDisposition() {
+    var k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0], d = dispositions[k] || {}, ed = !!dispoEdit && dispoEdit.k === k;
+    var ordre = ordreDispo(k), gere = gereDispo(k), large = window.matchMedia("(min-width: 700px)").matches;
+    if (dispoSel != null && !ordre[dispoSel]) dispoSel = null;
+    var html = '<div><a class="btn ghost" href="#moi">← Mon espace</a></div><section class="prg-intro"><h1>Disposition du kourel</h1><p>' +
+      (ed ? "Glissez une place le long du cercle pour la déplacer. Touchez une place pour la mettre en n° 1 (responsable) ou la retirer."
+        : "Comment le " + esc(DISPOS[k].replace("Kourel", "kourel")) + " est assis : votre place et entre qui vous êtes. Touchez une place pour voir qui y est.") + "</p></section>";
+    html += '<section class="panel dp-panneau">';
+    if (!ordre.length && !ed) {
+      html += '<div class="dp-vide"><span class="dp-mini dp-mini-vide" aria-hidden="true"></span><p>' + (gere ? "Personne n’est encore placé. Commencez par placer les membres, puis glissez-les à leur place."
+        : "Le dieuwrigne n’a pas encore placé les membres. Vous verrez ici votre place dès qu’elle sera faite.") + "</p>" +
+        (gere ? '<button type="button" class="btn primary" data-dp-modifier>Placer les membres</button>' : "") + "</div>";
+    } else {
+      html += '<div class="dp-cercle' + (ed ? " edition" : "") + '">' + cercleDispo(k, ordre, { sel: dispoSel, noms: large && !ed }) + "</div>";
+      if (ed) {
+        var sel = dispoSel != null ? ordre[dispoSel] : null, reste = aPlacerDispo(k, ordre);
+        if (sel) html += '<div class="dp-sel"><span><b>N° ' + (dispoSel + 1) + " · " + esc(nomPar(sel, "")) + "</b>" + (dispoSel === 0 ? "<small>Responsable</small>" : "") + "</span>" +
+          (dispoSel ? '<button type="button" class="btn small" data-dp-premier>Mettre en n° 1</button>' : "") +
+          '<button type="button" class="btn small ghost" data-dp-retirer>Retirer du cercle</button><button type="button" class="dp-x" data-dp-desel aria-label="Fermer">✕</button></div>';
+        if (reste.length) html += '<div class="dp-aplacer"><span class="dp-lbl">À placer · ' + reste.length + "</span><div class=\"dp-chips\">" +
+          reste.map(function (m) { return '<button type="button" class="toggle" data-dp-ajouter="' + esc(m.id) + '">+ ' + esc(m.nom) + "</button>"; }).join("") + "</div>" +
+          (reste.length > 1 ? '<button type="button" class="linkish dp-tous" data-dp-tous>Placer les ' + reste.length + " à la suite</button>" : "") + "</div>";
+        html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>';
+      } else {
+        var mp = maPlace(k);
+        if (mp) html += '<div class="dp-ma-place"><span class="dp-ma-num">' + (mp.i + 1) + "</span><span><b>Votre place" + (mp.i === 0 ? " · responsable" : "") + "</b><small>" + esc(voisinsTxt(mp).replace(/^./, function (c) { return c.toUpperCase(); })) + "</small></span></div>";
+        else if (dansKourelDispo(membres[moiCourant], k)) html += '<p class="muted dp-pas-place">Vous n’êtes pas encore placé sur le cercle : le dieuwrigne vous placera.</p>';
+        if (gere) html += '<div class="row"><button type="button" class="btn" data-dp-modifier>Modifier la disposition</button></div>';
+      }
+    }
+    html += "</section>";
+    if (ordre.length) {
+      html += '<section class="panel"><h2>Les places, dans l’ordre</h2><ol class="dp-liste">' + ordre.map(function (id, i) {
+        var m = membres[id] || {};
+        return '<li class="' + (id === moiCourant ? "moi" : "") + (i === 0 ? " resp" : "") + '"><span class="dp-li-num">' + (i + 1) + '</span><span class="dp-li-nom">' + esc(m.nom || "") + "</span>" +
+          (i === 0 ? '<span class="pill e">Responsable</span>' : "") + (id === moiCourant ? '<span class="pill p">Vous</span>' : "") + (statutMembre(m) !== "actif" ? '<span class="pill n">En pause</span>' : "") + "</li>";
+      }).join("") + "</ol>" + (d.majLe && !ed ? '<p class="muted dp-maj">Mise à jour par ' + esc(nomPar(d.majPar, d.majParNom) || "le dieuwrigne") + ", " + esc(ilYa(d.majLe)) + ".</p>" : "") + "</section>";
+    }
+    app.innerHTML = html;
+    if (!ed) marquerDispoVue(k);
+  }
+  function clicDisposition(b) {
+    var d = b.dataset, k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0];
+    if (d.dpModifier !== undefined) { dispoEdit = { k: k, ordre: ordreDispo(k).slice() }; dispoSel = null; afficher(); return true; }
+    if (!dispoEdit) return false;
+    var o = dispoEdit.ordre;
+    if (d.dpAnnuler !== undefined) { dispoEdit = null; dispoSel = null; afficher(); return true; }
+    if (d.dpAjouter) { if (o.indexOf(d.dpAjouter) < 0) o.push(d.dpAjouter); dispoSel = o.length - 1; afficher(); return true; }
+    if (d.dpTous !== undefined) { aPlacerDispo(k, o).forEach(function (m) { o.push(m.id); }); dispoSel = null; afficher(); return true; }
+    if (d.dpDesel !== undefined) { dispoSel = null; afficher(); return true; }
+    if (d.dpRetirer !== undefined && dispoSel != null) { o.splice(dispoSel, 1); dispoSel = null; afficher(); return true; }
+    if (d.dpPremier !== undefined && dispoSel != null) { o.unshift(o.splice(dispoSel, 1)[0]); dispoSel = 0; afficher(); return true; }
+    if (d.dpEnregistrer !== undefined) {
+      b.disabled = true;
+      db.doc("dispositions/" + dispoEdit.k).set({ ordre: o.slice() }).then(function () { dispoEdit = null; dispoSel = null; afficher(); toast("Disposition enregistrée : chacun voit sa place."); },
+        function (e) { b.disabled = false; echec(e); });
+      return true;
+    }
+    return false;
+  }
+  /* Toucher une place : voir qui y est (et, en modification, la choisir). Glisser une place (modification) : elle suit le doigt
+     le long du cercle, les autres se poussent ; on la lâche à sa nouvelle place. */
+  function pointSvg(svg, e) { var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+  app.addEventListener("pointerdown", function (e) {
+    var g = e.target.closest && e.target.closest(".dp-cercle [data-dp]");
+    if (!g || (e.pointerType === "mouse" && e.button !== 0)) return;
+    var ed = !!g.closest(".dp-cercle.edition");
+    dispoGl = { i: Number(g.dataset.dp), g: g, svg: g.ownerSVGElement, ed: ed, x0: e.clientX, y0: e.clientY, bouge: false, cible: Number(g.dataset.dp), pid: e.pointerId };
+    if (ed) { try { g.setPointerCapture(e.pointerId); } catch (x) { /* pas grave */ } e.preventDefault(); }
+  });
+  app.addEventListener("pointermove", function (e) {
+    var G = dispoGl;
+    if (!G || e.pointerId !== G.pid || !G.ed || !dispoEdit) return;
+    if (!G.bouge && Math.abs(e.clientX - G.x0) + Math.abs(e.clientY - G.y0) < 8) return;
+    G.bouge = true;
+    var o = dispoEdit.ordre, n = o.length, p = pointSvg(G.svg, e), a = Math.atan2(p.x - DP_C, p.y - DP_C);
+    if (a < 0) a += 2 * Math.PI;
+    var t = Math.round(a / (2 * Math.PI / n)) % n, ap = o.slice(), id = ap.splice(G.i, 1)[0];
+    ap.splice(t, 0, id);
+    G.cible = t;
+    G.g.classList.add("glisse");
+    G.g.style.transform = "translate(" + (DP_C + DP_R * Math.sin(a)).toFixed(1) + "px," + (DP_C + DP_R * Math.cos(a)).toFixed(1) + "px)";
+    G.svg.querySelectorAll("[data-dp]").forEach(function (el) {
+      var j = Number(el.dataset.dp), nj = ap.indexOf(o[j]), q = posDp(nj, n), tx = el.querySelector(".dp-num");
+      if (j !== G.i) el.style.transform = "translate(" + q.x.toFixed(1) + "px," + q.y.toFixed(1) + "px)";
+      if (tx) tx.textContent = nj + 1;
+    });
+  });
+  function finGlisseDp(e, annule) {
+    var G = dispoGl;
+    if (!G || e.pointerId !== G.pid) return;
+    dispoGl = null;
+    if (annule || (G.bouge && !dispoEdit)) { afficher(); return; }
+    if (!G.bouge) { dispoSel = dispoSel === G.i ? null : G.i; afficher(); return; }
+    var o = dispoEdit.ordre, id = o.splice(G.i, 1)[0];
+    o.splice(G.cible, 0, id);
+    dispoSel = G.cible;
+    afficher();
+  }
+  app.addEventListener("pointerup", function (e) { finGlisseDp(e, false); });
+  app.addEventListener("pointercancel", function (e) { finGlisseDp(e, true); });
+
   /* ---------- Taris enregistrés sur la plateforme ----------
      taris/{séance~membre} (voir serveur.mjs) : les envois audio d'un membre pour le Tari d'une séance, et la réponse du Conservatoire.
      Le membre enregistre (ou envoie un fichier) sur la page du khassida : le texte reste au-dessus, le studio en dessous.
@@ -7132,6 +7395,12 @@ a.ev-pour:hover { text-decoration: underline; }
       if (!peutSuivi) return null;
       return { vue: "dahira", titre: "Les événements", texte: "Ramadan, Magal, Gamou… : dans l’onglet Événements, touchez « Nouvel événement ». Tous les membres sont prévenus, et les répétitions et les dahiras de ces jours-là s’y rangent d’eux-mêmes, avec leur programme." };
     } },
+    { cle: "disposition-kourel", contenu: function () {
+      var gere = DISPOS_ACTIVES.some(gereDispo), fait = DISPOS_ACTIVES.some(function (k) { return ((dispositions[k] || {}).ordre || []).length; });
+      if (!gere && !(fait && maPlace("general"))) return null;
+      return { vue: "moi", titre: "Ma place dans le kourel", texte: gere && !fait ? "Placez les membres du kourel général sur un cercle : dans Mon espace, « Disposition du kourel général ». Chacun verra où il s’assoit et entre qui."
+        : "Dans Mon espace : la disposition du kourel général en cercle, votre place et entre qui vous êtes assis." };
+    } },
     { cle: "kourels-separes", contenu: function () {
       var m = membres[moiCourant] || {};
       if (!peutSuivi && !estDiscipline && !(m.k1 || m.k2)) return null;
@@ -7359,6 +7628,11 @@ a.ev-pour:hover { text-decoration: underline; }
       espaceAudios = null;
       afficher();
     }, function () { /* pas d'audio de répétition (prototype claude.ai) */ });
+    db.collection("dispositions").onSnapshot(function (snap) {
+      dispositions = {};
+      snap.docs.forEach(function (d) { dispositions[d.id] = d.data(); });
+      if (!dispoGl) afficher();
+    }, function () { /* pas encore de disposition */ });
     db.collection("dahiras").onSnapshot(function (snap) {
       dahirasCfg = {};
       snap.docs.forEach(function (d) { dahirasCfg[d.id] = d.data(); });

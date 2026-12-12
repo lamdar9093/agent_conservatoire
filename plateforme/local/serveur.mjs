@@ -43,7 +43,7 @@ const PERMISSION_COLLECTION = { seances: "suivi", evaluations: "suivi", evenemen
 const roleDe = (sess) => (sess.admin ? "admin" : sess.conservatoire ? "conservatoire" : "membre");
 const peut = (sess, perm) => { const r = ROLES[roleDe(sess)]; return r === null || (!!perm && r.has(perm)); };
 // Collections lisibles par un membre (les autres sont réservées à l'administrateur).
-const LECTURE_MEMBRE = new Set(["membres", "seances", "khassidas", "dahiras", "programmes", "evaluations", "chants", "reglages", "taris", "audiosSeances", "commentairesAudios", "lectures", "evenementsDahira"]);
+const LECTURE_MEMBRE = new Set(["membres", "seances", "khassidas", "dahiras", "programmes", "evaluations", "chants", "reglages", "taris", "audiosSeances", "commentairesAudios", "lectures", "evenementsDahira", "dispositions"]);
 // Fichiers accessibles sans connexion (le logo et les icônes de /marque/ aussi : page de connexion, onglet, écran d'accueil).
 const PUBLICS = new Set(["/connexion.html", "/local/connexion.js", "/favicon.ico", "/sw.js"]);
 const estPublic = (rel) => PUBLICS.has(rel) || /^\/marque\/[\w.-]+$/.test(rel);
@@ -1629,8 +1629,18 @@ async function api(req, res, parts, sess) {
     gesteDiscipline = req.method === "PATCH" && Object.keys(corps).length > 0 && Object.keys(corps).every((k) => ["discipline", "retardsPrevenus"].includes(k))
       && (sess.discipline || ("discipline" in corps && await peutSanctionner(sess, avantS)));
   }
-  const gesteDieuwrigne = col === "programmes" && !sess.admin && await gereRepetition(sess, id);
+  /* Disposition du kourel (dispositions/general|k1|k2 : { ordre }) : le dieuwrigne du kourel (Kourel général : celui du Kourel 1)
+     et l'admin la changent ; l'auteur et la date sont notés par le serveur (demande de l'utilisateur, 12 décembre 2026). */
+  if (col === "dispositions" && (!/^(general|k1|k2)$/.test(id || "") || req.method === "PATCH")) return json(res, 400, { code: "invalid_argument" });
+  const gesteDieuwrigne = !sess.admin && ((col === "programmes" && await gereRepetition(sess, id))
+    || (col === "dispositions" && await decideChant(sess, { k: id === "k2" ? "k2" : "k1" })));
   if (!gesteDiscipline && !gesteDieuwrigne && !peut(sess, marqueRepetition ? "suivi" : PERMISSION_COLLECTION[col])) return json(res, 403, { code: "invalid_argument", message: "Vous n’avez pas le droit de modifier ceci." });
+  if (col === "dispositions" && corps) {
+    const ordre = [...new Set((Array.isArray(corps.ordre) ? corps.ordre : []).filter((x) => typeof x === "string" && nomValide(x)))].slice(0, 200);
+    const nom = ((await stock.lireDoc("membres", sess.membre)) || {}).nom || "";
+    for (const k of Object.keys(corps)) delete corps[k];
+    Object.assign(corps, { ordre, majLe: Date.now(), majPar: sess.membre, majParNom: nom });
+  }
   // Conservatoire : il crée une séance et fait l'appel, mais seul l'administrateur la supprime
   // ou change ce qui la définit (date, répétition, horaire), même en cas d'erreur.
   if (col === "seances" && !sess.admin) {
