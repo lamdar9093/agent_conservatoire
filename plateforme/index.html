@@ -485,6 +485,21 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 /* Mon espace : ma place, avec un petit cercle */
 .dp-mini { flex: none; display: block; width: 44px; height: 44px; }
 .dp-pilote { font-size: 11.5px; vertical-align: 1px; }
+/* Messages WhatsApp : tous au même endroit */
+.wa-lien-ico { font-size: 20px; }
+.wa-liste { display: grid; gap: 8px; margin-top: 10px; }
+.wa-item { border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.wa-item.ouvert { border-color: var(--accent); }
+.wa-ligne { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.wa-ligne .dz-date { width: 52px; }
+.wa-ligne-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.wa-ligne-txt b { font-size: 15px; font-weight: 600; }
+.wa-ligne-txt small { font-size: 13px; color: var(--ink-soft); }
+.wa-ligne .pill { flex: none; font-size: 12px; }
+.wa-chevron { flex: none; color: var(--ink-soft); font-size: 20px; transition: transform 0.2s ease; }
+.wa-item.ouvert .wa-chevron { transform: rotate(90deg); }
+.wa-detail { display: grid; gap: 10px; padding: 4px 12px 12px; }
+.wa-detail .wa-bulle { max-width: none; }
 .dp-onglets { margin-top: 0; }
 .dp-options { display: grid; gap: 10px; width: 100%; max-width: 520px; text-align: left; }
 .dp-option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -3105,6 +3120,8 @@ a.ev-pour:hover { text-decoration: underline; }
         liste.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === moiCourant ? " selected" : "") + ">" + esc(m.nom) + "</option>"; }).join("") +
         "</select></label></div></section>";
     var moi = membres[moiCourant];
+    /* Messages WhatsApp à envoyer (ceux qui en préparent) : en haut, toujours au même endroit. */
+    if (monCompte) html += carteMessagesWa();
     /* Mes Taris en premier : c'est l'action à faire (enregistrer), juste sous le nom du membre. */
     if (moi && tarisApi) html += blocMesTaris(moi);
     /* Ma place dans le kourel (disposition en cercle). */
@@ -3619,7 +3636,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (vue === "lectures" && !lecturesApi) vue = "dahira";
     if (vue === "tari" && (!tarisApi || !tariVue || (tariVue.mid && tariVue.mid !== moiCourant && !peutSuivi))) vue = "moi";
     majPastilleTaris(); majPastilleMsg(); majBadgeIcone();
-    var actif = vue === "khassida" || vue === "taris" || vue === "audios" ? "khassidas" : (vue === "chartes" || vue === "messages" || vue === "disposition") ? "moi" : vue === "lectures" || vue === "evenements" ? "dahira"
+    var actif = vue === "khassida" || vue === "taris" || vue === "audios" ? "khassidas" : (vue === "chartes" || vue === "messages" || vue === "disposition" || vue === "messages-wa") ? "moi" : vue === "lectures" || vue === "evenements" ? "dahira"
       : vue === "tari" ? (tariVue.mid && tariVue.mid !== moiCourant ? "khassidas" : "moi") : vue;
     document.querySelectorAll(".tabs a, .bottom-nav a, .gear").forEach(function (a) { if (a.dataset.view === actif) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.body.classList.toggle("lecture", vue === "khassida" || (vue === "tari" && tariAvecPage()));
@@ -3632,6 +3649,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (vue === "lectures") return vueLectures();
     if (vue === "evenements") return vueEvenements();
     if (vue === "disposition") return vueDisposition();
+    if (vue === "messages-wa") return vueMessagesWa();
     if (vue === "bilan") vueBilan(); else if (vue === "reglages") vueReglages(); else if (vue === "moi") vueMoi();
     else if (vue === "khassidas") vueRepertoire(); else if (vue === "dahira") vueDahiras(); else if (vue === "chartes") vueChartes(); else if (vue === "messages") vueMessages(); else vueSeances();
     if (vue === "moi") app.insertAdjacentHTML("beforeend", (nbNouveaux() ? "" : lienMessages()) + blocMessagesMembre() + blocCompte());
@@ -3650,6 +3668,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (mt) { vue = "tari"; tariVue = { sid: decodeURIComponent(mt[1]), mid: mt[2] ? decodeURIComponent(mt[2]) : null }; return; }
     var ma = /^audios(?:\/([^\/]+))?$/.exec(h);
     if (ma) { vue = "audios"; audiosFiltreKh = ma[1] ? decodeURIComponent(ma[1]) : null; return; }
+    if (h === "messages-wa") { vue = "messages-wa"; return; }
     var mdp = /^disposition(?:\/(general|k1|k2))?$/.exec(h);
     if (mdp) { vue = "disposition"; if (mdp[1]) dispoK = mdp[1]; return; }
     var me = /^evenements(?:\/([^\/]+))?$/.exec(h);
@@ -3667,6 +3686,8 @@ a.ev-pour:hover { text-decoration: underline; }
     audMenu = null; audEdit = null;
     lpOutils = null; lpPanneau = null; lpRetKh = null; lpEdit = null; lpAjout = null;
     evPanneau = null; evEdit = null; evRepForm = null; progForm = null;
+    /* Venu de « Messages WhatsApp › Modifier » : ouvrir directement le rappel ou le message de l'événement. */
+    if (waAOuvrir) { if (vue === "seances" && waAOuvrir.rappel) rappelOuvert = waAOuvrir.rappel; if (vue === "evenements" && waAOuvrir.ev) evPanneau = "wa"; waAOuvrir = null; }
     /* Taris : on quitte un Tari → on coupe l'audio ; un enregistrement en cours s'arrête (il reste à réécouter). */
     if (vue !== "tari" || avant !== tariVue.sid + "|" + tariVue.mid) {
       arreterLecture(); histOuvert = false; correction = { mot: "", fait: null, changer: null };
@@ -3684,6 +3705,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (clicProgramme(b)) return;
     if (clicTaris(b)) return;
     if (clicDisposition(b)) return;
+    if (clicMessagesWa(b)) return;
     if (clicAudios(b)) return;
     if (clicNotifs(b)) return;
     if (b.dataset.appelFiltre) { filtreAppel = b.dataset.appelFiltre; afficher(); return; }
@@ -5914,6 +5936,84 @@ a.ev-pour:hover { text-decoration: underline; }
     var suite = document.getElementById(id.replace(/-kh$/, v.khassida === "__autre" ? "-nom" : kh && kh.ere ? "-titre" : "-ere"));
     if (suite) suite.focus();
   });
+
+  /* ---------- Messages WhatsApp : tous au même endroit (demande de l'utilisateur, 12 décembre 2026) ----------
+     Rappels des répétitions (celles qu'on dirige), message du dahira (admin), messages des événements (Conservatoire, admin), bilan :
+     une seule page, #messages-wa, ouverte depuis Mon espace. Chaque message se voit et se copie sur place ; « Modifier » ouvre
+     l'endroit habituel (rappel, dahira, événement) pour en changer le contenu. */
+  var waOuvert = null, waAOuvrir = null;
+  function messagesWa() {
+    var out = [], t = today();
+    prochainesRepetitions().filter(function (r) { return gereRep(r.type); }).forEach(function (r) {
+      var p = progDe(r.id);
+      if (p.deplaceeVers) return;
+      out.push({ cle: "rep-" + r.id, sorte: "rep", id: r.id, date: r.date, k: r.type, titre: (p.annulee ? "Annulation · " : "Rappel · ") + TYPES[r.type],
+        sous: jourLong(r.date).replace(/ \d{4}$/, "") + (p.horaire && !p.annulee ? " · " + p.horaire : ""), fait: !!p.envoye, texte: function () { return texteRappel(r.id); } });
+    });
+    if (peutModifier) prochainsDahiras().slice(0, 2).forEach(function (dz) {
+      out.push({ cle: "dz-" + dz, sorte: "dz", id: dz, date: dz, titre: "Dahira · qui va prester", sous: samediLong(dz).replace(/^./, function (c) { return c.toUpperCase(); }),
+        texte: function () { return texteDahira(dz, etatDahira(dz)); } });
+    });
+    if (peutSuivi) evenementsAVenirListe().filter(function (E) { return !E.annule; }).forEach(function (E) {
+      out.push({ cle: "ev-" + E.id, sorte: "ev", id: E.id, date: E.date < t ? t : E.date, dateAff: E.date, titre: E.titre, sous: quandEv(E), texte: function () { return texteEvenementWa(E); } });
+    });
+    return out;
+  }
+  function nbMessagesWa() { return messagesWa().filter(function (x) { return x.sorte === "rep" && !x.fait; }).length; }
+  function carteMessagesWa() {
+    var l = messagesWa();
+    if (!l.length && !peutModifier) return "";
+    var n = nbMessagesWa();
+    return '<a class="chartes-lien wa-lien' + (n ? " aud-neuf" : "") + '" href="#messages-wa"><span class="wa-lien-ico" aria-hidden="true">💬</span><span><b>Messages WhatsApp' +
+      (n ? ' <span class="pill p">' + n + " à envoyer</span>" : "") + "</b><small>Rappels des répétitions, dahira, événements, bilan : tous ici, prêts à copier</small></span><span aria-hidden=\"true\">›</span></a>";
+  }
+  function vueMessagesWa() {
+    var l = messagesWa();
+    var ligne = function (x) {
+      var ouvert = waOuvert === x.cle;
+      var etat = x.sorte === "rep" ? (x.fait ? '<span class="pill p">Envoyé ✓</span>' : '<span class="pill e">À envoyer</span>') : "";
+      var h = '<div class="wa-item' + (ouvert ? " ouvert" : "") + '"><button type="button" class="wa-ligne" data-wa-ouvrir="' + esc(x.cle) + '" aria-expanded="' + ouvert + '">' + dateBloc(x.dateAff || x.date) +
+        '<span class="wa-ligne-txt"><b>' + esc(x.titre) + "</b><small>" + esc(x.sous) + "</small></span>" + etat + '<span class="wa-chevron" aria-hidden="true">›</span></button>';
+      if (ouvert) h += '<div class="wa-detail"><div class="wa-bulle">' + waHtml(x.texte()) + "</div>" +
+        '<div class="row"><button type="button" class="btn primary" data-wa-copier="' + esc(x.cle) + '">Copier le message</button>' +
+        (x.sorte === "rep" && !x.fait ? '<button type="button" class="btn" data-wa-envoye="' + esc(x.id) + '">Marquer comme envoyé</button>' : "") +
+        '<button type="button" class="btn ghost" data-wa-modifier="' + esc(x.cle) + '">Modifier le message ›</button></div>' +
+        '<textarea class="copy" id="wa-texte" readonly hidden aria-label="Message à copier"></textarea></div>';
+      return h + "</div>";
+    };
+    var section = function (titre, aide, items) {
+      return items.length ? '<section class="panel wa-section"><h2>' + titre + '</h2><p class="muted">' + aide + '</p><div class="wa-liste">' + items.map(ligne).join("") + "</div></section>" : "";
+    };
+    var html = '<div><a class="btn ghost" href="#moi">← Mon espace</a></div><section class="prg-intro"><h1>Messages WhatsApp</h1><p>Tous les messages à envoyer dans le groupe, au même endroit. Touchez-en un pour le voir et le copier.</p></section>';
+    html += section("Rappels des répétitions", "Les prochaines répétitions que vous dirigez. Après l’avoir envoyé, marquez le rappel comme envoyé.", l.filter(function (x) { return x.sorte === "rep"; }));
+    html += section("Dahira du samedi", "Qui va prester, pour les deux prochains samedis.", l.filter(function (x) { return x.sorte === "dz"; }));
+    html += section("Événements", "Ramadan, Magal, Gamou… : dates, lieu, dahiras à venir.", l.filter(function (x) { return x.sorte === "ev"; }));
+    if (peutModifier) html += '<section class="panel wa-section"><h2>Bilan des présences</h2><p class="muted">Le message du bilan dépend de la période et du kourel choisis : il se prépare dans l’onglet Bilan.</p>' +
+      '<div class="row"><button type="button" class="btn" data-wa-bilan>Préparer le bilan ›</button></div></section>';
+    if (!l.length && !peutModifier) html += '<div class="empty">Aucun message à envoyer pour le moment.</div>';
+    app.innerHTML = html;
+  }
+  function clicMessagesWa(b) {
+    var d = b.dataset;
+    if (d.waOuvrir) { waOuvert = waOuvert === d.waOuvrir ? null : d.waOuvrir; afficher(); return true; }
+    if (d.waCopier) {
+      var x = messagesWa().filter(function (y) { return y.cle === d.waCopier; })[0], ta = document.getElementById("wa-texte");
+      if (!x) return true;
+      var txt = x.texte();
+      try { navigator.clipboard.writeText(txt).then(function () { toast("Message copié : collez-le dans le groupe WhatsApp."); }, function () { montrer(ta, txt); }); } catch (e) { montrer(ta, txt); }
+      return true;
+    }
+    if (d.waEnvoye && gereRep(d.waEnvoye.slice(11))) { enregistrerRappel(d.waEnvoye, { envoye: true }); toast("Rappel marqué comme envoyé."); return true; }
+    if (d.waModifier) {
+      var c = d.waModifier, id = c.slice(c.indexOf("-") + 1);
+      if (c.indexOf("rep-") === 0) { waAOuvrir = { rappel: id }; location.hash = "#seances"; }
+      else if (c.indexOf("dz-") === 0) { dahiraAOuvrir = id; apercuDahira = true; location.hash = "#dahira"; }
+      else if (c.indexOf("ev-") === 0) { waAOuvrir = { ev: id }; location.hash = "#evenements/" + encodeURIComponent(id); }
+      return true;
+    }
+    if (d.waBilan !== undefined) { apercu = true; location.hash = "#bilan"; return true; }
+    return false;
+  }
 
   /* ---------- Disposition du kourel (demande de l'utilisateur, 12 décembre 2026) ----------
      Le kourel est assis en cercle : chacun voit toute la disposition, sa place et entre qui il est assis. Place 1 = le responsable,
