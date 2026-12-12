@@ -400,6 +400,13 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-place.vide .dp-num, .dp-place.absent .dp-num { fill: var(--ink-soft); }
 .dp-nom.vide { fill: var(--ink-soft); font-style: italic; }
 .dp-choix { flex: 1 1 100%; }
+.dp-svg.en-glisse .dp-nom { opacity: 0; }
+.dp-place.nouveau .dp-rond { stroke: var(--or); stroke-width: 4; }
+@media (prefers-reduced-motion: no-preference) { .dp-place.nouveau .dp-rond { animation: dp-nouveau 1.4s ease-in-out 3; } }
+@keyframes dp-nouveau { 0%, 100% { stroke-width: 4; } 50% { stroke-width: 9; } }
+.dp-ajoute { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 12px; background: var(--good-soft); color: var(--ink); font-size: 14.5px; scroll-margin-top: 80px; }
+.dp-ajoute > span:nth-child(2) { flex: 1 1 200px; }
+.dp-ajoute-ok { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--good); color: var(--surface); font-weight: 700; }
 .dp-insert { cursor: pointer; }
 .dp-insert circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
 .dp-insert path { stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; }
@@ -5900,7 +5907,7 @@ a.ev-pour:hover { text-decoration: underline; }
      l'admin la changent en glissant les places le long du cercle ; tout le monde la voit changer en direct.
      On commence par le Kourel général, à valider ; Kourel 1 et Kourel 2 suivront (DISPOS_ACTIVES).
      dispositions/{general|k1|k2} = { ordre: [membres, place 1 d'abord], majLe, majPar, majParNom } (voir serveur.mjs). */
-  var dispositions = {}, dispoK = "general", dispoEdit = null, dispoSel = null, dispoGl = null, dispoAjout = null;
+  var dispositions = {}, dispoK = "general", dispoEdit = null, dispoSel = null, dispoGl = null, dispoAjout = null, dispoAjoute = null;
   var DISPOS = { general: "Kourel général", k1: "Kourel 1", k2: "Kourel 2" }, DISPOS_ACTIVES = ["general"];
   var DP_C = 200, DP_R = 150;
   /* Pilote en test (demande de l'utilisateur, 12 décembre 2026) : seul l'admin la voit, aucune annonce dans l'appli.
@@ -5960,7 +5967,7 @@ a.ev-pour:hover { text-decoration: underline; }
       '<circle class="dp-anneau" cx="' + DP_C + '" cy="' + DP_C + '" r="' + DP_R + '"/>' + (o.mini ? "" : '<circle class="dp-coeur" cx="' + DP_C + '" cy="' + DP_C + '" r="' + (DP_R - r - 30) + '"/>');
     ordre.forEach(function (id, i) {
       var p = posDp(i, n), m = membres[id] || {};
-      var cl = "dp-place" + (i === 0 ? " resp" : "") + (id === moiCourant ? " moi" : vois[id] ? " voisin" : "") + (estPlaceVide(id) ? " vide" : statutMembre(m) !== "actif" ? " absent" : "") + (o.sel === i ? " sel" : "");
+      var cl = "dp-place" + (i === 0 ? " resp" : "") + (id === moiCourant ? " moi" : vois[id] ? " voisin" : "") + (estPlaceVide(id) ? " vide" : statutMembre(m) !== "actif" ? " absent" : "") + (o.sel === i ? " sel" : "") + (o.nouveau === id ? " nouveau" : "");
       h += '<g class="' + cl + '" data-dp="' + i + '" style="transform:translate(' + p.x.toFixed(1) + "px," + p.y.toFixed(1) + 'px)">' +
         (id === moiCourant ? '<circle class="dp-halo" r="' + (o.mini ? 30 : r + 6) + '"/>' : "") +
         '<circle class="dp-rond" r="' + (o.mini ? 15 : r) + '"/>' + (o.mini ? "" : personneDp(r) + badgeDp(i, n, r)) + "</g>";
@@ -6031,11 +6038,17 @@ a.ev-pour:hover { text-decoration: underline; }
       /* Ajouter quelqu'un : toucher son nom, puis le « + » à l'endroit du cercle où il s'assoit. */
       if (ed && dispoAjout) html += '<div class="dp-ajout-bandeau"><span>Où s’assoit <b>' + esc(nomPar(dispoAjout, "")) + "</b> ? Touchez un <b>+</b> sur le cercle, ou choisissez entre qui dans la liste sous le cercle.</span>" +
         '<span class="dp-ajout-actions"><button type="button" class="btn small" data-dp-fin>À la fin (n° ' + (ordre.length + 1) + ')</button><button type="button" class="btn small ghost" data-dp-ajout-annuler>Annuler</button></span></div>';
-      else if (ed && reste.length) html += '<div class="dp-aplacer"><span class="dp-lbl">Pas encore dans le cercle · ' + reste.length + "</span>" +
+      else if (ed && dispoAjoute && ordre.indexOf(dispoAjoute) > -1) {
+        var ia = ordre.indexOf(dispoAjoute), na = ordre.length;
+        html += '<div class="dp-ajoute"><span class="dp-ajoute-ok" aria-hidden="true">✓</span><span><b>' + esc(nomPar(dispoAjoute, "")) + "</b> est en n° " + (ia + 1) +
+          (na > 2 ? ", entre " + esc(nomPlace(ordre[(ia - 1 + na) % na])) + " et " + esc(nomPlace(ordre[(ia + 1) % na])) : "") + ".</span>" +
+          '<span class="dp-ajout-actions"><button type="button" class="btn small ghost" data-dp-ajoute-retirer>Retirer</button><button type="button" class="btn small primary" data-dp-enregistrer>Enregistrer</button></span></div>';
+      }
+      if (ed && !dispoAjout && reste.length) html += '<div class="dp-aplacer"><span class="dp-lbl">Pas encore dans le cercle · ' + reste.length + "</span>" +
         '<p class="dp-aide">Touchez un nom, puis l’endroit du cercle où il s’assoit.</p><div class="dp-chips">' +
         reste.map(function (m) { return '<button type="button" class="toggle" data-dp-ajouter="' + esc(m.id) + '">+ ' + esc(m.nom) + "</button>"; }).join("") + "</div>" +
         (reste.length > 1 ? '<button type="button" class="linkish dp-tous" data-dp-tous>Les ajouter tous à la fin du cercle</button>' : "") + "</div>";
-      html += '<div class="dp-cercle' + (ed ? " edition" : "") + (ed && dispoAjout ? " ajout" : "") + '">' + cercleDispo(k, ordre, { sel: dispoAjout ? null : dispoSel, noms: large && (!ed || !!dispoAjout), ajout: ed ? dispoAjout : null }) + "</div>";
+      html += '<div class="dp-cercle' + (ed ? " edition" : "") + (ed && dispoAjout ? " ajout" : "") + '">' + cercleDispo(k, ordre, { sel: dispoAjout ? null : dispoSel, noms: large, ajout: ed ? dispoAjout : null, nouveau: ed ? dispoAjoute : null }) + "</div>";
       /* En main : les endroits possibles avec les noms de ceux qui sont déjà assis (sur téléphone, le cercle n'a que les numéros). */
       if (ed && dispoAjout && ordre.length) html += '<div class="dp-entre"><span class="dp-lbl">Ou choisissez entre qui</span>' + ordre.map(function (id, i) {
         var j = (i + 1) % ordre.length, dernier = i === ordre.length - 1;
@@ -6107,7 +6120,7 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function clicDisposition(b) {
     var d = b.dataset, k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0];
-    if (d.dpModifier !== undefined) { dispoEdit = { k: k, ordre: ordreDispo(k).slice() }; dispoSel = null; dispoAjout = null; afficher(); return true; }
+    if (d.dpModifier !== undefined) { dispoEdit = { k: k, ordre: ordreDispo(k).slice() }; dispoSel = null; dispoAjout = null; dispoAjoute = null; afficher(); return true; }
     if (d.dpPhoto !== undefined) {
       b.disabled = true;
       fetch("/api/disposition-photo/" + k, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r); }).then(function (j) {
@@ -6119,23 +6132,24 @@ a.ev-pour:hover { text-decoration: underline; }
     }
     if (!dispoEdit) return false;
     var o = dispoEdit.ordre;
-    if (d.dpAnnuler !== undefined) { dispoEdit = null; dispoSel = null; dispoAjout = null; afficher(); return true; }
+    if (d.dpAnnuler !== undefined) { dispoEdit = null; dispoSel = null; dispoAjout = null; dispoAjoute = null; afficher(); return true; }
     if (d.dpAjouter) {
-      dispoAjout = d.dpAjouter; dispoSel = null; afficher();
+      dispoAjout = d.dpAjouter; dispoAjoute = null; dispoSel = null; afficher();
       var cc = app.querySelector(".dp-ajout-bandeau");
       if (cc) cc.scrollIntoView({ block: "start", behavior: "smooth" });
       return true;
     }
     if (d.dpAjoutAnnuler !== undefined) { dispoAjout = null; afficher(); return true; }
-    if (d.dpEntre && dispoAjout) { var at = Number(d.dpEntre); o.splice(at, 0, dispoAjout); dispoSel = at; dispoAjout = null; afficher(); return true; }
-    if (d.dpFin !== undefined && dispoAjout) { o.push(dispoAjout); dispoSel = o.length - 1; dispoAjout = null; afficher(); return true; }
+    if (d.dpEntre && dispoAjout) { asseoirDp(Number(d.dpEntre)); return true; }
+    if (d.dpAjouteRetirer !== undefined && dispoAjoute) { var ir = o.indexOf(dispoAjoute); if (ir > -1) o.splice(ir, 1); dispoAjoute = null; afficher(); return true; }
+    if (d.dpFin !== undefined && dispoAjout) { asseoirDp(o.length); return true; }
     if (d.dpTous !== undefined) { aPlacerDispo(k, o).forEach(function (m) { o.push(m.id); }); dispoSel = null; afficher(); return true; }
     if (d.dpDesel !== undefined) { dispoSel = null; afficher(); return true; }
     if (d.dpRetirer !== undefined && dispoSel != null) { o.splice(dispoSel, 1); dispoSel = null; afficher(); return true; }
     if (d.dpPremier !== undefined && dispoSel != null) { o.unshift(o.splice(dispoSel, 1)[0]); dispoSel = 0; afficher(); return true; }
     if (d.dpEnregistrer !== undefined) {
       b.disabled = true;
-      db.doc("dispositions/" + dispoEdit.k).set({ ordre: o.slice() }).then(function () { dispoEdit = null; dispoSel = null; afficher(); toast(DISPO_PILOTE ? "Disposition enregistrée (pilote : visible seulement par vous)." : "Disposition enregistrée : chacun voit sa place."); },
+      db.doc("dispositions/" + dispoEdit.k).set({ ordre: o.slice() }).then(function () { dispoEdit = null; dispoSel = null; dispoAjoute = null; afficher(); toast(DISPO_PILOTE ? "Disposition enregistrée (pilote : visible seulement par vous)." : "Disposition enregistrée : chacun voit sa place."); },
         function (e) { b.disabled = false; echec(e); });
       return true;
     }
@@ -6162,6 +6176,7 @@ a.ev-pour:hover { text-decoration: underline; }
     ap.splice(t, 0, id);
     G.cible = t;
     G.g.classList.add("glisse");
+    G.svg.classList.add("en-glisse");
     G.g.style.transform = "translate(" + (DP_C + DP_R * Math.sin(a)).toFixed(1) + "px," + (DP_C + DP_R * Math.cos(a)).toFixed(1) + "px)";
     G.svg.querySelectorAll("[data-dp]").forEach(function (el) {
       var j = Number(el.dataset.dp), nj = ap.indexOf(o[j]), q = posDp(nj, n), tx = el.querySelector(".dp-num"), bg = el.querySelector(".dp-badge");
@@ -6175,7 +6190,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (!G || e.pointerId !== G.pid) return;
     dispoGl = null;
     if (annule || (G.bouge && !dispoEdit)) { afficher(); return; }
-    if (!G.bouge) { dispoSel = dispoSel === G.i ? null : G.i; afficher(); return; }
+    if (!G.bouge) { dispoSel = dispoSel === G.i ? null : G.i; dispoAjoute = null; afficher(); return; }
     var o = dispoEdit.ordre, id = o.splice(G.i, 1)[0];
     o.splice(G.cible, 0, id);
     dispoSel = G.cible;
@@ -6185,11 +6200,17 @@ a.ev-pour:hover { text-decoration: underline; }
   app.addEventListener("click", function (e) {
     var g = e.target.closest && e.target.closest("[data-dp-insert]");
     if (!g || !dispoEdit || !dispoAjout) return;
-    var at = Number(g.dataset.dpInsert);
-    dispoEdit.ordre.splice(at, 0, dispoAjout);
-    dispoSel = at; dispoAjout = null;
-    afficher();
+    asseoirDp(Number(g.dataset.dpInsert));
   });
+  /* La personne en main s'assoit à la place « at » : on la voit tout de suite sur le cercle, puis on en ajoute d'autres ou on enregistre. */
+  function asseoirDp(at) {
+    if (!dispoEdit || !dispoAjout) return;
+    dispoEdit.ordre.splice(at, 0, dispoAjout);
+    dispoAjoute = dispoAjout; dispoAjout = null; dispoSel = null;
+    afficher();
+    var b = app.querySelector(".dp-ajoute"), tete = document.querySelector(".top");
+    if (b) window.scrollTo({ top: Math.max(0, b.getBoundingClientRect().top + window.scrollY - (tete ? tete.getBoundingClientRect().height : 0) - 12), behavior: "smooth" });
+  }
   app.addEventListener("change", function (e) {
     if (!e.target.matches || !e.target.matches("[data-dp-choisir]") || !dispoEdit || dispoSel == null || !e.target.value) return;
     dispoEdit.ordre[dispoSel] = e.target.value;
