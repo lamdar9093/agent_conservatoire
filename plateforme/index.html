@@ -486,6 +486,14 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-mini { flex: none; display: block; width: 44px; height: 44px; }
 .dp-pilote { font-size: 11.5px; vertical-align: 1px; }
 .dp-onglets { margin-top: 0; }
+.dp-options { display: grid; gap: 10px; width: 100%; max-width: 520px; text-align: left; }
+.dp-option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.dp-option:hover, .dp-option:active { border-color: var(--accent); background: var(--accent-soft); }
+.dp-option > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.dp-option b { font-size: 15.5px; }
+.dp-option small { font-size: 13.5px; color: var(--ink-soft); }
+.dp-option-ico { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
+.dp-option-ico svg { width: 24px; height: 24px; }
 .dp-lignes { display: grid; gap: 2px; }
 .dp-mini .dp-anneau { stroke-width: 10; stroke-dasharray: none; opacity: 0.6; }
 .dp-mini .dp-halo { stroke-width: 12; }
@@ -6040,10 +6048,15 @@ a.ev-pour:hover { text-decoration: underline; }
     }).join("") + "</span>";
     html += '<section class="panel dp-panneau">';
     if (!ordre.length && !ed) {
-      html += '<div class="dp-vide"><span class="dp-mini dp-mini-vide" aria-hidden="true"></span><p>' + (gere ? "Personne n’est encore placé. Commencez par placer les membres, puis glissez-les à leur place."
-        : "Le dieuwrigne n’a pas encore placé les membres. Vous verrez ici votre place dès qu’elle sera faite.") + "</p>" +
-        (gere ? '<div class="row" style="justify-content:center">' + (peutModifier && k === "general" ? '<button type="button" class="btn primary" data-dp-photo>Reprendre la disposition de la photo</button>' : "") +
-          '<button type="button" class="btn' + (peutModifier && k === "general" ? "" : " primary") + '" data-dp-modifier>Placer les membres</button></div>' : "") + "</div>";
+      /* Deux façons de commencer (demande de l'utilisateur) : tout le monde d'un coup, puis on arrange ; ou un par un. */
+      var nbK = aPlacerDispo(k, []).length;
+      html += gere ? '<div class="dp-vide"><p><b>Comment voulez-vous placer les ' + nbK + " membres du " + esc(DISPOS[k].replace("Kourel", "kourel")) + " ?</b></p>" +
+        '<div class="dp-options">' +
+          '<button type="button" class="dp-option" data-dp-tous-debut><span class="dp-option-ico" aria-hidden="true"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.8-3.3 3.2-5.2 6-5.2s5.2 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.4\"/><path d=\"M16.6 14.3c2.3.3 3.9 2 4.4 4.7\"/></svg></span><span><b>Tout le monde d’un coup</b><small>Les ' + nbK + " membres sont placés à la suite sur le cercle ; vous les glissez ensuite à leur place.</small></span></button>" +
+          '<button type="button" class="dp-option" data-dp-un-par-un><span class="dp-option-ico" aria-hidden="true"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10\" cy=\"8\" r=\"3.4\"/><path d=\"M3.5 20c.8-3.6 3.4-5.6 6.5-5.6 1.2 0 2.3.3 3.2.8\"/><path d=\"M18 14v6M15 17h6\"/></svg></span><span><b>Un par un</b><small>Vous choisissez chaque membre et l’endroit du cercle où il s’assoit.</small></span></button>' +
+          (peutModifier && k === "general" ? '<button type="button" class="dp-option" data-dp-photo><span class="dp-option-ico" aria-hidden="true"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.2\"/><path d=\"M8 5l1.5-2h5L16 5\"/></svg></span><span><b>Reprendre la photo</b><small>La disposition de votre photo du kourel général ; vous vérifiez chaque place.</small></span></button>' : "") +
+        "</div></div>"
+        : '<div class="dp-vide"><span class="dp-mini dp-mini-vide" aria-hidden="true"></span><p>Le dieuwrigne n’a pas encore placé les membres. Vous verrez ici votre place dès qu’elle sera faite.</p></div>';
     } else {
       var reste = ed ? aPlacerDispo(k, ordre) : [];
       if (ed && dispoAjout && (ordre.indexOf(dispoAjout) > -1 || !membres[dispoAjout])) dispoAjout = null;
@@ -6141,6 +6154,8 @@ a.ev-pour:hover { text-decoration: underline; }
       try { localStorage.setItem("dispo-k", dispoK); } catch (e) { /* stockage indisponible */ }
       afficher(); return true;
     }
+    if (d.dpTousDebut !== undefined) { dispoEdit = { k: k, ordre: aPlacerDispo(k, []).map(function (m) { return m.id; }) }; dispoSel = null; dispoAjout = null; dispoAjoute = null; dispoRetire = null; afficher(); return true; }
+    if (d.dpUnParUn !== undefined) { dispoEdit = { k: k, ordre: [] }; dispoSel = null; dispoAjout = null; dispoAjoute = null; dispoRetire = null; afficher(); return true; }
     if (d.dpModifier !== undefined) { dispoEdit = { k: k, ordre: ordreDispo(k).slice() }; dispoSel = null; dispoAjout = null; dispoAjoute = null; dispoRetire = null; afficher(); return true; }
     if (d.dpPhoto !== undefined) {
       b.disabled = true;
