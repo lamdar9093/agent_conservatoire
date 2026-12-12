@@ -391,22 +391,30 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-cercle.edition .dp-place { cursor: grab; }
 .dp-place.glisse { transition: none; cursor: grabbing; }
 .dp-place.glisse .dp-rond { stroke: var(--ink); stroke-width: 3; }
-.dp-rond { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.dp-rond { fill: var(--accent); stroke: var(--surface); stroke-width: 2; filter: drop-shadow(0 2px 3px rgba(10, 30, 28, 0.18)); }
 .dp-place.resp .dp-rond { fill: var(--or); }
 .dp-place.voisin .dp-rond { stroke: var(--or); stroke-width: 3; }
 .dp-place.absent .dp-rond { fill: var(--rule); }
 .dp-place.sel .dp-rond { stroke: var(--ink); stroke-width: 3; }
 .dp-place.vide .dp-rond { fill: var(--surface); stroke: var(--ink-soft); stroke-width: 2; stroke-dasharray: 4 3; }
-.dp-place.vide .dp-num { fill: var(--ink-soft); }
+.dp-place.vide .dp-num, .dp-place.absent .dp-num { fill: var(--ink-soft); }
 .dp-nom.vide { fill: var(--ink-soft); font-style: italic; }
 .dp-choix { flex: 1 1 100%; }
 .dp-import { padding: 10px 12px; border-radius: 10px; background: var(--info-soft); color: var(--info); font-size: 13.5px; }
 .dp-liste li.vide .dp-li-num { background: var(--surface); color: var(--ink-soft); box-shadow: inset 0 0 0 2px var(--rule); }
 .dp-liste li.vide .dp-li-nom { color: var(--ink-soft); font-style: italic; }
 .dp-halo { fill: none; stroke: var(--or); stroke-width: 3.5; }
-.dp-num { fill: var(--accent-ink); font-weight: 700; text-anchor: middle; pointer-events: none; font-family: inherit; }
-.dp-place.absent .dp-num { fill: var(--ink-soft); }
-.dp-place.resp .dp-num { fill: var(--surface); }
+.dp-perso { fill: var(--accent-ink); opacity: 0.95; pointer-events: none; }
+.dp-place.absent .dp-perso { fill: var(--ink-soft); opacity: 0.55; }
+.dp-place.vide .dp-perso { fill: var(--ink-soft); opacity: 0.35; }
+.dp-place.resp .dp-perso { fill: var(--surface); }
+.dp-badge { transition: transform 0.22s ease; pointer-events: none; }
+.dp-place.glisse .dp-badge { transition: none; }
+.dp-badge circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.6; }
+.dp-place.resp .dp-badge circle, .dp-place.moi .dp-badge circle { stroke: var(--or); }
+.dp-place.vide .dp-badge circle, .dp-place.absent .dp-badge circle { stroke: var(--ink-soft); stroke-dasharray: none; }
+.dp-num { fill: var(--ink); font-weight: 700; text-anchor: middle; pointer-events: none; font-family: inherit; }
+.dp-place.resp .dp-num, .dp-place.moi .dp-num { fill: var(--or); }
 .dp-resp { fill: var(--or); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-anchor: middle; }
 .dp-nom { fill: var(--ink); font-size: 13px; font-family: inherit; pointer-events: none; }
 .dp-nom.moi { fill: var(--or); font-weight: 700; }
@@ -5913,9 +5921,21 @@ a.ev-pour:hover { text-decoration: underline; }
     return best;
   }
   function posDp(i, n) { var a = i * 2 * Math.PI / n; return { x: DP_C + DP_R * Math.sin(a), y: DP_C + DP_R * Math.cos(a), a: a }; }
+  /* Chaque place est une personne (tête et épaules dans un rond), son numéro dans une petite pastille côté intérieur du cercle,
+     pour laisser les noms dégagés à l'extérieur (demande de l'utilisateur : « des icônes de personnes, très modernes »). */
+  function personneDp(r) {
+    var f = function (v) { return (v * r).toFixed(1); };
+    return '<g class="dp-perso" aria-hidden="true"><circle cx="0" cy="' + f(-0.24) + '" r="' + f(0.27) + '"/>' +
+      '<path d="M' + f(-0.56) + " " + f(0.6) + "C" + f(-0.56) + " " + f(0.12) + " " + f(-0.3) + " " + f(0.06) + " 0 " + f(0.06) + "C" + f(0.3) + " " + f(0.06) + " " + f(0.56) + " " + f(0.12) + " " + f(0.56) + " " + f(0.6) + 'Z"/></g>';
+  }
+  function badgeDp(i, n, r) {
+    var a = i * 2 * Math.PI / n, d = r * 0.98, br = Math.max(7, r * 0.5);
+    return '<g class="dp-badge" style="transform:translate(' + (-Math.sin(a) * d).toFixed(1) + "px," + (-Math.cos(a) * d).toFixed(1) + 'px)"><circle r="' + br.toFixed(1) + '"/>' +
+      '<text class="dp-num" dy="0.36em" style="font-size:' + Math.round(br * 1.15) + 'px">' + (i + 1) + "</text></g>";
+  }
   function cercleDispo(k, ordre, o) {
     o = o || {};
-    var n = ordre.length, r = n > 36 ? 9 : n > 28 ? 11 : n > 20 ? 13 : 16, mp = ordre.indexOf(moiCourant), vois = {};
+    var n = ordre.length, r = n > 36 ? 10 : n > 28 ? 12 : n > 20 ? 15 : 19, mp = ordre.indexOf(moiCourant), vois = {};
     if (mp > -1 && n > 1) { vois[ordre[(mp + 1) % n]] = 1; vois[ordre[(mp - 1 + n) % n]] = 1; }
     var noms = !!o.noms && n <= 24 && !o.mini;
     var h = '<svg class="dp-svg" viewBox="' + (noms ? "-150 -22 700 470" : o.mini ? "30 30 340 340" : "0 0 400 412") + '"' + (o.mini ? ' aria-hidden="true"' : ' role="img" aria-label="Disposition du ' + esc(DISPOS[k]) + " : " + n + ' places"') + ">" +
@@ -5925,7 +5945,7 @@ a.ev-pour:hover { text-decoration: underline; }
       var cl = "dp-place" + (i === 0 ? " resp" : "") + (id === moiCourant ? " moi" : vois[id] ? " voisin" : "") + (estPlaceVide(id) ? " vide" : statutMembre(m) !== "actif" ? " absent" : "") + (o.sel === i ? " sel" : "");
       h += '<g class="' + cl + '" data-dp="' + i + '" style="transform:translate(' + p.x.toFixed(1) + "px," + p.y.toFixed(1) + 'px)">' +
         (id === moiCourant ? '<circle class="dp-halo" r="' + (o.mini ? 30 : r + 6) + '"/>' : "") +
-        '<circle class="dp-rond" r="' + (o.mini ? 15 : r) + '"/>' + (o.mini ? "" : '<text class="dp-num" dy="0.36em" style="font-size:' + Math.round(r * 0.95) + 'px">' + (i + 1) + "</text>") + "</g>";
+        '<circle class="dp-rond" r="' + (o.mini ? 15 : r) + '"/>' + (o.mini ? "" : personneDp(r) + badgeDp(i, n, r)) + "</g>";
       if (noms) {
         var d = DP_R + r + 12, nx = DP_C + d * Math.sin(p.a), ny = DP_C + d * Math.cos(p.a), sn = Math.sin(p.a), cs = Math.cos(p.a);
         h += '<text class="dp-nom' + (id === moiCourant ? " moi" : "") + (estPlaceVide(id) ? " vide" : "") + '" x="' + nx.toFixed(1) + '" y="' + ny.toFixed(1) + '" text-anchor="' + (sn > 0.08 ? "start" : sn < -0.08 ? "end" : "middle") +
@@ -6100,9 +6120,10 @@ a.ev-pour:hover { text-decoration: underline; }
     G.g.classList.add("glisse");
     G.g.style.transform = "translate(" + (DP_C + DP_R * Math.sin(a)).toFixed(1) + "px," + (DP_C + DP_R * Math.cos(a)).toFixed(1) + "px)";
     G.svg.querySelectorAll("[data-dp]").forEach(function (el) {
-      var j = Number(el.dataset.dp), nj = ap.indexOf(o[j]), q = posDp(nj, n), tx = el.querySelector(".dp-num");
+      var j = Number(el.dataset.dp), nj = ap.indexOf(o[j]), q = posDp(nj, n), tx = el.querySelector(".dp-num"), bg = el.querySelector(".dp-badge");
       if (j !== G.i) el.style.transform = "translate(" + q.x.toFixed(1) + "px," + q.y.toFixed(1) + "px)";
       if (tx) tx.textContent = nj + 1;
+      if (bg) { var d = Number(el.querySelector(".dp-rond").getAttribute("r")) * 0.98, b = j === G.i ? a : q.a; bg.style.transform = "translate(" + (-Math.sin(b) * d).toFixed(1) + "px," + (-Math.cos(b) * d).toFixed(1) + "px)"; }
     });
   });
   function finGlisseDp(e, annule) {
