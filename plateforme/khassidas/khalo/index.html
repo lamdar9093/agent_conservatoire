@@ -912,14 +912,19 @@ dialog.ms::backdrop { background: var(--scrim); }
     document.body.classList.toggle("no-calage", ordre.length === 0);
   }
   /* Calage automatique : blocs de deux respirations (16,4 s). Dans cet enregistrement, le beuyite 1 n'est chanté
-     que deux fois (deux premiers blocs, 0:00 à 0:33), ensuite un beuyite par bloc ; le dernier va jusqu'à la fin. */
+     que deux fois (deux premiers blocs, 0:00 à 0:33), ensuite un beuyite par bloc ; le dernier va jusqu'à la fin.
+     Le beuyite 6 est lui aussi chanté deux fois (signalé par les lecteurs, 13 décembre 2026) : il prend deux blocs
+     (1:38 à 2:11) et décale les suivants d'un bloc ; le beuyite 10 est alors chanté deux fois à la fin (3:00 à la fin). */
+  var REPRISES = { 6: 2 };
   function autoTemps(dec) {
     var u = [];
     for (var i = 0; i + 1 < CYCLES.length; i += 2) u.push(CYCLES[i]);
     var t = {};
     SEGMENTS.forEach(function (s) {
       if (s.type !== "vers") { t[s.id] = null; return; }
-      var idx = s.n === 1 ? 0 : 2 + dec + (s.n - 2);
+      var avant = 0;
+      for (var m = 2; m < s.n; m++) avant += (REPRISES[m] || 1) - 1;
+      var idx = s.n === 1 ? 0 : 2 + dec + (s.n - 2) + avant;
       t[s.id] = idx >= 0 && idx < u.length ? u[idx] : null;
     });
     return t;
@@ -963,7 +968,7 @@ dialog.ms::backdrop { background: var(--scrim); }
       return;
     }
     if (state.mode === "auto") {
-      html = "<p><b>Le texte suit le chant en temps réel.</b> Le beuyite 1 est chanté deux fois (le dieuwrigne lance, le kourel répond, puis une reprise), puis vient le yeukeuti et un beuyite toutes les 16 secondes environ. Le demi-beuyite chanté s’éclaire. Si les beuyites arrivent décalés, corrigez d’un beuyite.</p>" +
+      html = "<p><b>Le texte suit le chant en temps réel.</b> Le beuyite 1 est chanté deux fois (le dieuwrigne lance, le kourel répond, puis une reprise), puis vient le yeukeuti et un beuyite toutes les 16 secondes environ ; le beuyite 6 est lui aussi chanté deux fois. Le demi-beuyite chanté s’éclaire. Si les beuyites arrivent décalés, corrigez d’un beuyite.</p>" +
         '<div class="row"><button type="button" class="btn" data-action="tot">Le texte est en retard d’un beuyite</button>' +
         '<button type="button" class="btn" data-action="tard">Le texte est en avance d’un beuyite</button>' +
         '<button type="button" class="btn ghost" data-action="calage">Caler à la main</button></div>';
