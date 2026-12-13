@@ -43,7 +43,7 @@ const PERMISSION_COLLECTION = { seances: "suivi", evaluations: "suivi", evenemen
 const roleDe = (sess) => (sess.admin ? "admin" : sess.conservatoire ? "conservatoire" : "membre");
 const peut = (sess, perm) => { const r = ROLES[roleDe(sess)]; return r === null || (!!perm && r.has(perm)); };
 // Collections lisibles par un membre (les autres sont réservées à l'administrateur).
-const LECTURE_MEMBRE = new Set(["membres", "seances", "khassidas", "dahiras", "programmes", "evaluations", "chants", "reglages", "taris", "audiosSeances", "commentairesAudios", "lectures", "evenementsDahira", "dispositions"]);
+const LECTURE_MEMBRE = new Set(["membres", "seances", "khassidas", "dahiras", "programmes", "evaluations", "chants", "reglages", "taris", "audiosSeances", "commentairesAudios", "lectures", "evenementsDahira", "dispositions", "prevenances"]);
 // Fichiers accessibles sans connexion (le logo et les icônes de /marque/ aussi : page de connexion, onglet, écran d'accueil).
 const PUBLICS = new Set(["/connexion.html", "/local/connexion.js", "/favicon.ico", "/sw.js"]);
 const estPublic = (rel) => PUBLICS.has(rel) || /^\/marque\/[\w.-]+$/.test(rel);
@@ -548,6 +548,8 @@ async function envoyerFichier(req, res, cible, type, cache) {
 function filtrerPourMembre(col, docs, moi, discipline, mesSeances) {
   if (col === "membres") return docs.map((d) => ({ id: d.id, data: { nom: d.data.nom, k1: d.data.k1, k2: d.data.k2, statut: d.data.statut, actif: d.data.actif, depuis: d.data.depuis } }));
   if (col === "evaluations") return docs.filter((d) => d.id === moi);
+  // « Je préviens » (retard, absence) : chacun ne voit que les siens ; la Discipline voit tout (comme le Conservatoire et l'admin).
+  if (col === "prevenances") return discipline ? docs : docs.filter((d) => d.data.membre === moi);
   if (col === "seances") return docs.map((d) => {
     const s = { ...d.data };
     if (s.prevenus) { const p = {}; for (const k of Object.keys(s.prevenus)) p[k] = s.prevenus[k] ? (k === moi ? s.prevenus[k] : { motif: "", note: "" }) : s.prevenus[k]; s.prevenus = p; }
@@ -891,6 +893,38 @@ async function apresMembre(col, id, avant) {
    si rien n'a été noté pour lui : l'historique des séances passées ne change pas (remarques de l'utilisateur, 26 et 28 novembre 2026).
    En pause, il garde son accès et voit toujours les activités de son kourel, mais il ne compte plus dans les séances. */
 const jourLocal = () => new Date().toLocaleDateString("en-CA", { timeZone: process.env.FUSEAU || "America/Toronto" });
+/* « Je préviens » : le jour de la répétition, environ 2 h 30 avant le début (horaire du programme, sinon 18h), le dieuwrigne qui la
+   dirige (général : celui du Kourel 1 ; sans dieuwrigne : les administrateurs) reçoit un seul récapitulatif des retards et absences
+   prévenus. Rien n'est envoyé s'il n'y en a pas. Une fois envoyé, c'est noté (_recapsPrevenances) pour ne pas le renvoyer. */
+const AVANCE_RECAP_MIN = Number(process.env.AVANCE_RECAP_PREVENANCES || 150);
+const NOMS_REP = { k1: "Kourel 1", k2: "Kourel 2", rg: "Répétition générale" };
+async function recapPrevenances() {
+  const auj = jourLocal(), l = (await stock.lireCollection("prevenances")).filter((d) => d.data.date === auj);
+  if (!l.length) return;
+  const maintenant = new Date().toLocaleTimeString("en-GB", { timeZone: process.env.FUSEAU || "America/Toronto", hour12: false }).split(":");
+  const minutes = Number(maintenant[0]) * 60 + Number(maintenant[1]);
+  const parRep = new Map();
+  for (const d of l) { if (!parRep.has(d.data.rep)) parRep.set(d.data.rep, []); parRep.get(d.data.rep).push(d.data); }
+  const faits = (await stock.lireDoc("_recapsPrevenances", auj)) || {};
+  for (const [rid, liste] of parRep) {
+    if (faits[rid]) continue;
+    const prog = (await stock.lireDoc("programmes", rid)) || {};
+    if (prog.annulee) continue;
+    const h = /(\d{1,2})\s*h\s*(\d{2})?/i.exec(prog.horaire || "") || [null, "18", "0"], debut = Number(h[1]) * 60 + Number(h[2] || 0);
+    if (minutes < debut - AVANCE_RECAP_MIN || minutes > debut + 60) continue;
+    const type = rid.slice(11), dw = ((((await stock.lireDoc("reglages", "kourels")) || {}).dieuwrigne) || {})[type === "k2" ? "k2" : "k1"];
+    const dest = dw ? [dw] : await admins();
+    const abs = liste.filter((x) => x.statut === "absence"), ret = liste.filter((x) => x.statut === "retard");
+    const compte = [abs.length ? abs.length + " absence" + (abs.length > 1 ? "s" : "") : "", ret.length ? ret.length + " retard" + (ret.length > 1 ? "s" : "") : ""].filter(Boolean).join(" et ");
+    await notifs.notifier(dest, { titre: "📋 " + NOMS_REP[type] + " aujourd’hui : " + compte + " prévenu" + (liste.length > 1 ? "s" : ""),
+      texte: liste.map((x) => x.nom + " (" + (x.statut === "absence" ? "absent" : "retard" + (x.heure ? ", " + x.heure : "")) + (x.motif ? ", " + x.motif.toLowerCase() : "") + ")").join(" · ").slice(0, 300),
+      url: "/#seances" }).catch((e) => console.error(e));
+    faits[rid] = Date.now();
+    await stock.ecrireDoc("_recapsPrevenances", auj, faits);
+  }
+}
+setInterval(() => recapPrevenances().catch((e) => console.error(e)), 5 * 60000);
+setTimeout(() => recapPrevenances().catch((e) => console.error(e)), 20000);
 async function retirerDesSeancesAVenir(id, avant, m) {
   const actif = (x) => (x.statut || (x.actif === false ? "pause" : "actif")) === "actif";
   const dans = (x, t) => (t === "rg" ? !!(x.k1 || x.k2) : !!x[t]) && actif(x);
@@ -1313,6 +1347,28 @@ async function api(req, res, parts, sess) {
   /* --- Disposition du kourel d'après la photo de l'utilisateur (pilote, 12 décembre 2026) : les places telles qu'il les a
      notées, pour que l'admin reprenne cette disposition depuis la page (rien n'est écrit sans lui). Gardées ici et pas dans la page
      publique : ce sont des noms de membres. Place 1 (le responsable) d'abord, dans le sens du cercle. --- */
+  /* --- « Je préviens » (demande de l'utilisateur, 13 décembre 2026) : au lieu d'écrire dans le groupe WhatsApp, le membre prévient
+     sur la plateforme qu'il sera en retard ou absent à une répétition à venir de son kourel. prevenances/{répétition~membre} =
+     { rep, date, type, membre, nom, statut: retard | absence, motif, note, heure, le }. Seuls lui, le Conservatoire, la Discipline
+     et l'admin le voient ; l'appel en tient compte. POST pour prévenir (ou changer), DELETE pour retirer. --- */
+  if (parts[0] === "prevenances" && req.method !== "GET") {
+    const rid = parts[1] || "", m = /^(\d{4}-\d{2}-\d{2})-(k1|k2|rg)$/.exec(rid);
+    if (!m || parts.length !== 2) return json(res, 400, { code: "invalid_argument" });
+    if (m[1] < jourLocal()) return json(res, 400, { code: "passee", message: "Cette répétition est déjà passée." });
+    const moiM = (await stock.lireDoc("membres", sess.membre)) || {};
+    if (!(m[2] === "rg" ? (moiM.k1 || moiM.k2) : moiM[m[2]])) return json(res, 403, { code: "pas_concerne", message: "Cette répétition n’est pas celle de votre kourel." });
+    const docId = rid + "~" + sess.membre;
+    if (req.method === "DELETE") { await stock.supprimerDoc("prevenances", docId); prevenir("prevenances"); return json(res, 200, { ok: true }); }
+    if (req.method !== "POST") return json(res, 405, { code: "invalid_argument" });
+    const c = await lireCorps(req), statut = c.statut === "absence" ? "absence" : c.statut === "retard" ? "retard" : "";
+    if (!statut) return json(res, 400, { code: "invalid_argument", message: "Retard ou absence ?" });
+    const texte = (v, n) => String(v || "").trim().slice(0, n);
+    await stock.ecrireDoc("prevenances", docId, { rep: rid, date: m[1], type: m[2], membre: sess.membre, nom: moiM.nom || "", statut,
+      motif: texte(c.motif, 40), note: texte(c.note, 200), heure: statut === "retard" ? texte(c.heure, 20) : "", le: Date.now() });
+    prevenir("prevenances");
+    return json(res, 200, { ok: true });
+  }
+
   if (parts[0] === "disposition-photo") {
     if (!sess.admin) return json(res, 403, { code: "invalid_argument" });
     return json(res, 200, { places: DISPOSITION_PHOTO[parts[1] || "general"] || [] });

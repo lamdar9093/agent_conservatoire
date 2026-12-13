@@ -334,6 +334,28 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .rep-gestion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .rep-gestion .inline-form { flex: 1 1 100%; margin-top: 4px; }
 .rep-ajout { display: grid; }
+/* Je préviens (Mon espace) et « Ont prévenu » (carte de la répétition) */
+.jp-liste { display: grid; gap: 10px; margin-top: 10px; }
+.jp-rep { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); }
+.jp-rep.retard { border-color: var(--warn); }
+.jp-rep.absence { border-color: var(--bad); }
+.jp-tete { display: flex; align-items: center; gap: 12px; }
+.jp-titre { display: grid; gap: 2px; min-width: 0; }
+.jp-titre b { font-size: 15.5px; }
+.jp-titre small { font-size: 13px; color: var(--ink-soft); }
+.jp-btns .btn { flex: 1 1 140px; }
+.jp-form { display: grid; gap: 10px; }
+.jp-q { font-size: 14.5px; }
+.jp-motifs { display: flex; flex-wrap: wrap; gap: 6px; }
+.jp-fait { display: grid; gap: 6px; font-size: 14px; }
+.jp-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.jp-actions .linkish { font-size: 13.5px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.op { display: grid; gap: 6px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--rule); }
+.op-titre { font-size: 13.5px; }
+.op ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
+.op li { display: flex; align-items: baseline; gap: 8px; }
+.op-puce { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.op li.absence .op-puce { background: var(--bad); }
 .rep-passees-tete { margin-top: 0; }
 .rep-passees-tete .muted { flex: 1 1 200px; }
 .rep-prog-liste { display: grid; gap: 12px; margin-top: 10px; }
@@ -1851,7 +1873,7 @@ a.ev-pour:hover { text-decoration: underline; }
       };
       var carte = function (r) {
         var c = carteRepetition({ sorte: "rep", date: r.date, k: r.type, cle: "rep-" + r.id, p: progDe(r.id) });
-        return c.replace(/<\/article>$/, gestion(r) + "</article>");
+        return c.replace(/<\/article>$/, blocOntPrevenu(r.id) + gestion(r) + "</article>");
       };
       /* Rangées par kourel ; pas de titre de groupe : chaque carte porte déjà son kourel en titre et sa couleur. */
       html += '<div class="rep-avenir">' + (repsK.length ? groupesK(repsK, kS, function (l) { return l.map(carte).join(""); }, ["sans-titre"], actif)
@@ -1918,9 +1940,15 @@ a.ev-pour:hover { text-decoration: underline; }
       .filter(function (m) { return statutMembre(m) === "actif" && (type === "rg" ? (m.k1 || m.k2) : m[type]); })
       .sort(triNom).map(function (m) { return m.id; });
     if (!participants.length) { toast("Aucun membre actif pour ce Kourel : ajoutez-en dans l’onglet Membres."); return; }
-    var statuts = {};
+    var statuts = {}, prevenusS = {}, retardsS = {};
     participants.forEach(function (id) { statuts[id] = "P"; });
-    db.doc("seances/" + id).set({ date: date, type: type, horaire: horaire || "", participants: participants, statuts: statuts, creeLe: new Date().toISOString() })
+    /* Ceux qui ont prévenu sur la plateforme (« Je préviens ») : absents ou en retard, « a prévenu » avec leur motif. */
+    prevenancesDe(id).forEach(function (x) {
+      if (participants.indexOf(x.membre) < 0) return;
+      if (x.statut === "absence") { statuts[x.membre] = "A"; prevenusS[x.membre] = { motif: MOTIFS.indexOf(x.motif) > -1 ? x.motif : "Autre", note: x.note || (MOTIFS.indexOf(x.motif) > -1 ? "" : x.motif) }; }
+      else { statuts[x.membre] = "R"; retardsS[x.membre] = { motif: MOTIFS_RETARD.indexOf(x.motif) > -1 ? x.motif : "Autre", note: [x.heure ? "vers " + x.heure : "", x.note].filter(Boolean).join(", ") }; }
+    });
+    db.doc("seances/" + id).set({ date: date, type: type, horaire: horaire || "", participants: participants, statuts: statuts, prevenus: prevenusS, retardsPrevenus: retardsS, creeLe: new Date().toISOString() })
       .then(function () { seanceAttendue = id; seanceOuverte = id; filtreAppel = "tous"; formSeance = false; afficher(); window.scrollTo(0, 0); toast("Séance créée : " + participants.length + " membres, tous présents par défaut."); }, echec);
   }
 
@@ -2439,6 +2467,8 @@ a.ev-pour:hover { text-decoration: underline; }
       });
       if (tr.liste.length) ligneLienTari(L);
     }
+    L.push("🙏 _Un retard ou un empêchement ? Prévenez sur la plateforme, pas dans le groupe :_ " + adressePlateforme() + "/#moi");
+    L.push("");
     L.push("Niogui sakku ci kounek nieuw ci waxtu wi nguir niou meuna tela paré.");
     L.push("Cellule Conservatoire · Dahira Mafatihul Bichri Touba Estrie");
     return L.join("\n");
@@ -3138,6 +3168,8 @@ a.ev-pour:hover { text-decoration: underline; }
     var moi = membres[moiCourant];
     /* Messages WhatsApp à envoyer (ceux qui en préparent) : en haut, toujours au même endroit. */
     if (monCompte) html += carteMessagesWa();
+    /* Je préviens (retard, absence) pour mes prochaines répétitions, au lieu d'écrire dans le groupe. */
+    if (moiCourant) html += blocJePreviens();
     /* Mes Taris en premier : c'est l'action à faire (enregistrer), juste sous le nom du membre. */
     if (moi && tarisApi) html += blocMesTaris(moi);
     /* Ma place dans le kourel (disposition en cercle). */
@@ -3722,6 +3754,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (clicTaris(b)) return;
     if (clicDisposition(b)) return;
     if (clicMessagesWa(b)) return;
+    if (clicJePreviens(b)) return;
     if (clicAudios(b)) return;
     if (clicNotifs(b)) return;
     if (b.dataset.appelFiltre) { filtreAppel = b.dataset.appelFiltre; afficher(); return; }
@@ -5954,6 +5987,79 @@ a.ev-pour:hover { text-decoration: underline; }
     if (suite) suite.focus();
   });
 
+  /* ---------- « Je préviens » : retard ou absence à une répétition, sur la plateforme et pas dans le groupe ----------
+     (demande de l'utilisateur, 13 décembre 2026 : les messages « je serai en retard », « je ne viens pas » polluent le groupe et
+     découragent les autres.) Le membre prévient depuis Mon espace ; seuls lui, le Conservatoire, la Discipline et l'admin le voient ;
+     la carte de la répétition le montre, l'appel en tient compte, et le dieuwrigne reçoit un seul récapitulatif avant (serveur). */
+  var prevenances = {}, prevForm = null, prevOccupe = false;
+  function prevenancesDe(repId) { return Object.keys(prevenances).map(function (k) { return prevenances[k]; }).filter(function (x) { return x.rep === repId; }); }
+  function maPrevenance(repId) { return prevenances[repId + "~" + moiCourant] || null; }
+  function texteMotifPrev(x) { return [x.motif === "Autre" && x.note ? x.note : x.motif, x.statut === "retard" && x.heure ? "vers " + x.heure : "", x.motif !== "Autre" && x.note ? "« " + x.note + " »" : ""].filter(Boolean).join(", "); }
+  /* Mon espace : mes prochaines répétitions (7 jours), avec « Je serai en retard » / « Je ne pourrai pas venir ». */
+  function blocJePreviens() {
+    var moi = membres[moiCourant];
+    if (!moi || statutMembre(moi) !== "actif" || !(moi.k1 || moi.k2)) return "";
+    var l = prochainesRepetitions().filter(function (r) { return r.date <= isoPlus(today(), 7) && (r.type === "rg" ? (moi.k1 || moi.k2) : moi[r.type]) && !progDe(r.id).annulee; }).slice(0, 3);
+    if (!l.length) return "";
+    return '<section class="panel jp"><h2>Mes prochaines répétitions</h2><p class="muted">Un retard ou un empêchement ? Prévenez ici plutôt que dans le groupe WhatsApp : seuls le Conservatoire et la Discipline le voient.</p><div class="jp-liste">' +
+      l.map(function (r) {
+        var p = progDe(r.id), x = maPrevenance(r.id), f = prevForm && prevForm.rep === r.id ? prevForm : null;
+        var h = '<div class="jp-rep' + (x ? " " + x.statut : "") + '"><div class="jp-tete">' + dateBloc(r.date) + '<span class="jp-titre"><b>' + esc(TYPES[r.type]) + "</b><small>" + esc(jourLong(r.date).replace(/ \d{4}$/, "")) + (p.horaire ? " · " + esc(p.horaire) : "") + "</small></span></div>";
+        if (f) {
+          var motifs = f.statut === "retard" ? MOTIFS_RETARD : MOTIFS;
+          h += '<div class="jp-form"><b class="jp-q">' + (f.statut === "retard" ? "Vous serez en retard : pourquoi ?" : "Vous ne pourrez pas venir : pourquoi ?") + '</b><div class="jp-motifs">' +
+            motifs.map(function (m) { return '<button type="button" class="toggle" data-jp-motif="' + esc(m) + '" aria-pressed="' + (f.motif === m) + '">' + esc(m) + "</button>"; }).join("") + "</div>" +
+            (f.statut === "retard" ? '<label class="field">Arrivée prévue (facultatif)<input type="text" id="jp-heure" value="' + esc(f.heure || "") + '" placeholder="vers 19h" maxlength="20"></label>' : "") +
+            '<label class="field">Un mot (facultatif)<input type="text" id="jp-note" value="' + esc(f.note || "") + '" placeholder="' + (f.statut === "retard" ? "Je sors du travail à 18h…" : "En voyage jusqu’à dimanche…") + '" maxlength="200"></label>' +
+            '<div class="row"><button type="button" class="btn primary" data-jp-envoyer' + (prevOccupe ? " disabled" : "") + ">Prévenir le Conservatoire</button><button type=\"button\" class=\"btn ghost\" data-jp-fermer>Annuler</button></div></div>";
+        } else if (x) {
+          h += '<div class="jp-fait"><span>' + (x.statut === "retard" ? "🟡 Vous avez prévenu : <b>retard</b>" : "🔴 Vous avez prévenu : <b>absent</b>") + (texteMotifPrev(x) ? " · " + esc(texteMotifPrev(x)) : "") + "</span>" +
+            '<span class="jp-actions"><button type="button" class="linkish" data-jp-ouvrir="' + esc(r.id + "|" + x.statut) + '">Modifier</button><button type="button" class="linkish" data-jp-retirer="' + esc(r.id) + '">Finalement je viens à l’heure</button></span></div>';
+        } else {
+          h += '<div class="row jp-btns"><button type="button" class="btn" data-jp-ouvrir="' + esc(r.id) + '|retard">Je serai en retard</button><button type="button" class="btn" data-jp-ouvrir="' + esc(r.id) + '|absence">Je ne pourrai pas venir</button></div>';
+        }
+        return h + "</div>";
+      }).join("") + "</div></section>";
+  }
+  /* Sur la carte d'une répétition (Conservatoire, Discipline, admin) : qui a prévenu. */
+  function blocOntPrevenu(repId) {
+    if (!peutSuivi && !estDiscipline) return "";
+    var l = prevenancesDe(repId).sort(function (a, b) { return (a.statut === b.statut ? 0 : a.statut === "absence" ? -1 : 1) || (a.nom || "").localeCompare(b.nom || "", "fr"); });
+    if (!l.length) return "";
+    var abs = l.filter(function (x) { return x.statut === "absence"; }).length, ret = l.length - abs;
+    return '<div class="op"><b class="op-titre">Ont prévenu · ' + [abs ? pluriel(abs, "absence") : "", ret ? pluriel(ret, "retard") : ""].filter(Boolean).join(", ") + "</b><ul>" +
+      l.map(function (x) { return '<li class="' + x.statut + '"><span class="op-puce" aria-hidden="true"></span><span><b>' + esc(nomPar(x.membre, x.nom)) + "</b> · " + (x.statut === "absence" ? "absent" : "retard") + (texteMotifPrev(x) ? " · " + esc(texteMotifPrev(x)) : "") + "</span></li>"; }).join("") + "</ul></div>";
+  }
+  function clicJePreviens(b) {
+    var d = b.dataset;
+    if (d.jpOuvrir) { var pp = d.jpOuvrir.split("|"), x = maPrevenance(pp[0]); prevForm = { rep: pp[0], statut: pp[1], motif: x && x.statut === pp[1] ? x.motif : "", note: x ? x.note : "", heure: x ? x.heure : "" }; afficher(); return true; }
+    if (d.jpFermer !== undefined) { prevForm = null; afficher(); return true; }
+    if (d.jpMotif && prevForm) { prevForm.motif = d.jpMotif; garderSaisiePrev(); afficher(); return true; }
+    if (d.jpEnvoyer !== undefined && prevForm) {
+      garderSaisiePrev();
+      if (!prevForm.motif) { toast("Choisissez la raison en un toucher."); return true; }
+      prevOccupe = true; afficher();
+      var f = prevForm;
+      fetch("/api/prevenances/" + encodeURIComponent(f.rep), { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ statut: f.statut, motif: f.motif, note: f.note, heure: f.heure }) })
+        .then(function (r) { return r.ok ? r.json() : r.json().then(function (j) { return Promise.reject(j); }); })
+        .then(function () { prevOccupe = false; prevForm = null; afficher(); toast("C’est noté : le Conservatoire est prévenu, pas besoin d’écrire dans le groupe."); },
+          function (e) { prevOccupe = false; afficher(); toast(e && e.message ? e.message : "Impossible pour le moment. Réessayez."); });
+      return true;
+    }
+    if (d.jpRetirer) {
+      b.disabled = true;
+      fetch("/api/prevenances/" + encodeURIComponent(d.jpRetirer), { method: "DELETE", credentials: "same-origin" })
+        .then(function (r) { if (!r.ok) throw r; toast("C’est retiré : vous êtes attendu à l’heure."); }, function () { b.disabled = false; toast("Impossible pour le moment. Réessayez."); });
+      return true;
+    }
+    return false;
+  }
+  function garderSaisiePrev() {
+    if (!prevForm) return;
+    var n = document.getElementById("jp-note"), h = document.getElementById("jp-heure");
+    if (n) prevForm.note = n.value; if (h) prevForm.heure = h.value;
+  }
+
   /* ---------- Messages WhatsApp : tous au même endroit (demande de l'utilisateur, 12 décembre 2026) ----------
      Rappels des répétitions (celles qu'on dirige), message du dahira (admin), messages des événements (Conservatoire, admin), bilan :
      une seule page, #messages-wa, ouverte depuis Mon espace. Chaque message se voit et se copie sur place ; « Modifier » ouvre
@@ -7543,6 +7649,7 @@ a.ev-pour:hover { text-decoration: underline; }
   app.addEventListener("pointerup", function (e) { finGlisse(e, true); });
   app.addEventListener("pointercancel", function (e) { finGlisse(e, false); });
   app.addEventListener("input", function (e) {
+    if (prevForm && (e.target.id === "jp-note" || e.target.id === "jp-heure")) prevForm[e.target.id === "jp-note" ? "note" : "heure"] = e.target.value;
     if (e.target.id === "tari-mot") { correction.mot = e.target.value; tailleMot(e.target); }
     if (e.target.id === "tari-fil") {
       var idF = e.target.dataset.fil || "", rang = e.target.closest(".fil-form");
@@ -8015,6 +8122,11 @@ a.ev-pour:hover { text-decoration: underline; }
       espaceAudios = null;
       afficher();
     }, function () { /* pas d'audio de répétition (prototype claude.ai) */ });
+    db.collection("prevenances").onSnapshot(function (snap) {
+      prevenances = {};
+      snap.docs.forEach(function (d) { prevenances[d.id] = d.data(); });
+      afficher();
+    }, function () { /* rien de prévenu */ });
     db.collection("dispositions").onSnapshot(function (snap) {
       dispositions = {};
       snap.docs.forEach(function (d) { dispositions[d.id] = d.data(); });
