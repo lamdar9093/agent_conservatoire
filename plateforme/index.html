@@ -271,6 +271,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .msg-texte { margin: 0; white-space: pre-wrap; font-size: 14.5px; }
 .msg-rep { margin: 0; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; font-size: 13.5px; white-space: pre-wrap; }
 .msg-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Échange écrit sur un signalement : bulles comme WhatsApp, champ arrondi et ➤ */
+.sig-fil { display: grid; gap: 8px; margin-top: 2px; }
+.sig-fil .fil-form { display: flex; }
+.sig-fil .dk-envoyer { display: grid; }
+.sig-question { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .msg-actions textarea { flex: 1 1 100%; min-height: 60px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; resize: vertical; }
 .pill.anon { background: var(--paper); color: var(--ink-soft); border: 1px dashed var(--rule); }
 /* Programme de chant (onglet Programme) */
@@ -3170,6 +3175,8 @@ a.ev-pour:hover { text-decoration: underline; }
     if (monCompte) html += carteMessagesWa();
     /* Je préviens (retard, absence) pour mes prochaines répétitions, au lieu d'écrire dans le groupe. */
     if (moiCourant) html += blocJePreviens();
+    /* Une question du Conservatoire sur un de mes signalements : en haut, pour y répondre tout de suite. */
+    html += blocQuestionsSig();
     /* Mes Taris en premier : c'est l'action à faire (enregistrer), juste sous le nom du membre. */
     if (moi && tarisApi) html += blocMesTaris(moi);
     /* Ma place dans le kourel (disposition en cercle). */
@@ -5345,7 +5352,10 @@ a.ev-pour:hover { text-decoration: underline; }
     Promise.all([messagesApi.liste("idees", mesAnonymes()).catch(function () { return null; }), messagesApi.liste("support").catch(function () { return null; }),
       messagesApi.liste("signalements").catch(function () { return null; })]).then(function (r) {
       msgIdees = r[0]; msgSupport = r[1]; msgSignal = r[2]; majPastilleMsg();
+      var ae = document.activeElement, garde = ae && ae.dataset && ae.dataset.sigChamp;
       if (vue === "moi" || vue === "messages") afficher();
+      /* On écrivait un message de signalement : le champ garde le curseur après la mise à jour. */
+      if (garde) { var nc = document.querySelector('[data-sig-champ="' + garde + '"]'); if (nc) { nc.focus(); nc.setSelectionRange(nc.value.length, nc.value.length); } }
     });
   }
   window.addEventListener("conservatoire-messages", chargerMessages);
@@ -5356,7 +5366,9 @@ a.ev-pour:hover { text-decoration: underline; }
     var n = 0;
     if (msgIdees && msgIdees.lecteur) n += msgIdees.docs.filter(function (d) { return d.statut === "nouveau"; }).length;
     if (msgSupport && msgSupport.lecteur) n += msgSupport.docs.filter(function (d) { return d.statut === "ouvert"; }).length;
-    if (msgSignal && msgSignal.lecteur) n += msgSignal.docs.filter(function (d) { return d.statut === "ouvert"; }).length;
+    if (msgSignal && msgSignal.lecteur) n += msgSignal.docs.filter(function (d) { return d.statut === "ouvert" || sigAttente(d); }).length;
+    /* Le membre : une question du Conservatoire sur un de ses signalements. */
+    if (msgSignal) n += msgSignal.docs.filter(sigQuestion).length;
     return n;
   }
   /* Pastille de Mon espace : messages à lire (Conservatoire, admin) et Taris à enregistrer (chacun). */
@@ -5409,13 +5421,14 @@ a.ev-pour:hover { text-decoration: underline; }
     var miens = [].concat(
       (msgIdees ? msgIdees.docs.filter(function (d) { return d.moi; }).map(function (d) { d._t = "idees"; return d; }) : []),
       (msgSupport ? msgSupport.docs.filter(function (d) { return d.moi; }).map(function (d) { d._t = "support"; return d; }) : []),
-      (msgSignal ? msgSignal.docs.filter(function (d) { return d.moi; }).map(function (d) { d._t = "erreur"; return d; }) : [])
+      (msgSignal ? msgSignal.docs.filter(function (d) { return d.moi && !sigQuestion(d); }).map(function (d) { d._t = "erreur"; return d; }) : [])
     ).sort(function (a, b) { return b.creeLe - a.creeLe; }).slice(0, 10);
     if (miens.length) {
       h += '<h3 class="group">Mes envois</h3><div class="msg-liste">' + miens.map(function (d) {
         if (d._t === "erreur") return '<div class="msg"><div class="msg-tete"><span>📖 Erreur signalée</span><span>· ' + quand(d.creeLe) + "</span>" +
             (d.statut === "corrige" ? '<span class="pill p">Corrigé, merci !</span>' : d.statut === "non" ? '<span class="pill n">Vérifié : pas d’erreur</span>' : '<span class="pill r">Le Conservatoire vérifie</span>') + "</div>" +
           '<p class="msg-texte"><b>' + esc(d.titre) + (d.libelle ? " · " + esc(d.libelle) : "") + "</b> : " + esc(d.texte) + "</p>" + (d.reponse ? '<p class="msg-rep"><b>Réponse :</b> ' + esc(d.reponse) + "</p>" : "") +
+          ((d.fil || []).length ? filSignal(d, "Écrire au Conservatoire") : "") +
           /* Pas encore traité : l'auteur peut le retirer (il s'était trompé), avec une confirmation. */
           (d.statut === "ouvert" ? '<div class="msg-actions">' + (sigRetirer === d.id
             ? '<span class="msg-note">Retirer ce signalement ?</span><button type="button" class="btn small danger" data-sig-retirer-ok="' + esc(d.id) + '">Oui, le retirer</button><button type="button" class="btn small ghost" data-sig-retirer="">Non</button>'
@@ -5430,12 +5443,24 @@ a.ev-pour:hover { text-decoration: underline; }
     }
     return h + "</section>";
   }
+  /* Mon espace, en haut : le Conservatoire pose une question sur un de mes signalements ; je réponds ici même. */
+  function blocQuestionsSig() {
+    var l = msgSignal ? msgSignal.docs.filter(sigQuestion) : [];
+    if (!l.length) return "";
+    return '<section class="panel"><h2>📖 Une question sur votre signalement</h2><p class="muted">Le Conservatoire a besoin d’une précision pour corriger le beuyite. Répondez par écrit ici.</p><div class="msg-liste">' +
+      l.map(function (d) {
+        var lien = d.khassida && khassidas[d.khassida] ? "#khassida/" + encodeURIComponent(d.khassida) + (/^v\d+$/.test(d.seg || "") ? "/" + d.seg : "") : "";
+        return '<div class="msg sig-question"><div class="msg-tete"><span>📖 ' + esc(d.titre) + (d.libelle ? " · " + esc(d.libelle) : "") + "</span></div>" +
+          '<p class="msg-note">Signalé le ' + quand(d.creeLe) + " (" + esc((QUOI_SIGNAL[d.quoi] || "Autre").toLowerCase()) + ") : " + esc(d.texte) + (lien ? ' · <a href="' + lien + '">voir le beuyite</a>' : "") + "</p>" +
+          filSignal(d, "Votre réponse") + "</div>";
+      }).join("") + "</div></section>";
+  }
   /* Accès à la lecture (Conservatoire et administrateur), en haut de Mon espace. */
   function lienMessages() {
     if (!messagesApi || !(msgIdees && msgIdees.lecteur)) return "";
     var ni = msgIdees.docs.filter(function (d) { return d.statut === "nouveau"; }).length;
     var ns = msgSupport && msgSupport.lecteur ? msgSupport.docs.filter(function (d) { return d.statut === "ouvert"; }).length : 0;
-    var ne = msgSignal && msgSignal.lecteur ? msgSignal.docs.filter(function (d) { return d.statut === "ouvert"; }).length : 0;
+    var ne = msgSignal && msgSignal.lecteur ? msgSignal.docs.filter(function (d) { return d.statut === "ouvert" || sigAttente(d); }).length : 0;
     ns += ne;
     return '<a class="chartes-lien" href="#messages"><span aria-hidden="true">📬</span><span><b>Boîte à idées' + (msgSupport && msgSupport.lecteur ? " et support" : "") + "</b><small>" +
       (ni ? ni + " nouvelle" + (ni > 1 ? "s" : "") + " idée" + (ni > 1 ? "s" : "") : "Aucune nouvelle idée") +
@@ -5449,7 +5474,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if ((msgOnglet === "support" && !support) || (msgOnglet === "erreurs" && !erreurs)) msgOnglet = "idees";
     var l = msgOnglet === "support" ? msgSupport.docs : msgIdees.docs;
     var ni = msgIdees.docs.filter(function (d) { return d.statut === "nouveau"; }).length, ns = support ? msgSupport.docs.filter(function (d) { return d.statut === "ouvert"; }).length : 0;
-    var ne = erreurs ? msgSignal.docs.filter(function (d) { return d.statut === "ouvert"; }).length : 0;
+    var ne = erreurs ? msgSignal.docs.filter(function (d) { return d.statut === "ouvert" || sigAttente(d); }).length : 0;
     var onglets = (support || erreurs) ? '<span class="seg seg-full kh-filtre" role="group" aria-label="Messages" style="margin-top:12px">' +
       '<button type="button" data-msg-onglet="idees" aria-pressed="' + (msgOnglet === "idees") + '">Idées' + (ni ? " · " + ni : "") + "</button>" +
       (erreurs ? '<button type="button" data-msg-onglet="erreurs" aria-pressed="' + (msgOnglet === "erreurs") + '">Erreurs' + (ne ? " · " + ne : "") + "</button>" : "") +
@@ -5484,20 +5509,41 @@ a.ev-pour:hover { text-decoration: underline; }
     return d.titre + (d.libelle ? ", " + d.libelle.toLowerCase() : "") + " (" + (QUOI_SIGNAL[d.quoi] || "Autre").toLowerCase() + ") : " + d.texte +
       (d.extrait ? "\nTexte actuel : " + d.extrait : "") + "\nSignalé par " + (d.nom || "un membre") + " le " + quand(d.creeLe) + ".";
   }
+  /* Échange écrit sur un signalement (demande de l'utilisateur, 13 décembre 2026) : le Conservatoire demande une précision,
+     l'auteur répond depuis Mon espace. Pas de champ ouvert d'office : un bouton « Écrire à … » ; le champ reste ensuite
+     sous l'échange tant qu'il y a des messages. */
+  var sigBrouillon = {}, sigEcrire = null;
+  function dernierSig(d) { var f = d.fil || []; return f.length ? f[f.length - 1] : null; }
+  /* Le membre : le Conservatoire lui a écrit et il n'a pas encore répondu. */
+  function sigQuestion(d) { var m = dernierSig(d); return !!d.moi && !!m && m.par !== moiCourant; }
+  function sigAttente(d) { var m = dernierSig(d); return !!m && m.par === d.auteur; }
+  function filSignal(d, placeholder) {
+    var h = (d.fil || []).map(function (m) {
+      var mien = m.par === moiCourant, nom = m.par === d.auteur ? (nomPar(m.par, m.parNom) || d.nom || "Le membre") : nomPar(m.par, m.parNom) || "Le Conservatoire";
+      return bulleFil(mien, nom, ilYa(m.le), '<span class="fil-texte">' + esc(m.texte) + "</span>");
+    }).join("");
+    return '<div class="sig-fil">' + (h ? '<div class="fil">' + h + "</div>" : "") +
+      '<div class="dk-compose fil-form"><textarea class="dk-champ sig-champ" data-sig-champ="' + esc(d.id) + '" rows="1" maxlength="1000" aria-label="' + esc(placeholder) + '" placeholder="' + esc(placeholder) + '">' + esc(sigBrouillon[d.id] || "") + "</textarea>" +
+      '<button type="button" class="dk-envoyer" data-sig-fil="' + esc(d.id) + '" aria-label="Envoyer">' + ICO_ENVOYER + "</button></div></div>";
+  }
+  function prenomDe(nom) { return String(nom || "").split(" ")[0] || "le membre"; }
   function vueErreurs(onglets) {
-    var l = msgSignal.docs.slice().sort(function (a, b) { return (a.statut === "ouvert" ? 0 : 1) - (b.statut === "ouvert" ? 0 : 1) || b.creeLe - a.creeLe; });
+    var l = msgSignal.docs.slice().sort(function (a, b) { return (a.statut === "ouvert" || sigAttente(a) ? 0 : 1) - (b.statut === "ouvert" || sigAttente(b) ? 0 : 1) || b.creeLe - a.creeLe; });
     return '<section class="panel"><h2>Erreurs signalées</h2><p class="muted">Les erreurs vues par les membres dans un beuyite (texte arabe, phonétique, traduction, audio). Vérifiez-les ; une fois la page du khassida corrigée, marquez « Corrigé » : le membre le voit dans Mon espace. « Copier » donne un texte prêt à transmettre pour la correction.</p>' +
       onglets + '<div class="msg-liste">' + (l.length ? l.map(function (d) {
         var ouvert = d.statut === "ouvert";
         var etat = ouvert ? '<span class="pill r">À vérifier</span>' : d.statut === "corrige" ? '<span class="pill p">Corrigé</span>' : '<span class="pill n">Pas une erreur</span>';
         var lien = d.khassida && khassidas[d.khassida] ? "#khassida/" + encodeURIComponent(d.khassida) + (/^v\d+$/.test(d.seg || "") ? "/" + d.seg : "") : "";
         return '<div class="msg' + (ouvert ? " nouveau" : "") + '"><div class="msg-tete"><span class="qui">' + esc(d.nom || "Membre") + "</span><span>· " + quand(d.creeLe) + "</span>" +
-          '<span class="pill n">' + esc(QUOI_SIGNAL[d.quoi] || "Autre") + "</span>" + etat + "</div>" +
+          '<span class="pill n">' + esc(QUOI_SIGNAL[d.quoi] || "Autre") + "</span>" + etat +
+          (sigAttente(d) ? '<span class="pill e">💬 A répondu</span>' : dernierSig(d) ? '<span class="pill n">💬 Attend sa réponse</span>' : "") + "</div>" +
           '<p class="msg-texte"><b>📖 ' + esc(d.titre) + (d.libelle ? " · " + esc(d.libelle) : "") + "</b>" + (lien ? ' · <a href="' + lien + '">voir le beuyite</a>' : "") + "</p>" +
           '<p class="msg-texte">' + esc(d.texte) + "</p>" +
           (d.extrait ? '<p class="msg-note">Texte actuel : ' + esc(d.extrait) + "</p>" : "") +
           (!ouvert && d.traitePar ? '<p class="msg-note">' + (d.statut === "corrige" ? "Corrigé" : "Vérifié") + " par " + esc(d.traitePar) + (d.traiteLe ? " le " + quand(d.traiteLe) : "") + "</p>" : "") +
+          ((d.fil || []).length || sigEcrire === d.id ? filSignal(d, (d.fil || []).length ? "Écrire à " + prenomDe(d.nom) : "Votre question à " + prenomDe(d.nom)) : "") +
           '<div class="msg-actions">' +
+            ((d.fil || []).length || sigEcrire === d.id || d.moi ? "" : '<button type="button" class="btn small" data-sig-ecrire="' + esc(d.id) + '">💬 Écrire à ' + esc(prenomDe(d.nom)) + "</button>") +
             (ouvert ? '<button type="button" class="btn small primary" data-sig-statut="' + esc(d.id) + '|corrige">✓ Corrigé</button><button type="button" class="btn small" data-sig-statut="' + esc(d.id) + '|non">Pas une erreur</button>'
               : '<button type="button" class="btn small ghost" data-sig-statut="' + esc(d.id) + '|ouvert">Rouvrir</button>') +
             '<button type="button" class="btn small ghost" data-sig-copier="' + esc(d.id) + '">Copier</button></div></div>';
@@ -5535,6 +5581,23 @@ a.ev-pour:hover { text-decoration: underline; }
       b.disabled = true;
       messagesApi.maj("signalements", sp[0], { statut: sp[1] }).then(function () { toast(sp[1] === "corrige" ? "Marqué corrigé : le membre le verra dans Mon espace." : sp[1] === "non" ? "Marqué « pas une erreur »." : "Signalement rouvert."); chargerMessages(); },
         function (e) { b.disabled = false; toast(e && e.message ? e.message : "Modification impossible."); });
+      return true;
+    }
+    if (b.dataset.sigEcrire) {
+      sigEcrire = b.dataset.sigEcrire; afficher();
+      var ch = document.querySelector('[data-sig-champ="' + sigEcrire + '"]'); if (ch) ch.focus();
+      return true;
+    }
+    if (b.dataset.sigFil && messagesApi) {
+      var fid = b.dataset.sigFil, champ = document.querySelector('[data-sig-champ="' + fid + '"]'), ftx = champ ? champ.value.trim() : "";
+      if (!ftx) { toast("Écrivez votre message avant d’envoyer."); if (champ) champ.focus(); return true; }
+      b.disabled = true;
+      messagesApi.message("signalements", fid, { texte: ftx }).then(function () {
+        sigBrouillon[fid] = ""; if (sigEcrire === fid) sigEcrire = null;
+        var sd2 = msgSignal && msgSignal.docs.filter(function (x) { return x.id === fid; })[0];
+        toast(sd2 && sd2.moi ? "Réponse envoyée au Conservatoire." : "Message envoyé : " + prenomDe(sd2 && sd2.nom) + " le verra dans Mon espace.");
+        chargerMessages();
+      }, function (e) { b.disabled = false; toast(e && e.message ? e.message : "Envoi impossible. Réessayez."); });
       return true;
     }
     if (b.dataset.sigCopier && msgSignal) {
@@ -7651,6 +7714,7 @@ a.ev-pour:hover { text-decoration: underline; }
   app.addEventListener("input", function (e) {
     if (prevForm && (e.target.id === "jp-note" || e.target.id === "jp-heure")) prevForm[e.target.id === "jp-note" ? "note" : "heure"] = e.target.value;
     if (e.target.id === "tari-mot") { correction.mot = e.target.value; tailleMot(e.target); }
+    if (e.target.dataset && e.target.dataset.sigChamp) { sigBrouillon[e.target.dataset.sigChamp] = e.target.value; tailleMot(e.target); }
     if (e.target.id === "tari-fil") {
       var idF = e.target.dataset.fil || "", rang = e.target.closest(".fil-form");
       filBrouillon[idF] = e.target.value; tailleMot(e.target);

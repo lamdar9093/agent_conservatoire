@@ -1106,7 +1106,9 @@ async function api(req, res, parts, sess) {
        GET   signalements          les siens (tous pour le Conservatoire et l'admin)
        POST  signalements          { dossier, seg, libelle, quoi, texte, extrait }
        PATCH signalements/<id>     { statut: ouvert | corrige | non, reponse } (Conservatoire, admin)
-       DELETE signalements/<id>    son auteur le retire, tant que le Conservatoire ne l'a pas traité (statut ouvert) */
+       DELETE signalements/<id>    son auteur le retire, tant que le Conservatoire ne l'a pas traité (statut ouvert)
+       POST  signalements/<id>/message { texte }  échange écrit sur le signalement (demande de l'utilisateur, 13 décembre 2026) :
+             le Conservatoire ou l'admin demande une précision, l'auteur répond ; chacun est prévenu. fil: [{ par, parNom, texte, le }] */
   if (parts[0] === "signalements" && !sess.temporaire) {
     const id = parts[1], lecteur = peut(sess, "suivi");
     const noms = Object.fromEntries((await stock.lireCollection("membres")).map((d) => [d.id, d.data.nom]));
@@ -1130,6 +1132,34 @@ async function api(req, res, parts, sess) {
       await stock.ecrireDoc("_signalements", nid, doc); prevenir("_signalements");
       lecteursTaris(sess.membre).then((l) => notifs.notifier(l, { titre: "📖 Erreur signalée", texte: (noms[sess.membre] || "Un membre") + " · " + doc.titre + (doc.libelle ? ", " + doc.libelle.toLowerCase() : "") + " : " + texte.slice(0, 100), url: "/#messages" })).catch((e) => console.error(e));
       return json(res, 200, { ok: true, id: nid });
+    }
+    if (id && parts[2] === "message" && req.method === "POST") {
+      const d = nomValide(id) ? await stock.lireDoc("_signalements", id) : null;
+      if (!d) return json(res, 404, { code: "not_found", message: "Ce signalement n’existe plus." });
+      const auteur = d.auteur === sess.membre;
+      if (!auteur && !lecteur) return json(res, 403, { code: "invalid_argument", message: "Réservé à l’auteur du signalement et au Conservatoire." });
+      const texte = String((await lireCorps(req)).texte || "").trim().slice(0, 1000);
+      if (!texte) return json(res, 400, { code: "court", message: "Écrivez votre message avant d’envoyer." });
+      const fil = Array.isArray(d.fil) ? d.fil : [];
+      if (fil.length >= 60) return json(res, 409, { code: "plein", message: "Cet échange est complet." });
+      if (auteur && tropDenvois(sess.membre)) return json(res, 429, { code: "trop", message: "Trop d’envois rapprochés : réessayez dans une heure." });
+      const parNom = noms[sess.membre] || sess.membre;
+      await sousVerrou("_signalements/" + id, async () => {
+        const x = await stock.lireDoc("_signalements", id);
+        if (!x) return;
+        x.fil = (Array.isArray(x.fil) ? x.fil : []).concat([{ par: sess.membre, parNom, texte, le: Date.now() }]);
+        await stock.ecrireDoc("_signalements", id, x);
+      });
+      prevenir("_signalements");
+      const sujet = d.titre + (d.libelle ? ", " + d.libelle.toLowerCase() : "");
+      if (!auteur) notifs.notifier([d.auteur], { titre: "📖 Question sur votre signalement", texte: parNom + " · " + sujet + " : " + texte.slice(0, 120), url: "/#moi" }).catch((e) => console.error(e));
+      else {
+        // L'auteur répond : on prévient ceux du Conservatoire qui lui ont écrit (sinon tout le Conservatoire).
+        const ecrit = [...new Set(fil.map((m) => m.par).filter((p) => p && p !== sess.membre))];
+        (ecrit.length ? Promise.resolve(ecrit) : lecteursTaris(sess.membre))
+          .then((l) => notifs.notifier(l, { titre: "💬 Réponse sur un signalement", texte: parNom + " · " + sujet + " : " + texte.slice(0, 120), url: "/#messages" })).catch((e) => console.error(e));
+      }
+      return json(res, 200, { ok: true });
     }
     if (id && req.method === "PATCH") {
       if (!lecteur || !nomValide(id)) return json(res, 403, { code: "invalid_argument", message: "Réservé au Conservatoire." });

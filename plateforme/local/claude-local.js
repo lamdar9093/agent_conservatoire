@@ -139,7 +139,9 @@
     liste: function (type, ids) { return appel("GET", type + (ids && ids.length ? "?ids=" + ids.join(",") : "")); },
     envoyer: function (type, data) { return appel("POST", type, data); },
     maj: function (type, id, data) { return appel("PATCH", type + "/" + encodeURIComponent(id), data); },
-    retirer: function (type, id) { return appel("DELETE", type + "/" + encodeURIComponent(id)); }
+    retirer: function (type, id) { return appel("DELETE", type + "/" + encodeURIComponent(id)); },
+    /* Échange écrit sur un signalement (le Conservatoire demande une précision, l'auteur répond). */
+    message: function (type, id, data) { return appel("POST", type + "/" + encodeURIComponent(id) + "/message", data); }
   });
 
   /* Programme de chant des répétitions et dahiras (voir serveur.mjs : le dieuwrigne décide, le Conservatoire propose) */
