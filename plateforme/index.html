@@ -6001,7 +6001,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (!moi || statutMembre(moi) !== "actif" || !(moi.k1 || moi.k2)) return "";
     var l = prochainesRepetitions().filter(function (r) { return r.date <= isoPlus(today(), 7) && (r.type === "rg" ? (moi.k1 || moi.k2) : moi[r.type]) && !progDe(r.id).annulee; }).slice(0, 3);
     if (!l.length) return "";
-    return '<section class="panel jp"><h2>Mes prochaines répétitions</h2><p class="muted">Un retard ou un empêchement ? Prévenez ici plutôt que dans le groupe WhatsApp : seuls le Conservatoire et la Discipline le voient.</p><div class="jp-liste">' +
+    return '<section class="panel jp"><h2>Mes prochaines répétitions</h2><p class="muted">Un retard ou un empêchement ? Prévenez le ici.</p><div class="jp-liste">' +
       l.map(function (r) {
         var p = progDe(r.id), x = maPrevenance(r.id), f = prevForm && prevForm.rep === r.id ? prevForm : null;
         var h = '<div class="jp-rep' + (x ? " " + x.statut : "") + '"><div class="jp-tete">' + dateBloc(r.date) + '<span class="jp-titre"><b>' + esc(TYPES[r.type]) + "</b><small>" + esc(jourLong(r.date).replace(/ \d{4}$/, "")) + (p.horaire ? " · " + esc(p.horaire) : "") + "</small></span></div>";
