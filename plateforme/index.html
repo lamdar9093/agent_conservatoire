@@ -6058,7 +6058,8 @@ a.ev-pour:hover { text-decoration: underline; }
   /* Place pas encore attribuée (reprise de la photo) : « ?S Boucar », le nom tel qu'il est noté sur la photo. */
   function estPlaceVide(id) { return String(id).charAt(0) === "?"; }
   function nomPlace(id) { return estPlaceVide(id) ? id.slice(1) : nomPar(id, ""); }
-  function gereDispo(k) { return peutModifier || (!!moiCourant && (reglagesKourels.dieuwrigne || {})[k === "k2" ? "k2" : "k1"] === moiCourant); }
+  /* Qui change la disposition : tout le Conservatoire (dieuwrignes compris) et l'admin (demande de l'utilisateur, 13 décembre 2026). */
+  function gereDispo(k) { return peutSuivi || peutModifier || (!!moiCourant && (reglagesKourels.dieuwrigne || {})[k === "k2" ? "k2" : "k1"] === moiCourant); }
   function aPlacerDispo(k, ordre) {
     return Object.keys(membres).map(function (id) { return membres[id]; }).filter(function (m) { return dansKourelDispo(m, k) && ordre.indexOf(m.id) < 0; }).sort(triNom);
   }

@@ -39,7 +39,7 @@ const TYPES = {
    - admin         : tout (accès des membres, numéros WhatsApp, membres, rappels, dahira, khassidas, réglages) */
 const ROLES = { membre: new Set(), conservatoire: new Set(["suivi"]), admin: null };
 // Collection -> permission nécessaire pour la modifier et la lire en entier (sinon : administrateur seulement).
-const PERMISSION_COLLECTION = { seances: "suivi", evaluations: "suivi", evenementsDahira: "suivi" };
+const PERMISSION_COLLECTION = { seances: "suivi", evaluations: "suivi", evenementsDahira: "suivi", dispositions: "suivi" };
 const roleDe = (sess) => (sess.admin ? "admin" : sess.conservatoire ? "conservatoire" : "membre");
 const peut = (sess, perm) => { const r = ROLES[roleDe(sess)]; return r === null || (!!perm && r.has(perm)); };
 // Collections lisibles par un membre (les autres sont réservées à l'administrateur).
@@ -1639,8 +1639,8 @@ async function api(req, res, parts, sess) {
     gesteDiscipline = req.method === "PATCH" && Object.keys(corps).length > 0 && Object.keys(corps).every((k) => ["discipline", "retardsPrevenus"].includes(k))
       && (sess.discipline || ("discipline" in corps && await peutSanctionner(sess, avantS)));
   }
-  /* Disposition du kourel (dispositions/general|k1|k2 : { ordre }) : le dieuwrigne du kourel (Kourel général : celui du Kourel 1)
-     et l'admin la changent ; l'auteur et la date sont notés par le serveur (demande de l'utilisateur, 12 décembre 2026). */
+  /* Disposition du kourel (dispositions/general|k1|k2 : { ordre }) : tout le Conservatoire (dieuwrignes compris) et l'admin la changent
+     (PERMISSION_COLLECTION, demande de l'utilisateur, 13 décembre 2026) ; l'auteur et la date sont notés par le serveur. */
   if (col === "dispositions" && (!/^(general|k1|k2)$/.test(id || "") || req.method === "PATCH")) return json(res, 400, { code: "invalid_argument" });
   const gesteDieuwrigne = !sess.admin && ((col === "programmes" && await gereRepetition(sess, id))
     || (col === "dispositions" && await decideChant(sess, { k: id === "k2" ? "k2" : "k1" })));
