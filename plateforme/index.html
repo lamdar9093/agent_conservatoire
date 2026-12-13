@@ -6016,7 +6016,7 @@ a.ev-pour:hover { text-decoration: underline; }
           h += '<div class="jp-fait"><span>' + (x.statut === "retard" ? "🟡 Vous avez prévenu : <b>retard</b>" : "🔴 Vous avez prévenu : <b>absent</b>") + (texteMotifPrev(x) ? " · " + esc(texteMotifPrev(x)) : "") + "</span>" +
             '<span class="jp-actions"><button type="button" class="linkish" data-jp-ouvrir="' + esc(r.id + "|" + x.statut) + '">Modifier</button><button type="button" class="linkish" data-jp-retirer="' + esc(r.id) + '">Finalement je viens à l’heure</button></span></div>';
         } else {
-          h += '<div class="row jp-btns"><button type="button" class="btn" data-jp-ouvrir="' + esc(r.id) + '|retard">Je serai en retard</button><button type="button" class="btn" data-jp-ouvrir="' + esc(r.id) + '|absence">Je ne pourrai pas venir</button></div>';
+          h += '<div class="row jp-btns"><button type="button" class="btn" data-jp-ouvrir="' + esc(r.id) + '|retard">Je serai en retard</button><button type="button" class="btn" data-jp-ouvrir="' + esc(r.id) + '|absence">Je ne serai pas dispo</button></div>';
         }
         return h + "</div>";
       }).join("") + "</div></section>";
