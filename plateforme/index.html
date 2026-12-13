@@ -5995,7 +5995,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function prevenancesDe(repId) { return Object.keys(prevenances).map(function (k) { return prevenances[k]; }).filter(function (x) { return x.rep === repId; }); }
   function maPrevenance(repId) { return prevenances[repId + "~" + moiCourant] || null; }
   function texteMotifPrev(x) { return [x.motif === "Autre" && x.note ? x.note : x.motif, x.statut === "retard" && x.heure ? "vers " + x.heure : "", x.motif !== "Autre" && x.note ? "« " + x.note + " »" : ""].filter(Boolean).join(", "); }
-  /* Mon espace : mes prochaines répétitions (7 jours), avec « Je serai en retard » / « Je ne pourrai pas venir ». */
+  /* Mon espace : mes prochaines répétitions (7 jours), avec « Je serai en retard » / « Je ne serai pas dispo ». */
   function blocJePreviens() {
     var moi = membres[moiCourant];
     if (!moi || statutMembre(moi) !== "actif" || !(moi.k1 || moi.k2)) return "";
