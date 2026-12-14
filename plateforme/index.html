@@ -543,6 +543,8 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .wa-detail .wa-bulle { max-width: none; }
 .wa-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px; }
 .wa-opts .toggle { font-size: 13px; }
+.wa-liste-k { display: grid; gap: 10px; margin-top: 10px; }
+.wa-liste-k .wa-bulle { max-width: none; max-height: 300px; overflow-y: auto; }
 .dp-onglets { margin-top: 0; }
 .dp-options { display: grid; gap: 10px; width: 100%; max-width: 520px; text-align: left; }
 .dp-option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -6145,13 +6147,40 @@ a.ev-pour:hover { text-decoration: underline; }
     });
     return out;
   }
+  /* Liste du kourel à copier (demande de l'utilisateur, 13 décembre 2026) : Kourel 1, Kourel 2 ou Général (les deux),
+     membres rangés par nom, numérotés. Les membres en pause : au choix (« Inclure les membres en pause », marqués « en pause ») ;
+     ceux qui ont quitté le kourel n'y sont jamais. */
+  var waListeK = (function () { try { var v = localStorage.getItem("wa-liste-k"); return /^(k1|k2|gen)$/.test(v || "") ? v : "gen"; } catch (e) { return "gen"; } })();
+  var waListePause = (function () { try { return localStorage.getItem("wa-liste-pause") === "1"; } catch (e) { return false; } })();
+  function voitListeWa() { return peutSuivi || peutModifier || ["k1", "k2"].some(function (k) { return !!moiCourant && (reglagesKourels.dieuwrigne || {})[k] === moiCourant; }); }
+  function membresListeK(k, statuts) {
+    var ks = kourelsDe(k === "gen" ? "general" : k);
+    return Object.keys(membres).map(function (id) { return membres[id]; })
+      .filter(function (m) { return statuts.indexOf(statutMembre(m)) > -1 && ks.some(function (x) { return m[x]; }); }).sort(triNom);
+  }
+  function texteListeK(k) {
+    var l = membresListeK(k, waListePause ? ["actif", "pause"] : ["actif"]), nom = k === "gen" ? "Kourel général" : TYPES[k];
+    return "*" + nom + "* · " + l.length + " membre" + (l.length > 1 ? "s" : "") + "\n\n" +
+      l.map(function (m, i) { return (i + 1) + ". " + m.nom + (statutMembre(m) === "pause" ? " _(en pause)_" : ""); }).join("\n");
+  }
+  function sectionListeK() {
+    var pause = membresListeK(waListeK, ["pause"]).length;
+    return '<section class="panel wa-section"><h2>Liste du kourel</h2><p class="muted">Les membres rangés par nom et numérotés, prêts à coller dans WhatsApp.</p>' +
+      '<div class="wa-liste-k"><span class="seg seg-full kh-filtre" role="group" aria-label="Kourel">' +
+      GROUPES_K.map(function (g) { return '<button type="button" data-wa-liste="' + g[0] + '" aria-pressed="' + (waListeK === g[0]) + '">' + g[1] + "</button>"; }).join("") + "</span>" +
+      '<div class="wa-opts" role="group" aria-label="À inclure dans la liste"><span class="dp-lbl">Inclure</span>' +
+        '<button type="button" class="toggle" data-wa-liste-pause aria-pressed="' + waListePause + '">' + (waListePause ? "✓ " : "") + "Les membres en pause" + (pause ? " (" + pause + ")" : "") + "</button></div>" +
+      '<div class="wa-bulle">' + waHtml(texteListeK(waListeK)) + "</div>" +
+      '<div class="row"><button type="button" class="btn primary" data-wa-liste-copier>Copier la liste</button></div>' +
+      '<textarea class="copy" id="wa-liste-texte" readonly hidden aria-label="Liste à copier"></textarea></div></section>';
+  }
   function nbMessagesWa() { return messagesWa().filter(function (x) { return x.sorte === "rep" && !x.fait; }).length; }
   function carteMessagesWa() {
     var l = messagesWa();
-    if (!l.length && !peutModifier) return "";
+    if (!l.length && !peutModifier && !voitListeWa()) return "";
     var n = nbMessagesWa();
     return '<a class="chartes-lien wa-lien' + (n ? " aud-neuf" : "") + '" href="#messages-wa"><span class="wa-lien-ico" aria-hidden="true">💬</span><span><b>Messages WhatsApp' +
-      (n ? ' <span class="pill p">' + n + " à envoyer</span>" : "") + "</b><small>Rappels des répétitions, dahira, événements, bilan : tous ici, prêts à copier</small></span><span aria-hidden=\"true\">›</span></a>";
+      (n ? ' <span class="pill p">' + n + " à envoyer</span>" : "") + "</b><small>Rappels, dahira, événements, bilan, liste du kourel : tout ici, prêt à copier</small></span><span aria-hidden=\"true\">›</span></a>";
   }
   function vueMessagesWa() {
     var l = messagesWa();
@@ -6176,12 +6205,20 @@ a.ev-pour:hover { text-decoration: underline; }
     html += section("Événements", "Ramadan, Magal, Gamou… : dates, lieu, dahiras à venir.", l.filter(function (x) { return x.sorte === "ev"; }));
     if (peutModifier) html += '<section class="panel wa-section"><h2>Bilan des présences</h2><p class="muted">Le message du bilan dépend de la période et du kourel choisis : il se prépare dans l’onglet Bilan.</p>' +
       '<div class="row"><button type="button" class="btn" data-wa-bilan>Préparer le bilan ›</button></div></section>';
-    if (!l.length && !peutModifier) html += '<div class="empty">Aucun message à envoyer pour le moment.</div>';
+    if (voitListeWa()) html += sectionListeK();
+    if (!l.length && !peutModifier && !voitListeWa()) html += '<div class="empty">Aucun message à envoyer pour le moment.</div>';
     app.innerHTML = html;
   }
   function clicMessagesWa(b) {
     var d = b.dataset;
     if (d.dzOpt) { dzOpts[d.dzOpt] = !dzOpts[d.dzOpt]; try { localStorage.setItem("wa-dahira-opts", JSON.stringify(dzOpts)); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
+    if (d.waListe) { waListeK = d.waListe; try { localStorage.setItem("wa-liste-k", waListeK); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
+    if (d.waListePause !== undefined) { waListePause = !waListePause; try { localStorage.setItem("wa-liste-pause", waListePause ? "1" : "0"); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
+    if (d.waListeCopier !== undefined) {
+      var lt = texteListeK(waListeK), lta = document.getElementById("wa-liste-texte");
+      try { navigator.clipboard.writeText(lt).then(function () { toast("Liste copiée : collez-la où vous voulez."); }, function () { montrer(lta, lt); }); } catch (e) { montrer(lta, lt); }
+      return true;
+    }
     if (d.waOuvrir) { waOuvert = waOuvert === d.waOuvrir ? null : d.waOuvrir; afficher(); return true; }
     if (d.waCopier) {
       var x = messagesWa().filter(function (y) { return y.cle === d.waCopier; })[0], ta = document.getElementById("wa-texte");
