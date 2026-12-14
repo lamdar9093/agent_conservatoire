@@ -1839,7 +1839,9 @@ a.ev-pour:hover { text-decoration: underline; }
     var passees = seances.filter(function (x) { return momentSeance(x) === "passee"; });
     var kS = function (x) { return groupeK(x.type); };
     var presents = kPresents([].concat(reps.map(kS), seances.map(kS))), actif = kActif(presents);
-    var repsK = reps.filter(function (r) { return actif === "tout" || kS(r) === actif; });
+    var repsTous = reps.filter(function (r) { return actif === "tout" || kS(r) === actif; });
+    /* Les répétitions annulées ne prennent plus la place des prochaines : elles vont dans « Annulées », en bas. */
+    var repsK = repsTous.filter(function (r) { return !progDe(r.id).annulee; }), repsAnn = repsTous.filter(function (r) { return progDe(r.id).annulee; });
     html += '<section class="prg-intro"><h1>Répétitions</h1></section>' + aFaire +
       '<span class="seg seg-full rep-onglets" role="group" aria-label="Répétitions">' +
         '<button type="button" data-rep-onglet="avenir" aria-pressed="' + (repOnglet === "avenir") + '">À venir' + (repsK.length ? " · " + repsK.length : "") + "</button>" +
@@ -1880,7 +1882,7 @@ a.ev-pour:hover { text-decoration: underline; }
       };
       var carte = function (r) {
         var c = carteRepetition({ sorte: "rep", date: r.date, k: r.type, cle: "rep-" + r.id, p: progDe(r.id) });
-        return c.replace(/<\/article>$/, blocOntPrevenu(r.id) + gestion(r) + "</article>");
+        return c.replace(/<\/article>$/, (progDe(r.id).annulee ? "" : blocOntPrevenu(r.id)) + gestion(r) + "</article>");
       };
       /* Rangées par kourel ; pas de titre de groupe : chaque carte porte déjà son kourel en titre et sa couleur. */
       html += '<div class="rep-avenir">' + (repsK.length ? groupesK(repsK, kS, function (l) { return l.map(carte).join(""); }, ["sans-titre"], actif)
@@ -1902,6 +1904,7 @@ a.ev-pour:hover { text-decoration: underline; }
         }
         html += "</div>";
       }
+      if (repsAnn.length) html += '<h3 class="group">Annulées</h3><div class="rep-avenir rep-annulees">' + repsAnn.map(carte).join("") + "</div>";
     } else {
       html += '<div class="seances-tete rep-passees-tete"><p class="muted">Les présences de chaque répétition, de la plus récente à la plus ancienne.</p>' +
         (peutSuivi && !formSeance ? '<button type="button" class="btn ghost small" data-action="seance-form">+ Séance d’une autre date</button>' : "") + "</div>" + formHTML;
@@ -2375,6 +2378,19 @@ a.ev-pour:hover { text-decoration: underline; }
       var ty = j === 4 ? "k1" : j === 5 ? "k2" : (j === 0 && dernierDimancheDuMois(d)) ? "rg" : null;
       if (ty && !(programmes[d + "-" + ty] || {}).masquee) l.push({ id: d + "-" + ty, date: d, type: ty });
     }
+    /* Une répétition annulée laisse sa place (demande de l'utilisateur, 14 décembre 2026) : si toutes celles d'un kourel
+       dans les prochains jours sont annulées, on va chercher sa prochaine vraie répétition (jusqu'à 45 jours). */
+    ["k1", "k2", "rg"].forEach(function (ty) {
+      var miens = l.filter(function (r) { return r.type === ty; });
+      if (!miens.length || miens.some(function (r) { return !(programmes[r.id] || {}).annulee; })) return;
+      for (var k = 9; k <= 45; k++) {
+        var dk = isoPlus(t, k), jk = asDate(dk).getDay();
+        var tk = jk === 4 ? "k1" : jk === 5 ? "k2" : (jk === 0 && dernierDimancheDuMois(dk)) ? "rg" : null, pk = programmes[dk + "-" + ty] || {};
+        if (tk !== ty || pk.masquee) continue;
+        l.push({ id: dk + "-" + ty, date: dk, type: ty });
+        if (!pk.annulee) break;
+      }
+    });
     var deja = {};
     l.forEach(function (r) { deja[r.id] = true; });
     Object.keys(programmes).forEach(function (id) {
@@ -4437,11 +4453,13 @@ a.ev-pour:hover { text-decoration: underline; }
   function sectionProgrammeRepetitions(presents, actif) {
     var reps = evenementsAVenir().filter(function (x) { return x.sorte === "rep"; }), kR = function (x) { return groupeK(x.k); };
     if (!presents) { presents = kPresents(reps.map(kR)); actif = kActif(presents); }
-    var repsK = reps.filter(function (x) { return actif === "tout" || kR(x) === actif; });
+    var repsTous = reps.filter(function (x) { return actif === "tout" || kR(x) === actif; });
+    var repsK = repsTous.filter(function (x) { return !x.p.annulee; }), repsAnn = repsTous.filter(function (x) { return x.p.annulee; });
     return '<section class="rep-prog"><div class="seances-tete"><h2>Programme des répétitions</h2><p class="muted">' +
       (peutSuivi ? "Le dieuwrigne de chaque kourel retient les khassidas, avec leur ère ; les autres membres du Conservatoire proposent." : "Ce que votre kourel répétera. Vous pouvez proposer un khassida : le dieuwrigne décide.") +
       '</p></div><div class="rep-prog-liste">' + (repsK.length ? groupesK(repsK, kR, function (l) { return l.map(carteRepetition).join(""); }, presents, actif)
-        : '<div class="prg-vide-col">Aucune répétition dans les prochains jours.</div>') + "</div></section>";
+        : '<div class="prg-vide-col">Aucune répétition dans les prochains jours.</div>') + "</div>" +
+      (repsAnn.length ? '<h3 class="group">Annulées</h3><div class="rep-prog-liste rep-annulees">' + repsAnn.map(carteRepetition).join("") + "</div>" : "") + "</section>";
   }
   function vueRepetitionsMembre() {
     var reps = evenementsAVenir().filter(function (x) { return x.sorte === "rep"; }), presents = kPresents(reps.map(function (x) { return groupeK(x.k); })), actif = kActif(presents);
