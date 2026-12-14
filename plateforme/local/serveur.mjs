@@ -676,6 +676,42 @@ async function annoncerRepetition(ev) {
   await notifs.notifier(dest, { ...msg, texte: (msg.texte + pour).slice(0, 180), url: "/#seances" });
 }
 
+/* Kourel général à la place du Kourel 1 ou 2 : les membres des deux kourels sont prévenus une minute après (le temps de se raviser). */
+const HORAIRES_REP = { k1: "18h - 21h", k2: "18h - 21h" };
+/* Les retards et absences déjà signalés (« Je préviens ») suivent la répétition : du kourel vers la générale, et retour
+   (au retour, seulement ceux venus du kourel : depuis). */
+async function deplacerPrevenances(de, vers) {
+  let n = 0;
+  for (const d of await stock.lireCollection("prevenances")) {
+    if (d.data.rep !== de || (vers.endsWith("-rg") ? false : d.data.depuis !== vers)) continue;
+    const { depuis, ...reste } = d.data;
+    await stock.ecrireDoc("prevenances", vers + "~" + d.data.membre, { ...reste, rep: vers, type: vers.slice(11), ...(vers.endsWith("-rg") ? { depuis: de } : {}) });
+    await stock.supprimerDoc("prevenances", d.id); n++;
+  }
+  if (n) prevenir("prevenances");
+}
+const remplAAnnoncer = new Map();
+function annoncerRemplacement(kid, sorte, auteur) {
+  const avant = remplAAnnoncer.get(kid);
+  if (avant) { clearTimeout(avant.minuteur); remplAAnnoncer.delete(kid); if (avant.sorte !== sorte) return; }
+  const minuteur = setTimeout(async () => {
+    remplAAnnoncer.delete(kid);
+    try {
+      const date = kid.slice(0, 10), k = kid.slice(11), pk = (await stock.lireDoc("programmes", kid)) || {}, pg = (await stock.lireDoc("programmes", date + "-rg")) || {};
+      if (sorte === "general" ? !pk.remplaceePar : !!pk.remplaceePar) return;
+      const membres = new Map((await stock.lireCollection("membres")).map((d) => [d.id, d.data]));
+      const dest = (await stock.lireCollection("_comptes")).map((x) => x.id).filter((cid) => cid !== auteur && actif(membres.get(cid)) && !!(membres.get(cid).k1 || membres.get(cid).k2));
+      const jour = new Date(date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+      const evt = sorte === "general" && pg.evenement ? await stock.lireDoc("evenementsDahira", pg.evenement) : null;
+      const msg = sorte === "general"
+        ? { titre: "🔁 Kourel général à la place du " + NOMS_SEANCES[k], texte: jour + (pg.horaire ? ", " + pg.horaire : "") + " : les deux kourels répètent ensemble." + (evt && !evt.annule ? " Pour préparer : " + evt.titre + "." : "") }
+        : { titre: "↩️ " + NOMS_SEANCES[k] + " comme prévu", texte: jour + " : finalement, c’est la répétition du " + NOMS_SEANCES[k] + " (pas le Kourel général)." };
+      await notifs.notifier(dest, { ...msg, texte: msg.texte.slice(0, 180), url: "/#seances" });
+    } catch (e) { console.error(e); }
+  }, Number(process.env.DELAI_NOTIF_REPETITION || 60000));
+  remplAAnnoncer.set(kid, { sorte, minuteur });
+}
+
 /* --- Événements (Ramadan, Magal, Gamou, Kazu Rajab…) : demandes de l'utilisateur, 7 décembre 2026 ---
    evenementsDahira/{id} = { titre, date, fin (dernier jour, facultatif : Ramadan…), horaire, lieu, mot, annule, motifAnnulation, creePar, creeParNom, creeLe }
    Un événement est un contenant : ses répétitions et ses dahiras (par les dates, ou rattachées : programmes/….evenement) s'y rangent
@@ -1381,6 +1417,45 @@ async function api(req, res, parts, sess) {
      sur la plateforme qu'il sera en retard ou absent à une répétition à venir de son kourel. prevenances/{répétition~membre} =
      { rep, date, type, membre, nom, statut: retard | absence, motif, note, heure, le }. Seuls lui, le Conservatoire, la Discipline
      et l'admin le voient ; l'appel en tient compte. POST pour prévenir (ou changer), DELETE pour retirer. --- */
+  /* --- Kourel général à la place du Kourel 1 ou 2 (demande de l'utilisateur, 14 décembre 2026) ---
+     POST repetitions/<AAAA-MM-JJ>-<k1|k2>/remplacer { general: true|false, evenement }
+     Le jeudi du Kourel 1 (ou le vendredi du Kourel 2) devient une répétition du Kourel général : même jour, même heure, même lieu.
+     Ce n'est ni une annulation ni un déplacement : programmes/<date>-rg = { extra, remplace: "k1"|"k2", … } et la fiche du kourel
+     reçoit { annulee: true, remplaceePar: "<date>-rg" } (elle disparaît des listes). Décident : l'admin et le dieuwrigne du kourel
+     remplacé (le Kourel général reste dirigé par le dieuwrigne du Kourel 1). Les deux kourels sont prévenus une minute après ;
+     un retour en arrière dans la minute ne prévient personne. */
+  if (parts[0] === "repetitions" && parts[2] === "remplacer" && req.method === "POST") {
+    const m = /^(\d{4}-\d{2}-\d{2})-(k1|k2)$/.exec(parts[1] || "");
+    if (!m || m[1] < jourLocal()) return json(res, 400, { code: "invalid_argument", message: "Répétition inconnue ou passée." });
+    if (!(await decideChant(sess, { k: m[2] }))) return json(res, 403, { code: "invalid_argument", message: "Réservé à l’admin et au dieuwrigne de ce kourel." });
+    const kid = parts[1], gid = m[1] + "-rg", c = await lireCorps(req);
+    const nom = ((await stock.lireDoc("membres", sess.membre)) || {}).nom || sess.membre;
+    const r = await sousVerrou("programmes/" + m[1], async () => {
+      const pk = (await stock.lireDoc("programmes", kid)) || {}, pg = await stock.lireDoc("programmes", gid);
+      if (c.general) {
+        if (pk.remplaceePar) return { ok: true };
+        if (pk.annulee) return { code: 409, message: "Cette répétition est annulée : rétablissez-la d’abord." };
+        if (pg && !pg.annulee && !pg.masquee) return { code: 409, message: "Il y a déjà une répétition du Kourel général ce jour-là." };
+        const ev = typeof c.evenement === "string" && nomValide(c.evenement) ? c.evenement : (pk.evenement || "");
+        // Le mot du rappel : celui déjà écrit pour le kourel, sinon aucun (le mot par défaut de la générale parle de la dernière répétition avant la prestation).
+        await stock.ecrireDoc("programmes", gid, { horaire: pk.horaire || HORAIRES_REP[m[2]], lieu: pk.lieu || null, evenement: ev, extra: true, exceptionnelle: false, note: pk.note != null ? pk.note : "",
+          remplace: m[2], remplacePar: sess.membre, remplaceParNom: nom, remplaceLe: Date.now() });
+        await stock.ecrireDoc("programmes", kid, { ...pk, annulee: true, remplaceePar: gid, deplaceeVers: null });
+        await deplacerPrevenances(kid, gid);
+        return { ok: true, sorte: "general" };
+      }
+      if (!pk.remplaceePar) return { ok: true };
+      if (pg && pg.remplace === m[2]) await stock.supprimerDoc("programmes", gid);
+      const { remplaceePar, ...reste } = pk;
+      await stock.ecrireDoc("programmes", kid, { ...reste, annulee: false });
+      await deplacerPrevenances(gid, kid);
+      return { ok: true, sorte: "retour" };
+    });
+    if (r.code) return json(res, r.code, { code: "conflit", message: r.message });
+    prevenir("programmes");
+    if (r.sorte) annoncerRemplacement(kid, r.sorte, sess.membre);
+    return json(res, 200, { ok: true });
+  }
   if (parts[0] === "prevenances" && req.method !== "GET") {
     const rid = parts[1] || "", m = /^(\d{4}-\d{2}-\d{2})-(k1|k2|rg)$/.exec(rid);
     if (!m || parts.length !== 2) return json(res, 400, { code: "invalid_argument" });
