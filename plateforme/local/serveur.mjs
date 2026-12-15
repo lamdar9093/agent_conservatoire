@@ -1576,6 +1576,39 @@ async function api(req, res, parts, sess) {
       return json(res, 200, { ok: true, message: r.m });
     }
 
+    /* Réaction à un message de l'échange (demande de l'utilisateur, 15 décembre 2026) : 😂 ❤️ 🔥 🙏, une par personne et par
+       message ; le même emoji la retire. cible : "e" (le Tari), "v" (la réponse du Conservatoire) ou l'id d'un message.
+       L'auteur du message est prévenu la première fois que quelqu'un y réagit (pas à chaque changement). */
+    if (b === "reaction") {
+      const d0 = await stock.lireDoc("taris", a), c = await lireCorps(req);
+      if (!d0) return json(res, 404, { code: "not_found", message: "Ce Tari n’existe plus." });
+      const proprio = d0.membre === sess.membre;
+      if (!proprio && !peut(sess, "suivi")) return json(res, 403, { code: "invalid_argument", message: "Seuls le membre et le Conservatoire réagissent ici." });
+      const EMOJIS = ["😂", "❤️", "🔥", "🙏"], emoji = EMOJIS.includes(c.emoji) ? c.emoji : "", cible = String(c.cible || "");
+      if (!emoji || !/^(e|v|[\w-]{1,40})$/.test(cible)) return json(res, 400, { code: "invalid_argument", message: "Réaction inconnue." });
+      const r = await sousVerrou(a, async () => {
+        const d = await stock.lireDoc("taris", a), envois = (d && d.envois) || [], e = envois.filter((x) => x.id === c.envoi)[0];
+        if (!e) return { erreur: 404, code: "not_found", message: "Ce message n’existe plus." };
+        const m = cible === "e" || cible === "v" ? null : (e.reponses || []).filter((x) => x.id === cible)[0];
+        if ((cible === "v" && !e.verdict) || (cible !== "e" && cible !== "v" && !m)) return { erreur: 404, code: "not_found", message: "Ce message n’existe plus." };
+        const auteur = cible === "e" ? d.membre : cible === "v" ? e.par : m.par;
+        const reac = { ...(e.reactions || {}) }, l = { ...(reac[cible] || {}) }, avant = l[sess.membre] || "";
+        if (avant === emoji) delete l[sess.membre]; else l[sess.membre] = emoji;
+        if (Object.keys(l).length) reac[cible] = l; else delete reac[cible];
+        e.reactions = reac;
+        await stock.ecrireDoc("taris", a, { ...d, envois });
+        return { d, e, auteur, premiere: !avant && !!l[sess.membre], emoji: l[sess.membre] || "" };
+      });
+      if (r.erreur) return json(res, r.erreur, { code: r.code, message: r.message });
+      prevenir("taris");
+      if (r.premiere && r.auteur && r.auteur !== sess.membre) {
+        const quoi = cible === "e" ? "votre Tari" : cible === "v" ? "votre réponse" : "votre message";
+        notifs.notifier([r.auteur], { titre: r.emoji + " Tari" + (r.e.titre ? " · " + r.e.titre : ""), texte: moiNom + " a réagi " + r.emoji + " à " + quoi + ".",
+          url: "/#tari/" + encodeURIComponent(r.d.seance) + (r.auteur === r.d.membre ? "" : "/" + encodeURIComponent(r.d.membre)) }).catch((er) => console.error(er));
+      }
+      return json(res, 200, { ok: true, emoji: r.emoji });
+    }
+
     if (b === "prise" || b === "verdict") {
       if (!peut(sess, "suivi")) return json(res, 403, { code: "invalid_argument", message: "Réservé au Conservatoire." });
       const docId = a, c = await lireCorps(req);

@@ -187,6 +187,8 @@
     liberer: function (dossier) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/prise", { liberer: true }).then(function (r) { rafraichir("taris"); return r; }); },
     repondre: function (dossier, data) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/verdict", data).then(function (r) { rafraichir("taris"); rafraichir("seances"); return r; }); },
     message: function (dossier, data) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/message", data).then(function (r) { rafraichir("taris"); return r; }); },
+    /* Réaction (😂 ❤️ 🔥 🙏) sur un message de l'échange : { envoi, cible: "e" | "v" | id du message, emoji } ; le même emoji la retire. */
+    reaction: function (dossier, data) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/reaction", data).then(function (r) { rafraichir("taris"); return r; }); },
     audio: function (fichier) { return "/api/taris/audio/" + encodeURIComponent(fichier); }
   });
 

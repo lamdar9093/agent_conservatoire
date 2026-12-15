@@ -906,6 +906,25 @@ a.dk-reduire { text-decoration: none; }
 .fil { display: grid; gap: 6px; }
 .fil-msg { justify-self: start; max-width: 85%; min-width: 0; display: grid; gap: 4px; padding: 7px 11px 5px; border: 1px solid var(--rule); border-radius: 4px 16px 16px 16px; background: var(--paper); }
 .fil-msg.moi { justify-self: end; border-color: transparent; border-radius: 16px 4px 16px 16px; background: var(--accent-soft); }
+/* Réactions (😂 ❤️ 🔥 🙏) : la pastille déborde sous la bulle, la barre s'ouvre juste en dessous */
+.fil-msg { position: relative; }
+.fil-msg[data-reac-cle] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fil-msg.a-reac { margin-bottom: 14px; }
+.fil-msg.reac-ouverte { box-shadow: 0 0 0 2px var(--accent-soft); }
+.fil-reac { position: absolute; bottom: -15px; left: 10px; display: inline-flex; align-items: center; gap: 1px; min-height: 26px; padding: 1px 7px; border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(10, 30, 28, 0.14); }
+.fil-reac.moi { border-color: var(--accent); }
+.fil-reac small { margin-left: 3px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+.fil-reagir { position: absolute; top: 50%; right: -42px; width: 34px; height: 34px; margin-top: -17px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); display: grid; place-items: center; cursor: pointer; opacity: 0.75; }
+.fil-reagir svg { width: 22px; height: 22px; }
+.fil-reagir:hover, .fil-reagir:focus-visible { opacity: 1; background: var(--paper); }
+.reac-barre { justify-self: start; display: inline-flex; gap: 2px; padding: 4px; margin-top: -2px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); animation: reac-in 0.16s ease-out; }
+.reac-barre.moi { justify-self: end; }
+.reac-barre button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 25px; line-height: 1; cursor: pointer; transition: transform 0.12s ease; }
+.reac-barre button[aria-pressed="true"] { background: var(--accent-soft); }
+.reac-barre button:active { transform: scale(1.18); }
+@keyframes reac-in { from { opacity: 0; transform: translateY(-4px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .reac-barre { animation: none; } .reac-barre button { transition: none; } }
 .fil-msg.avec-vocal, .fil-msg.tari { width: 85%; }
 .fil-msg.tari.large { width: 100%; max-width: 100%; }
 .fil-msg .lect { background: var(--surface); border-color: transparent; }
@@ -3530,6 +3549,23 @@ a.ev-pour:hover { text-decoration: underline; }
     html.classList.toggle("mode-tari", on);
     if (repere && win) win.scrollBy(0, repere.getBoundingClientRect().top - y0);
   }
+  var hautPlein = { w: 0, h: 0 };
+  function hauteurSansClavier() {
+    var a = document.activeElement, saisie = !!a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
+    if (hautPlein.w !== window.innerWidth) hautPlein = { w: window.innerWidth, h: 0 };
+    if (!saisie || !hautPlein.h) hautPlein.h = Math.max(saisie ? 0 : hautPlein.h, window.innerHeight, document.documentElement.clientHeight);
+    return Math.max(hautPlein.h, window.innerHeight);
+  }
+  /* Le champ où l'on écrit reste visible au-dessus du clavier : pour l'échange, on descend au dernier message (comme WhatsApp). */
+  function garderChampVisible() {
+    var a = document.activeElement, dk = document.getElementById("tari-dock");
+    if (!a || !dk || !dk.contains(a) || !/^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
+    requestAnimationFrame(function () {
+      window.scrollTo(0, 0);
+      if (a.id === "tari-fil") dk.scrollTop = dk.scrollHeight;
+      else { var ra = a.getBoundingClientRect(), rd = dk.getBoundingClientRect(); if (ra.bottom > rd.bottom) dk.scrollTop += ra.bottom - rd.bottom + 8; else if (ra.top < rd.top) dk.scrollTop -= rd.top - ra.top + 8; }
+    });
+  }
   function ajusterLecture() {
     var f = app.querySelector(".lecture-frame");
     if (!f) return;
@@ -3540,7 +3576,9 @@ a.ev-pour:hover { text-decoration: underline; }
     if (cote) { var hh = Math.max(320, window.innerHeight - haut) + "px"; f.style.height = hh; dk.style.height = hh; return; }
     /* Clavier ouvert (iPhone : seule la zone visible rétrécit) : la page du khassida rapetisse et le volet reste juste
        au-dessus du clavier, comme WhatsApp ; il prend au besoin presque toute la place. */
-    var vv = window.visualViewport, h = window.innerHeight, clavier = !!vv && Math.abs(vv.scale - 1) < 0.01 && vv.height < h - 120;
+    /* Sur iPhone (appli de l'écran d'accueil), la hauteur de la fenêtre rapetisse aussi quand le clavier s'ouvre : on compare
+       donc à la hauteur sans clavier, gardée en mémoire (correction du 15 décembre 2026 : le champ restait sous le clavier). */
+    var vv = window.visualViewport, h = window.innerHeight, clavier = !!vv && Math.abs(vv.scale - 1) < 0.01 && vv.height < hauteurSansClavier() - 120;
     if (clavier) h = vv.height;
     if (dk) { dk.style.height = ""; dk.style.maxHeight = clavier && avec ? Math.max(180, h - haut - 48) + "px" : ""; }
     var bas = avec ? dk.offsetHeight : 0;
@@ -3550,8 +3588,16 @@ a.ev-pour:hover { text-decoration: underline; }
   if (window.visualViewport) window.visualViewport.addEventListener("resize", function () {
     if (vue !== "khassida" && vue !== "tari") return;
     ajusterLecture();
-    var a = document.activeElement, dk = document.getElementById("tari-dock");
-    if (a && dk && dk.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName)) requestAnimationFrame(function () { window.scrollTo(0, 0); });
+    garderChampVisible();
+  });
+  /* Au cas où le téléphone ne signale pas l'ouverture du clavier : on réajuste un instant après avoir touché le champ. */
+  document.addEventListener("focusin", function (e) {
+    if ((vue !== "khassida" && vue !== "tari") || !/^(TEXTAREA|INPUT)$/.test(e.target.tagName) || !e.target.closest("#tari-dock")) return;
+    [120, 450].forEach(function (ms) { setTimeout(function () { ajusterLecture(); garderChampVisible(); }, ms); });
+  });
+  document.addEventListener("focusout", function (e) {
+    if ((vue !== "khassida" && vue !== "tari") || !e.target.closest || !e.target.closest("#tari-dock")) return;
+    setTimeout(ajusterLecture, 250);
   });
 
   /* ---------- Khassidas (réglages) ---------- */
@@ -7071,19 +7117,51 @@ a.ev-pour:hover { text-decoration: underline; }
      son vocal), puis les messages de chacun ; en bas, le champ « Écrire un message » avec le micro, qui devient ➤ dès qu'on écrit. */
   var filBrouillon = {};
   var ICO_ENVOYER = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>';
-  function bulleFil(mien, nom, quand, corps, classe) {
-    return '<div class="fil-msg' + (mien ? " moi" : "") + (classe ? " " + classe : "") + '">' + (mien ? "" : '<span class="fil-nom">' + esc(nom) + "</span>") +
-      corps + '<span class="fil-quand">' + esc(quand) + "</span></div>";
+  /* Réactions, comme WhatsApp (demande de l'utilisateur, 15 décembre 2026) : un emoji au lieu d'une réponse, quatre seulement.
+     Toucher un message ouvre la petite barre ; le même emoji une deuxième fois retire la réaction. Sur le dernier message reçu,
+     un petit visage invite à réagir. r = { cle: "docId|envoiId|cible", reac: { membre: emoji }, inviter } */
+  var REACTIONS = ["😂", "❤️", "🔥", "🙏"], reacOuvert = null;
+  var ICO_SOURIRE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c.9 1.2 2 1.8 3.4 1.8s2.5-.6 3.4-1.8"/><circle cx="9.3" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="14.7" cy="10" r=".9" fill="currentColor" stroke="none"/></svg>';
+  function reacHTML(cle, reac) {
+    var ids = Object.keys(reac || {}).filter(function (id) { return REACTIONS.indexOf(reac[id]) > -1; });
+    if (!ids.length) return "";
+    var emojis = REACTIONS.filter(function (x) { return ids.some(function (id) { return reac[id] === x; }); });
+    var qui = ids.map(function (id) { return (id === moiCourant ? "vous" : nomPar(id) || "un membre") + " " + reac[id]; }).join(", ");
+    return '<button type="button" class="fil-reac' + (reac[moiCourant] ? " moi" : "") + '" data-reac-ouvrir="' + esc(cle) + '" title="' + esc(qui) + '" aria-label="Réactions : ' + esc(qui) + '">' +
+      emojis.join("") + (ids.length > 1 ? "<small>" + ids.length + "</small>" : "") + "</button>";
+  }
+  function bulleFil(mien, nom, quand, corps, classe, r) {
+    var avecReac = !!r && Object.keys(r.reac || {}).length > 0;
+    var h = '<div class="fil-msg' + (mien ? " moi" : "") + (classe ? " " + classe : "") + (avecReac ? " a-reac" : "") + (r && reacOuvert === r.cle ? " reac-ouverte" : "") + '"' +
+      (r ? ' data-reac-cle="' + esc(r.cle) + '"' : "") + ">" + (mien ? "" : '<span class="fil-nom">' + esc(nom) + "</span>") +
+      corps + '<span class="fil-quand">' + esc(quand) + "</span>" + (r ? reacHTML(r.cle, r.reac) : "") +
+      (r && r.inviter && !avecReac && reacOuvert !== r.cle ? '<button type="button" class="fil-reagir" data-reac-ouvrir="' + esc(r.cle) + '" aria-label="Réagir avec un emoji">' + ICO_SOURIRE + "</button>" : "") + "</div>";
+    if (r && reacOuvert === r.cle) {
+      var mon = (r.reac || {})[moiCourant];
+      h += '<div class="reac-barre' + (mien ? " moi" : "") + '" role="group" aria-label="Réagir avec un emoji">' + REACTIONS.map(function (x) {
+        return '<button type="button" data-reagir="' + esc(r.cle + "|" + x) + '" aria-pressed="' + (mon === x) + '" aria-label="' + esc(x) + (mon === x ? " (retirer)" : "") + '">' + x + "</button>";
+      }).join("") + "</div>";
+    }
+    return h;
   }
   function conversationTari(membreId, e, docId, avecForm, sauts) {
     var nomM = nomPar(membreId, (membres[membreId] || {}).nom) || "Le membre";
-    var h = bulleFil(membreId === moiCourant, nomM, (membreId === moiCourant ? "Mon Tari · " : "Tari · ") + ilYa(e.le), lecteurHTML(audioUrl(e), e.duree, !sauts, sauts), "tari" + (sauts ? " large" : ""));
+    /* Réactions : seulement dans l'échange en cours (pas dans les envois précédents). Le petit visage : sur le dernier message reçu. */
+    var reacs = e.reactions || {}, auteurs = [membreId].concat(e.verdict ? [e.par] : []).concat((e.reponses || []).map(function (m) { return m.par; }));
+    var cibles = ["e"].concat(e.verdict ? ["v"] : []).concat((e.reponses || []).map(function (m) { return m.id; }));
+    var dernierRecu = -1;
+    auteurs.forEach(function (a, i) { if (a !== moiCourant) dernierRecu = i; });
+    var rx = function (i) {
+      if (!docId || !tarisApi) return null;
+      return { cle: docId + "|" + e.id + "|" + cibles[i], reac: reacs[cibles[i]] || {}, inviter: avecForm && i === dernierRecu && !(i === 0 && sauts) };
+    };
+    var h = bulleFil(membreId === moiCourant, nomM, (membreId === moiCourant ? "Mon Tari · " : "Tari · ") + ilYa(e.le), lecteurHTML(audioUrl(e), e.duree, !sauts, sauts), "tari" + (sauts ? " large" : ""), rx(0));
     if (e.verdict) h += bulleFil(e.par === moiCourant, nomPar(e.par, e.parNom) || "Le Conservatoire", ilYa(e.corrigeLe),
       '<span class="fil-verdict ' + (e.verdict === "maitrise" ? "ok" : "r") + '">' + (e.verdict === "maitrise" ? "✓ Maîtrisé" : "↻ À retravailler") + "</span>" +
-      (e.mot ? '<span class="fil-texte">' + esc(e.mot) + "</span>" : "") + (e.vocal ? lecteurHTML(audioUrl(e.vocal), e.vocal.duree, true) : ""), e.vocal ? "avec-vocal" : "");
-    (e.reponses || []).forEach(function (m) {
+      (e.mot ? '<span class="fil-texte">' + esc(e.mot) + "</span>" : "") + (e.vocal ? lecteurHTML(audioUrl(e.vocal), e.vocal.duree, true) : ""), e.vocal ? "avec-vocal" : "", rx(1));
+    (e.reponses || []).forEach(function (m, j) {
       h += bulleFil(m.par === moiCourant, nomPar(m.par, m.parNom), ilYa(m.le),
-        (m.texte ? '<span class="fil-texte">' + esc(m.texte) + "</span>" : "") + (m.vocal ? lecteurHTML(audioUrl(m.vocal), m.vocal.duree, true) : ""), m.vocal ? "avec-vocal" : "");
+        (m.texte ? '<span class="fil-texte">' + esc(m.texte) + "</span>" : "") + (m.vocal ? lecteurHTML(audioUrl(m.vocal), m.vocal.duree, true) : ""), m.vocal ? "avec-vocal" : "", rx(j + (e.verdict ? 2 : 1)));
     });
     h = '<div class="fil">' + h + "</div>";
     if (!avecForm || !tarisApi || !e.verdict) return h;
@@ -7680,8 +7758,32 @@ a.ev-pour:hover { text-decoration: underline; }
   }
 
   /* ----- Clics ----- */
+  /* Réagir : tout de suite à l'écran, puis enregistré ; en cas d'échec, on revient en arrière. */
+  function reagir(v) {
+    var p = v.split("|"), docId = p[0], envoi = p[1], cible = p[2], emoji = p[3], d = tarisDocs[docId];
+    var e = d && envoisDe(d).filter(function (x) { return x.id === envoi; })[0];
+    reacOuvert = null;
+    if (!e || !moiCourant) { afficher(); return; }
+    var avant = JSON.stringify(e.reactions || {}), reac = JSON.parse(avant), l = reac[cible] || {};
+    if (l[moiCourant] === emoji) delete l[moiCourant]; else l[moiCourant] = emoji;
+    reac[cible] = l; if (!Object.keys(l).length) delete reac[cible];
+    e.reactions = reac; afficher();
+    tarisApi.reaction(docId, { envoi: envoi, cible: cible, emoji: emoji }).catch(function (er) {
+      e.reactions = JSON.parse(avant); afficher();
+      toast(er && er.message ? er.message : "Réaction impossible pour le moment. Réessayez.");
+    });
+  }
+  /* Toucher une bulle (hors bouton, lien ou lecteur) ouvre la barre ; toucher ailleurs la ferme. */
+  app.addEventListener("click", function (e) {
+    if (e.target.closest(".reac-barre, [data-reac-ouvrir]")) return;
+    var bulle = e.target.closest("[data-reac-cle]");
+    if (bulle && !e.target.closest("button, a, input, textarea, select, .lect")) { reacOuvert = reacOuvert === bulle.dataset.reacCle ? null : bulle.dataset.reacCle; afficher(); return; }
+    if (reacOuvert) { reacOuvert = null; afficher(); }
+  });
   function clicTaris(b) {
     var d = b.dataset;
+    if (d.reacOuvrir !== undefined) { reacOuvert = reacOuvert === d.reacOuvrir ? null : d.reacOuvrir; afficher(); return true; }
+    if (d.reagir && tarisApi) { reagir(d.reagir); return true; }
     if (d.lectJouer !== undefined) { var el = b.closest(".lect"); if (el) jouer(el); return true; }
     if (d.lectSaut) { var es = b.closest(".lect"); if (es) sauterLecture(es, Number(d.lectSaut)); return true; }
     if (d.studio) {
