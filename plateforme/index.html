@@ -6284,13 +6284,74 @@ a.ev-pour:hover { text-decoration: underline; }
       '<div class="row"><button type="button" class="btn primary" data-wa-liste-copier>Copier la liste</button></div>' +
       '<textarea class="copy" id="wa-liste-texte" readonly hidden aria-label="Liste à copier"></textarea></div></section>';
   }
+  /* Taris en attente, à relancer dans le groupe (demande de l'utilisateur, 15 décembre 2026) : ceux qui n'ont rien envoyé et ceux
+     « à retravailler » qui n'ont pas renvoyé. Pour le Conservatoire, l'admin et la commission de discipline. Rangés par Tari (la
+     répétition qui l'a demandé), du plus ancien au plus récent, avec la date de la demande et l'échéance. Membres actifs seulement ;
+     un Tari envoyé et pas encore écouté n'y est pas (c'est au Conservatoire de l'écouter). */
+  var waTarisK = (function () { try { var v = localStorage.getItem("wa-taris-k"); return /^(k1|k2|gen)$/.test(v || "") ? v : "tout"; } catch (e) { return "tout"; } })();
+  var waTarisRetard = (function () { try { return localStorage.getItem("wa-taris-retard") === "1"; } catch (e) { return false; } })();
+  function voitTarisWa() { return peutSuivi || peutModifier || estDiscipline; }
+  function tarisARelancer(k, retardSeul) {
+    var t = today(), par = {};
+    tarisDemandes().forEach(function (x) {
+      if ((x.etat !== "attendu" && x.etat !== "retravailler") || statutMembre(x.m) !== "actif") return;
+      var g = groupeK(x.s.type);
+      if (k !== "tout" && g !== k) return;
+      var ech = echeanceTari(x.s), retard = ech < t;
+      if (retardSeul && !retard) return;
+      if (!par[x.s.id]) par[x.s.id] = { s: x.s, ech: ech, retard: retard, g: g, gens: [] };
+      par[x.s.id].gens.push({ m: x.m, etat: x.etat });
+    });
+    return Object.keys(par).map(function (id) { var y = par[id]; y.gens.sort(function (a, b) { return triNom(a.m, b.m); }); return y; })
+      .sort(function (a, b) { return a.s.date < b.s.date ? -1 : a.s.date > b.s.date ? 1 : a.s.type < b.s.type ? -1 : 1; });
+  }
+  function texteTarisWa(k, retardSeul) {
+    var l = tarisARelancer(k, retardSeul), L = [], t = today();
+    var nomK = { k1: "Kourel 1", k2: "Kourel 2", gen: "Kourel général" };
+    L.push("⏳ *TARIS EN ATTENTE" + (nomK[k] ? " · " + nomK[k].toUpperCase() : "") + "*");
+    L.push("_Point du " + jourLong(t).replace(/ \d{4}$/, "").toLowerCase() + "_");
+    L.push("");
+    if (!l.length) {
+      L.push(retardSeul ? "Aucun Tari en retard. Merci à tous !" : "Tous les Taris demandés sont envoyés. Merci à tous !");
+    } else {
+      var groupes = k === "tout" ? GROUPES_K.map(function (g) { return g[0]; }).filter(function (g) { return l.some(function (y) { return y.g === g; }); }) : [k];
+      groupes.forEach(function (g) {
+        if (groupes.length > 1) { L.push("*" + nomK[g] + "*"); L.push(""); }
+        l.filter(function (y) { return y.g === g; }).forEach(function (y) {
+          var tdy = y.s.tariDetail || {}, khy = khassidas[tdy.khassida], ty = tariPlain(tdy);
+          L.push("📖 " + (khy && ty.indexOf(khy.titre) === 0 ? "*" + khy.titre + "*" + ty.slice(khy.titre.length) : ty));
+          L.push("Demandé le " + jourEcheance(y.s.date) + (y.retard ? " · ⚠️ en retard depuis le " + jourEcheance(y.ech) : " · à maîtriser avant le " + jourEcheance(y.ech)));
+          puces(L, y.gens.map(function (x) { return x.m.nom + (x.etat === "retravailler" ? " (à retravailler)" : " (pas encore envoyé)"); }));
+          L.push("");
+        });
+      });
+      if (l.some(function (y) { return y.retard; })) { L.push("⚠️ _Rappel des chartes : les Taris non maîtrisés avant la répétition suivante empêchent de prester aux dahiras et aux événements du kourel (Magal, Gamou, Kazu Rajab…) jusqu’à leur maîtrise._"); L.push(""); }
+      ligneLienTari(L);
+    }
+    L.push((estDiscipline && !peutSuivi ? "Commission de discipline" : "Cellule Conservatoire") + " · Dahira Mafatihul Bichri Touba Estrie");
+    return L.join("\n");
+  }
+  function sectionTarisWa() {
+    var l = tarisARelancer(waTarisK, waTarisRetard), ids = {};
+    l.forEach(function (y) { y.gens.forEach(function (x) { ids[x.m.id] = true; }); });
+    var nbM = Object.keys(ids).length;
+    return '<section class="panel wa-section"><h2>Taris en attente</h2><p class="muted">Ceux qui n’ont pas encore envoyé leur Tari, et ceux à retravailler qui ne l’ont pas renvoyé : chaque Tari avec sa date et son échéance, prêt à coller dans le groupe.</p>' +
+      '<div class="wa-liste-k"><span class="seg seg-full kh-filtre" role="group" aria-label="Kourel">' +
+      [["tout", "Tous"]].concat(GROUPES_K).map(function (g) { return '<button type="button" data-wa-taris-k="' + g[0] + '" aria-pressed="' + (waTarisK === g[0]) + '">' + g[1] + "</button>"; }).join("") + "</span>" +
+      '<div class="wa-opts" role="group" aria-label="À inclure"><span class="dp-lbl">Inclure</span>' +
+        '<button type="button" class="toggle" data-wa-taris-retard aria-pressed="' + waTarisRetard + '">' + (waTarisRetard ? "✓ " : "") + "Seulement les Taris en retard</button></div>" +
+      '<p class="msg-note">' + (l.length ? pluriel(nbM, "membre") + " · " + pluriel(l.length, "Tari") : "Personne à relancer.") + "</p>" +
+      '<div class="wa-bulle">' + waHtml(texteTarisWa(waTarisK, waTarisRetard)) + "</div>" +
+      '<div class="row"><button type="button" class="btn primary" data-wa-taris-copier>Copier le message</button></div>' +
+      '<textarea class="copy" id="wa-taris-texte" readonly hidden aria-label="Message à copier"></textarea></div></section>';
+  }
   function nbMessagesWa() { return messagesWa().filter(function (x) { return x.sorte === "rep" && !x.fait; }).length; }
   function carteMessagesWa() {
     var l = messagesWa();
-    if (!l.length && !peutModifier && !voitListeWa()) return "";
+    if (!l.length && !peutModifier && !voitListeWa() && !voitTarisWa()) return "";
     var n = nbMessagesWa();
     return '<a class="chartes-lien wa-lien' + (n ? " aud-neuf" : "") + '" href="#messages-wa"><span class="wa-lien-ico" aria-hidden="true">💬</span><span><b>Messages WhatsApp' +
-      (n ? ' <span class="pill p">' + n + " à envoyer</span>" : "") + "</b><small>Rappels, dahira, événements, bilan, liste du kourel : tout ici, prêt à copier</small></span><span aria-hidden=\"true\">›</span></a>";
+      (n ? ' <span class="pill p">' + n + " à envoyer</span>" : "") + "</b><small>Rappels, dahira, Taris en attente, liste du kourel : tout ici, prêt à copier</small></span><span aria-hidden=\"true\">›</span></a>";
   }
   function vueMessagesWa() {
     var l = messagesWa();
@@ -6313,15 +6374,23 @@ a.ev-pour:hover { text-decoration: underline; }
     html += section("Rappels des répétitions", "Les prochaines répétitions que vous dirigez. Après l’avoir envoyé, marquez le rappel comme envoyé.", l.filter(function (x) { return x.sorte === "rep"; }));
     html += section("Dahira du samedi", "Qui va prester, pour les deux prochains samedis.", l.filter(function (x) { return x.sorte === "dz"; }));
     html += section("Événements", "Ramadan, Magal, Gamou… : dates, lieu, dahiras à venir.", l.filter(function (x) { return x.sorte === "ev"; }));
+    if (voitTarisWa()) html += sectionTarisWa();
     if (peutModifier) html += '<section class="panel wa-section"><h2>Bilan des présences</h2><p class="muted">Le message du bilan dépend de la période et du kourel choisis : il se prépare dans l’onglet Bilan.</p>' +
       '<div class="row"><button type="button" class="btn" data-wa-bilan>Préparer le bilan ›</button></div></section>';
     if (voitListeWa()) html += sectionListeK();
-    if (!l.length && !peutModifier && !voitListeWa()) html += '<div class="empty">Aucun message à envoyer pour le moment.</div>';
+    if (!l.length && !peutModifier && !voitListeWa() && !voitTarisWa()) html += '<div class="empty">Aucun message à envoyer pour le moment.</div>';
     app.innerHTML = html;
   }
   function clicMessagesWa(b) {
     var d = b.dataset;
     if (d.dzOpt) { dzOpts[d.dzOpt] = !dzOpts[d.dzOpt]; try { localStorage.setItem("wa-dahira-opts", JSON.stringify(dzOpts)); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
+    if (d.waTarisK) { waTarisK = d.waTarisK; try { localStorage.setItem("wa-taris-k", waTarisK); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
+    if (d.waTarisRetard !== undefined) { waTarisRetard = !waTarisRetard; try { localStorage.setItem("wa-taris-retard", waTarisRetard ? "1" : "0"); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
+    if (d.waTarisCopier !== undefined) {
+      var tt = texteTarisWa(waTarisK, waTarisRetard), tta = document.getElementById("wa-taris-texte");
+      try { navigator.clipboard.writeText(tt).then(function () { toast("Message copié : collez-le dans le groupe WhatsApp."); }, function () { montrer(tta, tt); }); } catch (e) { montrer(tta, tt); }
+      return true;
+    }
     if (d.waListe) { waListeK = d.waListe; try { localStorage.setItem("wa-liste-k", waListeK); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
     if (d.waListePause !== undefined) { waListePause = !waListePause; try { localStorage.setItem("wa-liste-pause", waListePause ? "1" : "0"); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
     if (d.waListeCopier !== undefined) {
