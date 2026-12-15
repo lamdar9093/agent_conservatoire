@@ -312,26 +312,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .ev-preste { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; text-align: left; cursor: pointer; }
 .ev-preste:hover { border-color: var(--accent); }
 .ev-preste .dz-go { margin-left: auto; }
-/* Programme : deux colonnes (répétitions | dahira) ; sur téléphone, un sélecteur */
+/* Onglet Événements : une seule liste dans l'ordre des dates (samedis de dahira et événements) */
 :root { --or: #9a6b12; --or-soft: #f6ecd2; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --or: #f5d787; --or-soft: #2f2814; } }
 :root[data-theme="dark"] { --or: #f5d787; --or-soft: #2f2814; }
-@media (min-width: 960px) { body.vue-programme main.wrap, body.vue-programme .top .wrap { max-width: 1180px; } }
 .prg-intro { padding: 4px 2px 0; }
 .prg-intro h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
 .prg-intro p { margin: 4px 0 0; color: var(--ink-soft); font-size: 14.5px; max-width: 70ch; }
-.prg-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; font-size: 14.5px; }
-.prg-seg .ico { width: 18px; height: 18px; }
-.prg-seg .pastille { margin-left: 2px; }
-.prg-cols { display: grid; gap: 16px; align-items: start; }
-.prg-col { display: grid; gap: 12px; min-width: 0; }
-.prg-col-tete { display: flex; align-items: center; gap: 12px; padding: 2px 2px 4px; }
-.prg-col-tete h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-.prg-col-tete small { display: block; color: var(--ink-soft); font-size: 12.5px; }
-.prg-col-ico { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: var(--accent-soft); color: var(--accent); flex: none; }
-.prg-col-ico .ico { width: 22px; height: 22px; }
-.prg-dz .prg-col-ico { background: var(--or-soft); color: var(--or); }
-.prg-ev .prg-col-ico { background: linear-gradient(160deg, var(--accent-soft), var(--or-soft)); color: var(--or); }
 .rep-prog { margin-top: 6px; }
 /* Onglet Répétitions : « À venir » (une carte par répétition, avec le rappel et Modifier en bas) et « Séances passées » */
 .rep-onglets { margin-top: 0; }
@@ -365,16 +352,22 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .rep-passees-tete .muted { flex: 1 1 200px; }
 .rep-prog-liste { display: grid; gap: 12px; margin-top: 10px; }
 .prg-vide-col { padding: 22px 16px; border: 1px dashed var(--rule); border-radius: 12px; color: var(--ink-soft); font-size: 14px; text-align: center; }
-@media (max-width: 959px) {
-  .prg-cols[data-col="ev"] .prg-dz, .prg-cols[data-col="dz"] .prg-ev { display: none; }
-  .prg-col-tete { display: none; }
-}
-@media (min-width: 960px) {
-  .prg-seg { display: none !important; }
-  .prg-cols { grid-template-columns: 1fr 1fr; gap: 24px; }
-  .prg-ev { position: relative; }
-  .prg-ev::before { content: ""; position: absolute; left: -12px; top: 6px; bottom: 6px; border-left: 1px solid var(--rule); }
-}
+.agenda-tete { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.agenda-nouveau { flex: none; }
+.agenda { display: grid; gap: 12px; }
+.agenda-ligne { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.agenda-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.agenda-txt b { font-size: 16.5px; font-weight: 600; letter-spacing: -0.01em; }
+.agenda-txt > small { font-size: 13px; color: var(--ink-soft); }
+.agenda-txt > small.agenda-kicker { font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--or); }
+.agenda-resume { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.agenda-resume .pill { font-size: 12px; }
+.agenda-chevron { flex: none; color: var(--ink-soft); font-size: 22px; line-height: 1; transition: transform 0.2s ease; }
+.agenda-dz.ouvert .agenda-chevron { transform: rotate(90deg); }
+.agenda-ev { justify-self: start; margin-top: -4px; }
+.linkish.agenda-changer { justify-self: start; font-size: 13px; font-weight: 600; color: var(--or); text-decoration: none; padding: 2px 0; }
+.agenda-mode .seg button { font-size: 13px; padding: 8px 6px; }
+.agenda-tous { justify-self: start; padding: 4px 2px; color: var(--accent); font-weight: 600; font-size: 14px; text-decoration: none; }
 /* Cartes */
 .ev { position: relative; overflow: hidden; }
 .ev::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
@@ -2245,43 +2238,79 @@ a.ev-pour:hover { text-decoration: underline; }
   function seanceCourte(s) { return (TYPES[s.type] || "") + " du " + asDate(s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
   function vueDahiras() {
     if (dahiraOuvert) return vueDahira(dahiraOuvert);
-    /* Onglet Événements (l'ancien Programme ; demande de l'utilisateur, 7 décembre 2026) : deux sections, le dahira du samedi et
-       les événements (Ramadan, Magal, Gamou…). Le programme des répétitions est dans l'onglet Répétitions. Sur téléphone, un
-       sélecteur Dahira / Événements affiche l'une ou l'autre ; sur ordinateur, les deux côte à côte. */
-    var dzs = evenementsAVenir().filter(function (x) { return x.sorte === "dz"; }), grands = evenementsAColonne();
-    var pDz = peutSuivi ? dzs.reduce(function (n, x) {
-      return n + x.groupes.map(function (g) { return cleDahira(x.date, g.k); }).filter(decideurCle).reduce(function (m, c) { return m + itemsCle(c, "propose").length; }, 0);
-    }, 0) : 0;
-    var nouveaux = grands.filter(evNouveau).length;
-    /* Dahira : chaque samedi, le passage de chaque kourel à sa place (Kourel 1, Kourel 2, Général), jamais mélangés.
-       Un samedi où son kourel ne preste pas reste affiché à un membre, avec la phrase qui le dit. */
-    var moiDz = membres[moiCourant] || {}, monK = moiDz.k1 ? "k1" : moiDz.k2 ? "k2" : "gen", passages = [];
-    dzs.forEach(function (x) {
-      if (!x.groupes.length) { passages.push({ x: x, groupes: [], k: monK }); return; }
-      x.groupes.forEach(function (g) { passages.push({ x: x, groupes: [g], k: groupeK(g.k) }); });
-    });
-    var presDz = kPresents(passages.map(function (p) { return p.k; })), actDz = kActif(presDz);
-    var cartesDz = passages.length ? segK(presDz, actDz) + groupesK(passages, function (p) { return p.k; }, function (l) {
-      return l.map(function (p) { return carteDahira({ sorte: "dz", date: p.x.date, e: p.x.e, groupes: p.groupes }); }).join("");
-    }, presDz, actDz, function (l) { return pluriel(l.length, "samedi"); }) : "";
-    var colonne = function (cle, ico, titre, sous, cartes, vide) {
-      return '<section class="prg-col prg-' + cle + '" aria-label="' + titre + '"><header class="prg-col-tete"><span class="prg-col-ico">' + ico + "</span>" +
-        "<div><h2>" + titre + "</h2><small>" + sous + "</small></div></header>" + (cartes || '<div class="prg-vide-col">' + vide + "</div>") + "</section>";
-    };
-    var icoDz = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.8-3.3 3.2-5.2 6-5.2s5.2 1.9 6 5.2"/><circle cx="17" cy="9" r="2.4"/><path d="M16.6 14.3c2.3.3 3.9 2 4.4 4.7"/></svg>';
-    var icoEv = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83z"/></svg>';
+    /* Onglet Événements refait (demande de l'utilisateur, 14 décembre 2026 : « je me perds dans l'onglet Événements ») :
+       une seule liste, dans l'ordre des dates. Chaque samedi tient en une carte (les passages de chaque kourel dedans, jamais
+       deux fois le même samedi) ; les événements (Ramadan, Magal…) se rangent entre les samedis à leur date, un événement en
+       cours tout en haut. Seul le prochain samedi est déplié ; les autres s'ouvrent d'un toucher. Plus de sélecteur
+       Dahira / Événements qui cachait la moitié de l'onglet. */
+    var t = today();
+    var dzs = evenementsAVenir().filter(function (x) { return x.sorte === "dz"; }), evs = evenementsAColonne();
+    var ks = [];
+    dzs.forEach(function (x) { x.groupes.forEach(function (g) { ks.push(groupeK(g.k)); }); });
+    var presents = kPresents(ks), actif = kActif(presents);
+    var items = evs.map(function (E) { return { sorte: "ev", date: compteEv(E).enCours ? t : E.date, E: E }; })
+      .concat(dzs.map(function (x) { return { sorte: "dz", date: x.date, x: x }; }))
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.sorte === b.sorte ? 0 : a.sorte === "ev" ? -1 : 1; });
+    var premier = (items.filter(function (y) { return y.sorte === "dz"; })[0] || {}).date;
     var html = datalistEres() +
-      '<section class="prg-intro"><h1>Événements</h1>' + actionsProgramme() + "</section>" +
-      blocEvenementsProgramme() + (lectureDuMoment() && !lectureDansUnEvenement(lectureDuMoment()) ? carteLectureProgramme() : "") +
-      '<span class="seg seg-full prg-seg" role="group" aria-label="Afficher">' +
-        '<button type="button" data-prg-col="dz" aria-pressed="' + (prgCol === "dz") + '">' + icoDz + "Dahira" + (pDz ? ' <span class="pastille">' + pDz + "</span>" : "") + "</button>" +
-        '<button type="button" data-prg-col="ev" aria-pressed="' + (prgCol === "ev") + '">' + icoEv + "Événements" + (nouveaux ? ' <span class="pastille">' + nouveaux + "</span>" : "") + "</button></span>" +
-      '<div class="prg-cols" data-col="' + prgCol + '">' +
-        colonne("dz", icoDz, "Dahira", "Chaque samedi : quel kourel va prester et son programme", cartesDz, "Aucun dahira dans les prochains jours.") +
-        colonne("ev", icoEv, "Événements", "Ramadan, Magal, Gamou… : tout ce qui s’y passe", grands.map(carteEvenementColonne).join(""),
-          "Aucun événement annoncé." + (peutSuivi ? " Touchez « Nouvel événement » pour en créer un." : "")) +
-      "</div>";
+      '<section class="prg-intro agenda-tete"><h1>Événements</h1>' +
+        (peutSuivi ? '<a class="btn small agenda-nouveau" href="#evenements/nouveau">+ Nouvel événement</a>' : "") + "</section>" +
+      (peutSuivi && lecturesApi && !lectureDuMoment() ? '<div class="prg-actions">' + carteLectureProgramme() + "</div>" : "") +
+      (lectureDuMoment() && !lectureDansUnEvenement(lectureDuMoment()) ? carteLectureProgramme() : "") +
+      segK(presents, actif) +
+      '<div class="agenda">' + (items.length ? items.map(function (y) {
+        if (y.sorte === "ev") return carteEvenementProgramme(y.E);
+        var ouvert = dzOuverts[y.date] !== undefined ? dzOuverts[y.date] : y.date === premier;
+        return carteSamedi(y.x, actif, ouvert);
+      }).join("") : '<div class="empty">Rien de prévu pour l’instant.</div>') + "</div>";
+    /* Les événements passés ou lointains : la liste complète, d'un toucher. */
+    var autres = listeEvenements().filter(function (E) { return !evs.some(function (x) { return x.id === E.id; }); });
+    if (autres.length) html += '<a class="agenda-tous" href="#evenements">Tous les événements, passés compris ›</a>';
     app.innerHTML = html;
+  }
+  /* Un samedi de dahira, en une carte : qui preste (et dans quel ordre), le passage de chaque kourel avec son dieuwrigne et son
+     programme, puis « Qui va prester ? ». Repliée : une ligne avec la date, qui preste et le programme en bref. */
+  var dzOuverts = {}, dzModeOuvert = null;
+  var MODE_COURT = { k2k1: "Kourel 2, puis Kourel 1", k1: "Kourel 1 seul", k2: "Kourel 2 seul", general: "Kourel général, les deux ensemble" };
+  function quandSamedi(dz) {
+    var n = joursEntre(today(), dz);
+    return n <= 0 ? "Aujourd’hui" : n <= 6 ? "Ce samedi" : n <= 13 ? "Samedi prochain" : "Dans " + n + " jours";
+  }
+  function carteSamedi(x, actif, ouvert) {
+    var e = x.e, dz = x.date, Ev = evenementDe(dz, "");
+    var gs = x.groupes.filter(function (g) { var k = groupeK(g.k); return actif === "tout" || k === actif || k === "gen"; });
+    var nomK = { k1: "Le Kourel 1", k2: "Le Kourel 2", gen: "Le Kourel général" }[actif];
+    var absent = !x.groupes.length ? "Votre kourel ne preste pas ce samedi." : !gs.length ? nomK + " ne preste pas ce samedi." : "";
+    var nRet = gs.reduce(function (n, g) { return n + itemsCle(cleDahira(dz, g.k), "retenu").length; }, 0);
+    var nProp = peutSuivi ? gs.reduce(function (n, g) { var c = cleDahira(dz, g.k); return n + (decideurCle(c) ? itemsCle(c, "propose").length : 0); }, 0) : 0;
+    var h = '<article class="panel ev ev-dz agenda-dz' + (ouvert ? " ouvert" : "") + '">' +
+      '<button type="button" class="agenda-ligne" data-dz-ouvrir="' + dz + '" aria-expanded="' + ouvert + '">' + dateBloc(dz) +
+        '<span class="agenda-txt"><small class="agenda-kicker">Dahira · ' + esc(quandSamedi(dz)) + "</small>" +
+          "<b>" + esc(samediLong(dz).replace(/^./, function (c) { return c.toUpperCase(); })) + "</b>" +
+          "<small>" + esc(!x.groupes.length ? "Votre kourel ne preste pas" : MODE_COURT[e.mode] || MODE_PHRASE[e.mode]) + "</small>" +
+          (ouvert ? "" : '<span class="agenda-resume">' + (absent && x.groupes.length ? '<span class="pill n">' + esc(absent.replace(" ce samedi.", "")) + "</span>"
+            : '<span class="pill ' + (nRet ? "p" : "n") + '">' + (nRet ? pluriel(nRet, "khassida") + " au programme" : "Programme à venir") + "</span>") +
+            (nProp ? '<span class="pill e">' + pluriel(nProp, "proposition") + "</span>" : "") + "</span>") +
+        '</span><span class="agenda-chevron" aria-hidden="true">›</span></button>';
+    if (!ouvert) return h + "</article>";
+    if (Ev) h += '<a class="ev-pour agenda-ev" href="#evenements/' + encodeURIComponent(Ev.id) + '">★ ' + esc(Ev.titre) + "</a>";
+    /* L'admin choisit ici qui va prester ce samedi (avant : caché dans « Qui va prester ? »). */
+    if (peutModifier) h += dzModeOuvert === dz
+      ? '<div class="agenda-mode"><span class="seg seg-full" role="group" aria-label="Qui va prester ce samedi">' + Object.keys(MODES).map(function (k) {
+          return '<button type="button" data-dz-mode="' + dz + "|" + k + '" aria-pressed="' + (e.mode === k) + '">' + MODES[k] + "</button>"; }).join("") + "</span></div>"
+      : '<button type="button" class="linkish agenda-changer" data-dz-mode-ouvrir="' + dz + '">Changer qui preste</button>';
+    if (absent) return h + '<p class="ev-note">' + esc(absent) + "</p></article>";
+    gs.forEach(function (g, i) {
+      h += '<div class="passage"><div class="passage-tete"><span class="passage-num" aria-hidden="true">' + (g.ordre ? g.ordre.charAt(0) : gs.length > 1 ? i + 1 : "♪") + "</span>" +
+        "<b>" + esc(g.label) + "</b>" + (g.ordre ? '<span class="passage-ordre">' + esc(g.ordre) + "</span>" : "") +
+        (function (dw) { return dw.length ? '<span class="passage-dw">Dieuwrigne' + (dw.length > 1 ? "s" : "") + " : " + esc(dw.join(" et ")) + "</span>" : ""; })(nomsDieuwrignes(g.k === "tout" ? "general" : g.k)) + "</div>" +
+        blocProgramme(cleDahira(dz, g.k), g.k === "tout" ? "general" : g.k, {}) + "</div>";
+    });
+    var nbBloques = gs.reduce(function (n, g) { return n + g.bloques.filter(function (b) { return b.taris.length; }).length; }, 0);
+    h += '<button type="button" class="ev-preste" data-dahira="' + dz + '"><span>Qui va prester ?</span>' +
+      (peutSuivi ? gs.map(function (g) { return '<span class="pill p">' + g.court + " : " + g.ok.length + " / " + g.total + "</span>"; }).join("") : "") +
+      (nbBloques ? '<span class="pill r">' + nbBloques + " Tari en attente</span>" : "") + '<span class="dz-go" aria-hidden="true">›</span></button>';
+    return h + "</article>";
   }
   function vueDahira(dz) {
     var e = etatDahira(dz);
@@ -3733,7 +3762,6 @@ a.ev-pour:hover { text-decoration: underline; }
     document.querySelectorAll(".tabs a, .bottom-nav a, .gear").forEach(function (a) { if (a.dataset.view === actif) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.body.classList.toggle("lecture", vue === "khassida" || (vue === "tari" && tariAvecPage()));
     if (vue !== "tari") document.body.classList.remove("avec-dock");
-    document.body.classList.toggle("vue-programme", vue === "dahira" && !dahiraOuvert);
     if (vue === "khassida") return vueLecture();
     if (vue === "tari") return vueTari();
     if (vue === "taris") return vueTarisListe();
@@ -4320,7 +4348,6 @@ a.ev-pour:hover { text-decoration: underline; }
      chants/{clé} (voir serveur.mjs) : khassidas retenus (et propositions, visibles du Conservatoire seulement).
      Le dieuwrigne de chaque kourel (reglages/kourels.dieuwrigne) et l'admin décident ; les autres membres du Conservatoire proposent. */
   var chants = {}, reglagesKourels = {}, reglagesRep = {}, programmeApi = null, progForm = null;
-  var prgCol = (function () { try { return localStorage.getItem("prg-col") === "ev" ? "ev" : "dz"; } catch (e) { return "dz"; } })();
   function kourelsDe(k) { return k === "k1" ? ["k1"] : k === "k2" ? ["k2"] : ["k1", "k2"]; }
   function dieuwrigneDe(k) { var id = (reglagesKourels.dieuwrigne || {})[k]; return id && membres[id] ? membres[id] : null; }
   /* Le dieuwrigne du Kourel 1 dirige aussi la répétition générale et le Kourel général (choix de l'utilisateur) ;
@@ -4522,7 +4549,14 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function clicProgramme(b) {
     var d = b.dataset, ref;
-    if (d.prgCol) { prgCol = d.prgCol; try { localStorage.setItem("prg-col", prgCol); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
+    if (d.dzOuvrir) { var ouv = dzOuverts[d.dzOuvrir]; dzOuverts[d.dzOuvrir] = !(ouv !== undefined ? ouv : b.getAttribute("aria-expanded") === "true"); afficher(); return true; }
+    if (d.dzModeOuvrir) { dzModeOuvert = d.dzModeOuvrir; afficher(); return true; }
+    if (d.dzMode && peutModifier) {
+      var dm = d.dzMode.split("|");
+      dzModeOuvert = null;
+      db.doc("dahiras/" + dm[0]).set({ mode: dm[1] }).then(function () { toast(MODE_PHRASE[dm[1]]); }, echec);
+      return true;
+    }
     if (d.progAjouter) { progForm = { cle: d.progAjouter, khassida: "", titre: "", ere: "" }; afficher(); var s = document.querySelector('[data-pf="khassida"]'); if (s) s.focus(); return true; }
     if (d.progAnnuler !== undefined) { progForm = null; afficher(); return true; }
     if (d.progValider !== undefined && progForm && programmeApi) {
@@ -5082,23 +5116,6 @@ a.ev-pour:hover { text-decoration: underline; }
 
   /* ----- Programme : un événement nouveau en haut ; tous dans la colonne Événements, avec les dahiras du samedi ----- */
   function evenementsAColonne() { var t = today(); return evenementsAVenirListe().filter(function (E) { return joursEntre(t, E.date) <= 183; }); }
-  function blocEvenementsProgramme() {
-    var l = evenementsAColonne().filter(evNouveau);
-    return l.length ? '<div class="evt-liste">' + l.map(carteEvenementProgramme).join("") + "</div>" : "";
-  }
-  function carteEvenementColonne(E) {
-    var c = compteEv(E), r = prochainRdvEv(E), Lc = !E.annule && lectureDeEv(E);
-    var h = '<article class="panel ev ev-evt' + (E.annule ? " ev-annulee" : "") + '"><div class="ev-tete">' + dateBloc(E.date) +
-      '<div class="ev-titre"><b>' + esc(E.titre) + "</b>" + '<span class="muted">' + esc(quandEv(E)) + (E.horaire ? " · " + esc(E.horaire) : "") + "</span>" +
-      (E.lieu ? '<span class="ev-lieu">📍 ' + esc(E.lieu) + "</span>" : "") + "</div>" +
-      '<span class="pill ' + (E.annule ? "a" : c.enCours ? "p" : "e") + '">' + esc(badgeEv(E, c)) + "</span></div>";
-    if (E.annule) h += '<p class="ev-note">Annulé' + (E.motifAnnulation ? " : " + esc(E.motifAnnulation) : "") + ".</p>";
-    else if (E.mot) h += '<p class="ev-note">' + esc(E.mot) + "</p>";
-    if (Lc) h += carteLecture(Lc);
-    return h + '<a class="ev-preste" href="#evenements/' + encodeURIComponent(E.id) + '"><span>' + (E.annule ? "Voir l’événement" : "Répétitions, dahiras et programme") + "</span>" +
-      (r && !E.annule ? '<span class="pill e">Prochain : ' + esc(r) + "</span>" : "") + (evNouveau(E) ? '<span class="pill p">Nouveau</span>' : "") +
-      '<span class="dz-go" aria-hidden="true">›</span></a></article>';
-  }
   function carteEvenementProgramme(E) {
     var c = compteEv(E), r = prochainRdvEv(E);
     var sous = E.annule ? "Annulé" + (E.motifAnnulation ? " : " + E.motifAnnulation : "")
@@ -5106,11 +5123,6 @@ a.ev-pour:hover { text-decoration: underline; }
     return '<a class="evt-carte' + (E.annule ? " annule" : "") + '" href="#evenements/' + encodeURIComponent(E.id) + '">' + dateBloc(E.date) +
       '<span class="evt-carte-txt"><small class="evt-kicker">Événement · ' + esc(badgeEv(E, c)) + "</small>" +
       "<b>" + esc(E.titre) + (evNouveau(E) ? ' <span class="pill p">Nouveau</span>' : "") + "</b>" + (sous ? "<small>" + esc(sous) + "</small>" : "") + '</span><span class="lp-go" aria-hidden="true">›</span></a>';
-  }
-  function actionsProgramme() {
-    if (!peutSuivi) return "";
-    var lect = lecturesApi && !lectureDuMoment() ? carteLectureProgramme() : "";
-    return '<div class="prg-actions"><a class="lp-lancer evt-lancer" href="#evenements/nouveau"><span class="evt-plus" aria-hidden="true">' + ICO_EV + "</span>Nouvel événement <small>Ramadan, Magal…</small></a>" + lect + "</div>";
   }
   /* Mon espace : un événement nouveau, jusqu'à ce que le membre l'ouvre. */
   function banniereEvenements() {
@@ -5135,8 +5147,6 @@ a.ev-pour:hover { text-decoration: underline; }
       return;
     }
     marquerEvVu(E.id);
-    /* « ← Événements » ramène à la section Événements. */
-    if (prgCol !== "ev") { prgCol = "ev"; try { localStorage.setItem("prg-col", "ev"); } catch (er) { /* stockage indisponible */ } }
     var c = compteEv(E), passe = c.n < 0;
     var html = retour + '<section class="evt-hero' + (E.annule ? " annule" : "") + '"><small class="evt-kicker">Événement' + (E.annule ? " · annulé" : passe ? " · passé" : c.enCours ? " · en cours" : "") + "</small>" +
       '<div class="evt-hero-txt"><h1>' + esc(E.titre) + "</h1>" + '<p class="evt-quand">' + esc(quandEv(E, true)) + (E.horaire ? " · " + esc(E.horaire) : "") + "</p>" +
@@ -5154,15 +5164,18 @@ a.ev-pour:hover { text-decoration: underline; }
   function lundiDe(d) { return isoPlus(d, -((asDate(d).getDay() + 6) % 7)); }
   function sectionRdvEv(E, passe) {
     var l = rdvEvVisibles(E), types = typesGeres(), presents = kPresents(l.map(function (x) { return x.k; })), actif = kActif(presents);
-    var h = '<section class="panel evt-section"><h2>Répétitions et dahiras</h2><p class="muted">' +
+    /* Un événement d'un jour (Magal…) : ce qui compte, c'est la préparation (les répétitions rattachées à l'événement). */
+    var unJour = finEv(E) === E.date;
+    var h = '<section class="panel evt-section"><h2>' + (unJour ? "Préparation" : "Répétitions et dahiras") + '</h2><p class="muted">' +
       (l.length ? (presents.length > 1 ? "Kourel par kourel : le programme de chaque répétition, et la prestation de chaque kourel le samedi."
         : "Le programme de chaque répétition, et la prestation de votre kourel le samedi.")
+        : unJour ? "Aucune répétition de préparation pour l’instant."
         : "Aucune répétition ni dahira sur ces dates.") + "</p>" + segK(presents, actif);
     h += groupesK(l, function (x) { return x.k; }, function (items, g) { return semainesEv(E, items, g); }, presents, actif, function (items) {
       var nbR = items.filter(function (x) { return x.sorte === "rep"; }).length, nbD = items.length - nbR;
       return [nbR ? pluriel(nbR, "répétition") : "", nbD ? pluriel(nbD, "samedi") : ""].filter(Boolean).join(" · ");
     });
-    if (types.length && !passe) h += evRepForm && evRepForm.ev === E.id ? formRepEv(E, types) : '<button type="button" class="prog-ajouter" data-ev-rep-ouvrir="' + esc(E.id) + '">+ Ajouter une répétition</button>';
+    if (types.length && !passe) h += evRepForm && evRepForm.ev === E.id ? formRepEv(E, types) : '<button type="button" class="prog-ajouter" data-ev-rep-ouvrir="' + esc(E.id) + '">+ Ajouter une répétition' + (unJour ? " de préparation" : "") + "</button>";
     return h + "</section>";
   }
   /* Les éléments d'un kourel, semaine par semaine : la semaine en cours (ou la prochaine) est ouverte, les autres se déplient. */
