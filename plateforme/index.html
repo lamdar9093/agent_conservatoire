@@ -401,6 +401,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .ev-lieu.inhabituel { color: var(--warn); font-weight: 600; }
 .prog-dw { font-size: 12.5px; color: var(--ink-soft); }
 .ev-rep .prog { padding-top: 10px; }
+.evt-prog .prog { border-top: 0; padding-top: 0; margin-top: 10px; }
+.evt-prog > .prog-liste { margin-top: 10px; }
 .passage { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .passage .prog { border-top: 0; padding-top: 0; }
 .passage-tete { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
@@ -5596,9 +5598,30 @@ a.ev-pour:hover { text-decoration: underline; }
       (E.annule || passe ? "" : '<div class="evt-compte' + (c.enCours ? "" : c.n <= 1 ? " jour" : "") + '" role="img" aria-label="' + esc(c.txt) + '">' +
         (c.enCours ? "<small>Jour</small><b>" + c.jour + "</b><small>sur " + c.total + "</small>" : c.n > 1 ? "<b>" + c.n + "</b><small>jours</small>" : "<b>" + esc(c.txt) + "</b>") + "</div>") +
       "</section>";
-    if (!E.annule) html += sectionLectureEv(E, passe) + sectionRdvEv(E, passe);
+    if (!E.annule) html += sectionProgrammeEv(E, passe) + sectionLectureEv(E, passe) + sectionRdvEv(E, passe);
     if (peutSuivi) html += outilsEvenement(E);
     app.innerHTML = datalistEres() + html + autresEvenements(E.id);
+  }
+  /* Le programme du jour J : les khassidas qu'on va dérouler le jour de l'événement (demande de l'utilisateur, 16 décembre 2026).
+     Une seule liste pour tout le kourel (clé ev-<id>), décidée comme le Kourel général : le dieuwrigne du Kourel 1 et l'admin ;
+     les autres membres proposent. En tête de la page, avant la préparation. Passé : seulement s'il y a quelque chose. */
+  function cleEv(E) { return "ev-" + E.id; }
+  function sectionProgrammeEv(E, passe) {
+    var cle = cleEv(E), n = itemsCle(cle, "retenu").length;
+    if (passe && !n) return "";
+    var unJour = finEv(E) === E.date, dw = nomsDieuwrignes("general");
+    return '<section class="panel evt-section evt-prog"><h2>' + (unJour ? "Programme du jour" : "Programme de l’événement") + '</h2><p class="muted">' +
+      (passe ? "Ce qui a été chanté." : "Les khassidas à chanter " + (unJour ? "le " + esc(jourSansAn(E.date).toLowerCase()) : "pendant l’événement") + ", dans l’ordre." +
+        (dw.length ? " Décidé par " + esc(dw.join(" et ")) + (peutSuivi ? "" : " ; vous pouvez proposer un khassida.") : "")) + "</p>" +
+      (passe ? blocProgrammeLecture(cle) : blocProgramme(cle, "general", {})) + "</section>";
+  }
+  /* Programme d'un événement passé : la liste seule, sans ajout ni proposition. */
+  function blocProgrammeLecture(cle) {
+    return '<ol class="prog-liste">' + itemsCle(cle, "retenu").map(function (x, i) {
+      var kh = x.khassida && khassidas[x.khassida], href = kh ? pageKhassida(kh) : "";
+      return '<li><span class="prog-num" aria-hidden="true">' + (i + 1) + '</span><span class="prog-kh"><b>' + esc(titreItem(x)) + "</b>" + (x.ere ? "<small>ère " + esc(x.ere) + "</small>" : "") + "</span>" +
+        (href ? '<a class="prog-lien" href="' + esc(href) + '">Ouvrir</a>' : "") + "</li>";
+    }).join("") + "</ol>";
   }
   /* Répétitions et dahiras de l'événement, semaine par semaine : la semaine en cours (ou la prochaine) est ouverte, les autres
      se déplient d'un toucher (un mois de Ramadan reste ainsi lisible). Le programme se fixe ici comme dans Programme. */
@@ -5722,6 +5745,8 @@ a.ev-pour:hover { text-decoration: underline; }
     if (E.lieu) L.push("📍 " + E.lieu);
     L.push("");
     if (E.mot) { L.push("📝 " + E.mot); L.push(""); }
+    var progEv = itemsCle(cleEv(E), "retenu");
+    if (progEv.length) { L.push("🎶 *" + (finEv(E) === E.date ? "Programme du jour" : "Programme") + "*"); progEv.forEach(function (x, i) { L.push(ligneProgramme(x, i)); }); L.push(""); }
     var t = today(), rdv = rdvEv(E).filter(function (x) { return x.date >= t; });
     var dz = rdv.filter(function (x) { return x.sorte === "dz"; }).slice(0, 6);
     if (dz.length) { L.push("🎤 *Dahiras*"); dz.forEach(function (x) { L.push("• " + jourSansAn(x.date) + " : " + MODES[modeDahira(x.date)]); }); L.push(""); }

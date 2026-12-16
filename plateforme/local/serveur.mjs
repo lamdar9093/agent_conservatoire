@@ -171,7 +171,7 @@ async function badgePour(membre) {
   if (suivi) {
     const dw = (((await stock.lireDoc("reglages", "kourels")) || {}).dieuwrigne) || {};
     for (const ch of await stock.lireCollection("chants")) {
-      const info = infoChant(ch.id);
+      const info = await infoChantComplet(ch.id);
       if (info && info.date >= aujourdhui() && (c.admin || dw[kourelDecideur(info)] === membre)) n += (ch.data.items || []).filter((x) => x.statut === "propose").length;
     }
   }
@@ -589,8 +589,17 @@ function infoChant(cle) {
   const m = /^(rep|dz)-(\d{4}-\d{2}-\d{2})-(k1|k2|rg|general)$/.exec(cle);
   return m ? { sorte: m[1], date: m[2], k: m[3], kourels: m[3] === "k1" ? ["k1"] : m[3] === "k2" ? ["k2"] : ["k1", "k2"] } : null;
 }
-/* Les événements n'ont pas de programme à eux : ce sont ceux de leurs répétitions et de leurs dahiras (choix de l'utilisateur).
+/* Programme du jour d'un événement (demande de l'utilisateur, 16 décembre 2026 : « qu'en est-il du jour J, le programme qu'on va
+   dérouler ? »). Clé ev-<id de l'événement> : une seule liste, pour tout le kourel, décidée comme le Kourel général (le dieuwrigne du
+   Kourel 1 et l'admin). Sa date est le dernier jour de l'événement (on peut encore y toucher pendant un événement de plusieurs jours).
    Leur collection s'appelle « evenementsDahira » (et non « evenements » : /api/evenements est le flux des mises à jour en direct). */
+async function infoChantComplet(cle) {
+  const i = infoChant(cle);
+  if (i) return i;
+  const m = /^ev-(.+)$/.exec(cle || "");
+  const e = m && nomValide(m[1]) ? await stock.lireDoc("evenementsDahira", m[1]) : null;
+  return e && e.date ? { sorte: "ev", date: e.fin && e.fin > e.date ? e.fin : e.date, k: "general", kourels: ["k1", "k2"], titre: e.titre } : null;
+}
 /* Sanctions (tenue, coiffure) : la commission de discipline, le dieuwrigne du kourel de la séance et l'admin.
    Le Conservatoire seul ne sanctionne pas (choix de l'utilisateur, 24 novembre 2026), sauf s'il a aussi la casquette Discipline. */
 async function peutSanctionner(sess, s) {
@@ -905,7 +914,7 @@ async function khassidasVisibles(sess) {
   }
   // Programme de chant à venir de son kourel (ou des deux kourels ensemble) : khassidas retenus.
   for (const c of await stock.lireCollection("chants")) {
-    const info = infoChant(c.id);
+    const info = await infoChantComplet(c.id);
     if (!info || info.date < t || !info.kourels.some((k) => m[k])) continue;
     for (const x of c.data.items || []) if (x.statut === "retenu" && x.khassida) ok.add(x.khassida);
   }
@@ -1229,7 +1238,7 @@ async function api(req, res, parts, sess) {
      Le dieuwrigne du kourel (reglages/kourels.dieuwrigne) et l'admin décident : ce qu'ils ajoutent est retenu.
      Un autre membre du Conservatoire propose : sa proposition attend que le dieuwrigne la retienne ou l'écarte. */
   if (parts[0] === "chants" && (parts.length > 2 || req.method !== "GET")) {
-    const cle = parts[1] || "", info = infoChant(cle);
+    const cle = parts[1] || "", info = await infoChantComplet(cle);
     if (!info || !nomValide(cle)) return json(res, 400, { code: "invalid_argument" });
     // Un membre simple propose un khassida pour un événement à venir de son kourel, et peut retirer sa propre proposition.
     if (!peut(sess, "suivi")) {
@@ -1286,7 +1295,7 @@ async function api(req, res, parts, sess) {
       if (!cibles.length) cibles = await admins();
       const jour = new Date(info.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
       const it = items[items.length - 1];
-      notifs.notifier(cibles.filter((x) => x !== sess.membre), { titre: "💡 Proposition pour le programme", texte: moiNom + " propose « " + it.titre + " » pour " + (info.sorte === "rep" ? "la répétition du " : "le dahira du ") + jour + ".", url: info.sorte === "rep" ? "/#seances" : "/#dahira" }).catch((e) => console.error(e));
+      notifs.notifier(cibles.filter((x) => x !== sess.membre), { titre: "💡 Proposition pour le programme", texte: moiNom + " propose « " + it.titre + " » pour " + (info.sorte === "ev" ? "le programme de « " + info.titre + " »." : (info.sorte === "rep" ? "la répétition du " : "le dahira du ") + jour + "."), url: info.sorte === "rep" ? "/#seances" : info.sorte === "ev" ? "/#evenements/" + encodeURIComponent(cle.slice(3)) : "/#dahira" }).catch((e) => console.error(e));
     }
     return json(res, 200, { ok: true, decideur, message });
   }
