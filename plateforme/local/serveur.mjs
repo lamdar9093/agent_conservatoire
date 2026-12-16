@@ -620,7 +620,7 @@ async function annoncerSanction(sid, mid, type) {
     texte = rang >= 2 ? "Tenue non conforme, deuxième fois ce mois-ci : vous ne participez pas à cette séance." : "Avertissement : tenue non conforme. Une deuxième fois ce mois-ci écarte de la séance.";
   }
   const jour = new Date(s.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  await notifs.notifier([mid], { titre: "Commission de discipline", texte: texte + " (répétition du " + jour + ")", url: "/#moi" });
+  await notifs.notifier([mid], { titre: "Commission de discipline", texte: texte + " (répétition du " + jour + ")", url: "/#moi/suivi" });
 }
 /* Qui décide : le dieuwrigne du kourel ; pour la répétition générale et le Kourel général, celui du Kourel 1. */
 const kourelDecideur = (info) => (info.k === "k2" ? "k2" : "k1");
@@ -1195,7 +1195,7 @@ async function api(req, res, parts, sess) {
       });
       prevenir("_signalements");
       const sujet = d.titre + (d.libelle ? ", " + d.libelle.toLowerCase() : "");
-      if (!auteur) notifs.notifier([d.auteur], { titre: "📖 Question sur votre signalement", texte: parNom + " · " + sujet + " : " + texte.slice(0, 120), url: "/#moi" }).catch((e) => console.error(e));
+      if (!auteur) notifs.notifier([d.auteur], { titre: "📖 Question sur votre signalement", texte: parNom + " · " + sujet + " : " + texte.slice(0, 120), url: "/#moi/idees" }).catch((e) => console.error(e));
       else {
         // L'auteur répond : on prévient ceux du Conservatoire qui lui ont écrit (sinon tout le Conservatoire).
         const ecrit = [...new Set(fil.map((m) => m.par).filter((p) => p && p !== sess.membre))];

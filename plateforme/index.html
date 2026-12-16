@@ -245,7 +245,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .msg-choix button { display: grid; gap: 4px; text-align: left; padding: 14px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
 .msg-choix button:hover, .msg-choix button[aria-pressed="true"] { border-color: var(--accent); }
 .msg-choix button[aria-pressed="true"] { background: var(--accent-soft); }
-.msg-choix .msg-ico { font-size: 22px; }
+.msg-choix .msg-ico { font-size: 22px; color: var(--accent); }
+.msg-choix .msg-ico svg { width: 26px; height: 26px; }
 .msg-choix b { font-size: 15px; }
 .msg-choix small { color: var(--ink-soft); font-size: 12.5px; line-height: 1.4; }
 @media (max-width: 480px) { .msg-choix { grid-template-columns: 1fr; } }
@@ -1214,6 +1215,71 @@ h3.group.seances-mois { margin-top: 6px; }
 .moi-boutons { display: flex; flex-wrap: wrap; gap: 8px; }
 .moi-boutons .btn { flex: 1 1 180px; text-align: center; justify-content: center; }
 .btn.danger-doux { color: var(--bad); }
+/* Mon espace : l'accueil (À faire, À venir, Nouveau, Outils, Mon parcours, Plus), puis une page par rubrique */
+.mo-tete { display: flex; align-items: center; gap: 14px; padding: 2px 2px 0; }
+.mo-tete .moi-avatar { width: 52px; height: 52px; font-size: 18px; }
+.mo-tete .moi-qui b { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; }
+.mo-groupe { display: grid; gap: 8px; min-width: 0; }
+.mo-gtitre { display: flex; align-items: center; gap: 8px; margin: 0 4px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.mo-gnb { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: #fff; font-size: 11.5px; letter-spacing: 0; }
+.mo-pile { display: grid; gap: 10px; }
+.mo-liste { display: grid; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.mo-liste > * + * { border-top: 1px solid var(--rule); }
+.mo-ligne { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 12px 14px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+div.mo-ligne { cursor: default; }
+a.mo-ligne:hover, button.mo-ligne:hover, .mo-ligne-lien:hover { background: var(--paper); }
+.mo-pile > .mo-ligne { border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+.mo-pile > .mo-ligne.alerte { border-color: var(--warn); background: linear-gradient(180deg, var(--warn-soft), var(--surface) 85%); }
+.mo-pile > .mo-ligne.doux { border-style: dashed; background: transparent; }
+.mo-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; line-height: 1; background: var(--accent-soft); color: var(--accent); }
+.mo-ico svg { width: 21px; height: 21px; }
+.mo-ico.ok { background: var(--good-soft); color: var(--good); }
+.mo-ico.info { background: var(--info-soft); color: var(--info); }
+.mo-ico.wa { background: var(--good-soft); color: var(--good); }
+.mo-ico.danger { background: var(--bad-soft); color: var(--bad); }
+.mo-ico.dp-mini { display: grid; background: transparent; }
+.mo-ico.dp-mini svg { width: 40px; height: 40px; }
+.mo-ico.dp-mini-vide { border-radius: 50%; }
+.mo-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.mo-txt > b { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.mo-txt > small { font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.mo-go { flex: none; margin-left: 2px; font-size: 22px; line-height: 1; color: var(--ink-soft); }
+.mo-pill { flex: none; font-size: 11.5px; white-space: nowrap; }
+.mo-txt > b .mo-pill { margin-left: 4px; vertical-align: 1px; }
+.mo-ligne.neuf { background: linear-gradient(90deg, var(--accent-soft), var(--surface) 70%); }
+.mo-ligne.danger .mo-txt > b { color: var(--bad); }
+.mo-alerte-txt { color: var(--warn) !important; font-weight: 500; }
+.mo-activer { flex: none; }
+.mo-ajour { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--good-soft); }
+.mo-ajour-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--good); color: var(--surface); font-size: 18px; font-weight: 700; }
+.mo-ajour .mo-txt > b { color: var(--good); }
+.mo-ajour .mo-txt > small { color: var(--ink); opacity: 0.8; }
+/* À venir : mes répétitions (avec « Je préviens ») et les dahiras, dans l'ordre des dates */
+.mo-rdv { display: grid; gap: 10px; padding: 12px 14px; }
+.mo-rdv-tete { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mo-rdv .dz-date, .mo-rdv-dz .dz-date { width: 52px; }
+.mo-rdv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mo-rdv-btns .btn { padding: 9px 6px; }
+.mo-rdv.retard { box-shadow: inset 3px 0 0 var(--warn); }
+.mo-rdv.absence { box-shadow: inset 3px 0 0 var(--bad); }
+.mo-etat { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.4; }
+.mo-etat.ok { color: var(--good); }
+.mo-etat.wait { color: var(--warn); }
+.mo-etat.info { color: var(--info); }
+/* Nouveau : une ligne qu'on peut fermer (✕) */
+.mo-avec-x { padding: 0; gap: 0; }
+.mo-ligne-lien { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 4px 12px 14px; color: var(--ink); text-decoration: none; }
+.mo-x { flex: none; align-self: stretch; padding: 0 14px; border: 0; background: transparent; color: var(--ink-soft); font-size: 15px; cursor: pointer; }
+.mo-x:hover { color: var(--ink); }
+/* Les pages des rubriques */
+.mo-pres .pill { flex: none; font-size: 12.5px; }
+.mo-groupe .mt-liste, .mo-groupe .msg-liste { margin-top: 0; }
+.mo-groupe .mt-envois-plus { justify-self: start; }
+.tl-panel .tl-entree { margin: 0; padding: 0; border: 0; }
+#boite .msg-choix { margin-top: 0; }
+.mo-tuiles { margin-top: 0; }
+@media (max-width: 380px) { .mo-rdv-btns .btn { font-size: 12.5px; } }
+@media (min-width: 720px) { .mo-rdv-btns, .mo-rdv .jp-form, .mo-rdv .jp-fait { max-width: 460px; margin-left: 64px; } }
 .recherche { width: 100%; margin: 4px 0 10px; padding: 11px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; }
 .recherche:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .recherche-vide { margin: 0 0 10px !important; font-size: 13.5px; }
@@ -1229,7 +1295,8 @@ h3.group.seances-mois { margin-top: 6px; }
 .reg-go { flex: none; font-size: 22px; color: var(--ink-soft); }
 /* Notifications (Mon espace) */
 .notifs-tete { display: flex; gap: 12px; align-items: flex-start; }
-.notifs-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; background: var(--accent-soft); }
+.notifs-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; background: var(--accent-soft); color: var(--accent); }
+.notifs-ico svg { width: 21px; height: 21px; }
 .notifs-tete > span:last-child { display: grid; gap: 2px; }
 .notifs-tete b { font-size: 15.5px; font-weight: 600; }
 .notifs-tete small { font-size: 13px; color: var(--ink-soft); }
@@ -1997,15 +2064,18 @@ a.ev-pour:hover { text-decoration: underline; }
       .then(function () { seanceAttendue = id; seanceOuverte = id; filtreAppel = "tous"; formSeance = false; afficher(); window.scrollTo(0, 0); toast("Séance créée : " + participants.length + " membres, tous présents par défaut."); }, echec);
   }
 
-  /* Mon espace : les sanctions des 3 derniers mois, signées « Commission de discipline » (jamais le nom de qui a noté). */
-  function blocDisciplineMoi(moi) {
+  /* Mon espace › Mon suivi : les sanctions des 3 derniers mois, signées « Commission de discipline » (jamais le nom de qui a noté). */
+  function sanctionsMoi(moi) {
     var depuis = isoPlus(today(), -90), l = [];
     seances.forEach(function (s) {
       if (s.date < depuis || (s.participants || []).indexOf(moi.id) < 0) return;
       consequences(s, moi.id).forEach(function (c) { l.push({ s: s, c: c }); });
     });
+    return l.sort(function (a, b) { return a.s.date < b.s.date ? 1 : -1; });
+  }
+  function blocDisciplineMoi(moi) {
+    var l = sanctionsMoi(moi);
     if (!l.length) return "";
-    l.sort(function (a, b) { return a.s.date < b.s.date ? 1 : -1; });
     return '<section class="panel"><h2>Discipline</h2><p class="muted">Notées par la commission de discipline, d’après les chartes du kourel. Elles ne visent pas à exclure : elles rappellent la responsabilité de psalmodier les écrits du Cheikh.</p>' +
       '<ul class="disc-liste">' + l.map(function (x) {
         var detail = x.c.txt.split(" : ")[1] || x.c.txt;
@@ -3251,153 +3321,353 @@ a.ev-pour:hover { text-decoration: underline; }
   function lireMoi() { try { return localStorage.getItem("presences-moi") || ""; } catch (e) { return ""; } }
   function ecrireMoi(v) { try { localStorage.setItem("presences-moi", v); } catch (e) { /* stockage indisponible */ } }
   var moiCourant = lireMoi();
+  /* Mon espace : un accueil, puis une page par rubrique (refait le 15 décembre 2026, demande de l'utilisateur : « dans l'espace
+     membre, tout est à la même place »). L'accueil ne garde que l'essentiel, de haut en bas :
+     - À faire : Taris à enregistrer, question du Conservatoire, ma part de lecture ; sinon « Vous êtes à jour ».
+       « Activer les notifications » vient en dessous, sans compter dans le nombre.
+     - À venir : mes répétitions des 7 prochains jours (avec « Je préviens »), puis les dahiras et ma situation, dans l'ordre des dates.
+     - Nouveau : réponses du Conservatoire pas encore lues, événements, khassidas.
+     - Outils (seulement ceux qui en ont) : Messages WhatsApp, messages des membres.
+     - Mon parcours : Mes Taris, Mon suivi, Mes présences, Ma place dans le kourel.
+     - Plus : Boîte à idées et assistance, Chartes, Mon compte.
+     Chaque rubrique a sa page (#moi/taris, #moi/suivi, #moi/presences, #moi/idees, #moi/compte), avec « ← Mon espace » en haut. */
+  var moiRubrique = null;
+  function rubriqueMoiOk(r, moi) {
+    if (r === "taris" || r === "suivi" || r === "presences") return !!moi;
+    if (r === "idees") return !!(messagesApi && monCompte);
+    if (r === "compte") return !!monCompte;
+    return false;
+  }
   function vueMoi() {
-    var liste = Object.keys(membres).map(function (k) { return membres[k]; }).filter(function (m) { return statutMembre(m) !== "parti"; }).sort(triNom);
-    /* Ordre (choix d'expérience) : qui je suis, ce que j'ai à faire (Taris), où j'en suis pour le dahira, mon suivi,
-       mes présences, puis la boîte à idées et « Mon compte » (mot de passe, visite, notifications, déconnexion) tout en bas. */
-    var moiM = membres[moiCourant] || {}, nomMoi = moiM.nom || (monCompte && monCompte.nom) || "Mon espace";
-    var html = monCompte
-      ? '<section class="panel moi-tete"><div class="moi-id"><span class="moi-avatar" aria-hidden="true">' + esc(initiales(nomMoi)) + '</span><span class="moi-qui"><b>' + esc(nomMoi) + "</b><small>" +
-          ROLES_NOMS[monRole] + (estDiscipline ? " · Commission de discipline" : "") + " · " + esc(tagsKourel(moiM)) + "</small></span></div>" +
-          '<a class="moi-chartes" href="#chartes"><span aria-hidden="true">📜</span><span>Chartes et sanctions du kourel</span><span aria-hidden="true">›</span></a></section>'
-      : '<a class="chartes-lien" href="#chartes"><span aria-hidden="true">📜</span><span><b>Chartes et sanctions du kourel</b><small>Tenue, retards, Tari : les règles de la commission de discipline</small></span><span aria-hidden="true">›</span></a>' +
-        '<section class="panel"><h2>Mon espace</h2><p class="muted">Choisissez votre nom une fois : la page s’en souviendra sur cet appareil.</p>' +
+    var moi = membres[moiCourant];
+    if (rubriqueMoiOk(moiRubrique, moi)) {
+      var r = moiRubrique;
+      app.innerHTML = '<div><a class="btn ghost" href="#moi">← Mon espace</a></div>' +
+        (r === "taris" ? pageMesTaris(moi) : r === "suivi" ? pageMonSuivi(moi) : r === "presences" ? pageMesPresences(moi) : r === "idees" ? pageIdees() : pageCompte());
+      return;
+    }
+    var html = enteteMoi(moi), nf = carteNotifsMoi();
+    if (moi) {
+      var af = aFaireMoi(moi);
+      html += '<section class="mo-groupe" aria-label="À faire"><h2 class="mo-gtitre">À faire' + (af.n ? ' <span class="mo-gnb">' + af.n + "</span>" : "") + '</h2><div class="mo-pile">' +
+        (af.l.length ? af.l.join("") : '<div class="mo-ajour"><span class="mo-ajour-ico" aria-hidden="true">✓</span><span class="mo-txt"><b>Vous êtes à jour</b><small>' +
+          (tarisApi ? "Aucun Tari à enregistrer. Si le Conservatoire vous en demande un, il apparaîtra ici." : "Rien à faire pour le moment.") + "</small></span></div>") +
+        nf + "</div></section>";
+    } else if (nf) html += '<div class="mo-pile">' + nf + "</div>";
+    html += groupeMoi("À venir", aVenirMoi(moi)) + groupeMoi("Nouveau", nouveauMoi(moi)) + groupeMoi("Outils", [ligneMessagesWa(), ligneMessagesRecus()].filter(Boolean)) +
+      groupeMoi("Mon parcours", parcoursMoi(moi)) + groupeMoi("Plus", plusMoi());
+    app.innerHTML = html;
+  }
+  /* Les icônes de Mon espace, au même trait que la barre du bas. */
+  function icoMoi(d) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>"; }
+  var BULLE_MOI = '<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/>';
+  var ICO_MOI = {
+    taris: icoMoi('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'),
+    suivi: icoMoi('<path d="M4 19.5h16"/><path d="M5.5 15l4.5-4.5 3 3 5.5-6"/><path d="M15 7.5h3.5V11"/>'),
+    presences: icoMoi('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 14.6l2 2 4-4"/>'),
+    idees: icoMoi('<path d="M9.5 18.5h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/>'),
+    chartes: icoMoi('<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4M9.5 12h6M9.5 15.5h6"/>'),
+    compte: icoMoi('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+    notifs: icoMoi('<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),
+    wa: icoMoi(BULLE_MOI),
+    recus: icoMoi('<path d="M4 13.5L6.5 5.5h11l2.5 8v5.5H4z"/><path d="M4 13.5h4.5l1.2 2.2h4.6l1.2-2.2H20"/>'),
+    question: icoMoi(BULLE_MOI + '<path d="M10.2 9.4a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.6M12 15.2v.1"/>'),
+    reponse: icoMoi(BULLE_MOI + '<path d="M8.5 10.5h7M8.5 13.5h4.5"/>'),
+    livre: icoMoi('<path d="M3 5.5c2.6-1 5.6-1 9 1 3.4-2 6.4-2 9-1V19c-2.6-1-5.6-1-9 1-3.4-2-6.4-2-9-1z"/><path d="M12 6.5V20"/>'),
+    ok: icoMoi('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    cle: icoMoi('<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L19 4M15.5 7.5l2.5 2.5M13.5 9.5l2 2"/>'),
+    visite: icoMoi('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
+    sortir: icoMoi('<path d="M14.5 4H18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3.5"/><path d="M10 16l-4-4 4-4M6 12h10"/>')
+  };
+  function majusculeMoi(t) { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); }
+  /* Une ligne de Mon espace : icône, titre et sous-titre (déjà échappés), puis à droite une pastille et le chevron d'un lien. */
+  function ligneMoi(o) {
+    var tag = o.href ? "a" : o.bouton ? "button" : "div";
+    return "<" + tag + ' class="mo-ligne' + (o.cls ? " " + o.cls : "") + '"' + (o.href ? ' href="' + esc(o.href) + '"' : "") + (o.bouton ? ' type="button"' : "") + (o.attrs || "") + ">" +
+      '<span class="mo-ico' + (o.icoCls ? " " + o.icoCls : "") + '" aria-hidden="true">' + o.ico + "</span>" +
+      '<span class="mo-txt"><b>' + o.titre + "</b>" + (o.sous ? "<small>" + o.sous + "</small>" : "") + (o.plus || "") + "</span>" +
+      (o.fin || "") + (o.href ? '<span class="mo-go" aria-hidden="true">›</span>' : "") + "</" + tag + ">";
+  }
+  function groupeMoi(titre, lignes) {
+    return lignes.length ? '<section class="mo-groupe" aria-label="' + esc(titre) + '"><h2 class="mo-gtitre">' + esc(titre) + '</h2><div class="mo-liste">' + lignes.join("") + "</div></section>" : "";
+  }
+  function introMoi(titre, texte) { return '<section class="prg-intro"><h1>' + esc(titre) + "</h1>" + (texte ? "<p>" + texte + "</p>" : "") + "</section>"; }
+  /* En haut : qui je suis. Sans compte (prototype claude.ai), on choisit son nom une fois. */
+  function enteteMoi(moi) {
+    if (!monCompte) {
+      var liste = Object.keys(membres).map(function (k) { return membres[k]; }).filter(function (m) { return statutMembre(m) !== "parti"; }).sort(triNom);
+      return '<section class="panel"><h2>Mon espace</h2><p class="muted">Choisissez votre nom une fois : la page s’en souviendra sur cet appareil.</p>' +
         '<div class="row" style="margin-top:10px"><label class="field" style="flex:1 1 240px">Je suis<select id="moi"><option value="">Choisir mon nom…</option>' +
         liste.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === moiCourant ? " selected" : "") + ">" + esc(m.nom) + "</option>"; }).join("") +
         "</select></label></div></section>";
-    var moi = membres[moiCourant];
-    /* Messages WhatsApp à envoyer (ceux qui en préparent) : en haut, toujours au même endroit. */
-    if (monCompte) html += carteMessagesWa();
-    /* Je préviens (retard, absence) pour mes prochaines répétitions, au lieu d'écrire dans le groupe. */
-    if (moiCourant) html += blocJePreviens();
-    /* Une question du Conservatoire sur un de mes signalements : en haut, pour y répondre tout de suite. */
-    html += blocQuestionsSig();
-    /* Mes Taris en premier : c'est l'action à faire (enregistrer), juste sous le nom du membre. */
-    if (moi && tarisApi) html += blocMesTaris(moi);
-    /* Ma place dans le kourel (disposition en cercle). */
-    if (moiCourant) html += carteMaPlace();
-    /* Événement nouveau pour mon kourel (jusqu'à ce que je l'ouvre), puis la lecture partagée (ma part à lire ou à choisir). */
-    html += banniereEvenements() + blocMaLecture();
-    /* Nouveau khassida ajouté : on le voit dès la connexion, jusqu'à l'avoir ouvert. */
-    html += banniereNouveauxKh();
-    /* Notifications : mises en avant tant qu'elles ne sont pas activées ; ensuite, une ligne dans « Mon compte ». */
-    if (!notifsEtat.abonne) html += blocNotifs();
-    /* Messages reçus (Conservatoire, admin) : en haut s'il y a du nouveau, sinon avec la boîte à idées en bas. */
-    if (nbNouveaux()) html += lienMessages();
-    if (moi && statutMembre(moi) === "actif") {
-      /* Dahiras à venir : une bannière par situation ; deux samedis dans la même situation tiennent en une seule. */
-      var bannieres = [];
-      var envoyeSeul = tarisApi && mesTaris().some(function (x) { return x.etat === "envoye" || x.etat === "ecoute"; }) && !mesTaris().some(function (x) { return x.etat === "attendu" || x.etat === "retravailler"; });
-      prochainsDahiras().forEach(function (dz, i) {
-        var e = etatDahira(dz), rs = e.raisons[moi.id] || [];
-        var parTari = rs.filter(function (r) { return r.tari; }).map(function (r) { return r.label; });
-        if (parTari.length) bannieres.push({ cls: "wait", ico: "⏳", dz: dz, suite: (envoyeSeul ? " : votre Tari est envoyé ; une fois validé « maîtrisé » par le Conservatoire, vous pourrez entrer dans le " : " : votre Tari doit être maîtrisé pour entrer dans le ") + parTari.join(" et le ") + "." });
-        else if (rs.length) bannieres.push({ cls: "wait", ico: "⏳", dz: dz, suite: " : Kourel général, réservé à ceux qui sont venus à la dernière répétition générale." });
-        else if ((i === 0 || dahirasCfg[dz]) && !e.fusion && !(e.mode === "k2k1" ? (moi.k1 || moi.k2) : moi[e.mode])) bannieres.push({ cls: "info", ico: "ℹ️", dz: dz, suite: " : " + MODE_PHRASE[e.mode].replace(/^./, function (c) { return c.toLowerCase(); }) });
-        else if (i === 0 && (moi.k1 || moi.k2)) bannieres.push({ cls: "ok", ico: "✅", dz: dz, suite: " : vous pouvez entrer dans le " + (e.groupes.filter(function (g) { return g.ok.indexOf(moi) > -1; }).map(function (g) { return g.label; }).join(" et le ") || "kourel") + "." });
-      });
-      var fusion = [];
-      bannieres.forEach(function (b) {
-        var f = fusion.filter(function (x) { return x.cls === b.cls && x.suite === b.suite; })[0];
-        if (f) f.dates.push(b.dz); else fusion.push({ cls: b.cls, ico: b.ico, suite: b.suite, dates: [b.dz] });
-      });
-      html += fusion.map(function (f) {
-        return '<div class="me-banner ' + f.cls + '">' + f.ico + " <span>" + (f.dates.length > 1 ? "Dahiras du " + f.dates.map(samediLong).join(" et du ") : "Dahira du " + samediLong(f.dates[0])) + esc(f.suite) + "</span></div>";
-      }).join("");
     }
-    if (moi) {
-      /* Sans enregistrement sur la plateforme (prototype claude.ai) : la liste simple, Tari à envoyer sur WhatsApp. */
-      var items = [];
-      if (!tarisApi) seances.forEach(function (s) {
-        if (!s.tari || s.tari === "aucun" || (s.participants || []).indexOf(moi.id) < 0 || !tariConcerne(s, moi.id)) return;
-        var et = etatTari(s, moi.id), recu = et === "maitrise", ech = echeanceTari(s);
-        if (recu && ech < isoPlus(today(), -30)) return;
-        items.push({ s: s, recu: recu, et: et, ech: ech });
-      });
-      items.sort(function (a, b) { return (a.recu - b.recu) || (a.ech < b.ech ? -1 : 1); });
-      /* Mes Taris : d'abord ceux à envoyer, puis (à part, en petit) ceux déjà maîtrisés ces 30 derniers jours. */
-      var aFaire = items.filter(function (x) { return !x.recu; }), faits = items.filter(function (x) { return x.recu; });
-      var quandTari = function (x) { return (x.s.type === "rg" ? "la répétition générale" : "la répétition du " + esc(TYPES[x.s.type] || "kourel")) + " du " + esc(asDate(x.s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })); };
-      if (!tarisApi) html += '<section class="panel"><h2>Mes Taris</h2><p class="muted">' + (aFaire.length ? aFaire.length + " Tari" + (aFaire.length > 1 ? "s" : "") + " à envoyer ou à retravailler, sur WhatsApp ou à un membre du Conservatoire." : "Aucun Tari à envoyer pour le moment.") + "</p>" +
-        (aFaire.length ? '<div class="list" style="margin-top:10px">' + aFaire.map(function (x) {
-          var t = tariTexte(x.s.tariDetail || {});
-          var depasse = x.ech < today();
-          return '<div class="item attente"><div class="ligne"><span>' + (t || "Le Conservatoire vous précisera quoi envoyer") + '</span><span class="pill ' + (x.et === "recu" ? "e" : "r") + '">' + (x.et === "recu" ? "À retravailler" : "À envoyer") + "</span></div>" +
-            '<span class="muted">Demandé à ' + quandTari(x) +
-            (depasse ? " · échéance dépassée : pas de dahira ni de prestation tant qu’il n’est pas maîtrisé"
-              : " · à maîtriser avant la répétition du " + esc(jourEcheance(x.ech)) + (x.et === "recu" ? " : renvoyez-le jusqu’à maîtrise" : "")) + "</span></div>";
-        }).join("") + "</div>" : "") +
-        (faits.length ? '<h3 class="group">Déjà maîtrisés</h3><ul class="taris-faits">' + faits.map(function (x) {
-          var t = tariTexte(x.s.tariDetail || {});
-          return '<li><span class="ok" aria-hidden="true">✓</span><span>' + (t || "Tari") + ' <span class="muted">· demandé à ' + quandTari(x) + "</span></span></li>";
-        }).join("") + "</ul>" : "") + "</section>";
+    var m = moi || {}, nom = m.nom || monCompte.nom || "Mon espace";
+    return '<header class="mo-tete"><span class="moi-avatar" aria-hidden="true">' + esc(initiales(nom)) + '</span><span class="moi-qui"><b>' + esc(nom) + "</b><small>" +
+      ROLES_NOMS[monRole] + (estDiscipline ? " · Commission de discipline" : "") + " · " + esc(tagsKourel(m)) + (moi && statutMembre(moi) === "pause" ? " · en pause" : "") + "</small></span></header>";
+  }
 
-      /* Mon suivi : indicateurs, évaluation du Conservatoire, chemin vers le Kourel 1 */
-      if (statutMembre(moi) === "actif") {
-        var rs = suiviMembre(moi), sts = rs.st;
-        var NIV_CLS = { 1: "r", 2: "e", 3: "p" };
-        html += '<section class="panel"><h2>Mon suivi</h2><p class="muted">Sur les 3 derniers mois. Il vous aide à voir où vous en êtes et ce qu’il reste à travailler.</p>' +
-          '<div class="tuiles">' +
-          tuile(rs.ok.assid, "Assiduité", rs.assid == null ? "–" : rs.assid + " %", rs.assid == null) +
-          tuile(rs.ok.ponct, "Retards", sts.R, !sts.total) +
-          tuile(rs.ok.suite, "Absences de suite", rs.suiteMax ? "max " + rs.suiteMax : "aucune", !sts.total) +
-          tuile(rs.ok.tari, "Taris", sts.tdus ? sts.trecus + "/" + sts.tdus : "–", !sts.tdus) +
-          tuile(rs.ok.eval, "Évaluation", rs.evalue ? rs.notes.filter(function (n) { return n === 3; }).length + "/3 maîtrisés" : "À venir", !rs.evalue) + "</div>";
-        html += '<h3 class="group">Évaluation du Conservatoire</h3>';
-        if (rs.notes.some(function (n) { return n > 0; })) {
-          html += '<div class="eval-vue">' + Object.keys(CRITERES).map(function (k) {
-              var n = Number(rs.ev[k]) || 0;
-              return '<div class="eval-ligne"><span>' + CRITERES[k] + "</span>" + (n ? '<span class="pill ' + NIV_CLS[n] + '">' + NIVEAUX[n] + "</span>" : '<span class="pill n">Pas encore évalué</span>') + "</div>";
-            }).join("") + "</div>" +
-            (rs.ev.commentaire ? '<p class="eval-com">« ' + esc(rs.ev.commentaire) + " »</p>" : "") +
-            (rs.ev.date ? '<p class="muted" style="font-size:12.5px;margin-top:6px">Évaluation du ' + esc(court(rs.ev.date)) + "</p>" : "");
-        } else {
-          html += '<p class="muted">Pas encore d’évaluation : le Conservatoire vous évaluera prochainement.</p>';
-        }
-        if (moi.k2 && !moi.k1) {
-          var etapes = [
-            [rs.ok.assid, "Assiduité d’au moins " + SUIVI.assiduite + " %" + (rs.assid != null ? " (vous : " + rs.assid + " %)" : "")],
-            [rs.ok.ponct, SUIVI.retardsMax + " retards au plus" + (sts.total ? " (vous : " + sts.R + ")" : "")],
-            [rs.ok.suite, "Jamais " + (SUIVI.suiteMax + 1) + " absences de suite"],
-            [rs.ok.tari, "Tous vos Taris envoyés"],
-            [rs.ok.eval, "« Maîtrisé » en prononciation, mémorisation et justesse"]
-          ];
-          var faits = etapes.filter(function (e) { return e[0]; }).length;
-          /* Le membre voit ses progrès, mais pas le statut « Prêt » : le passage au Kourel 1 est décidé par le Conservatoire
-             (voix, maturité, besoins du kourel), pas par les seuls critères. Conservatoire et administrateur voient tout. */
-          if (!peutSuivi) {
-            html += '<h3 class="group">Mes progrès</h3>' +
-              (rs.niveau === "donnees" ? '<p class="muted" style="margin-bottom:8px">Encore quelques répétitions et vos progrès s’afficheront pleinement.</p>' : "") +
-              '<ul class="etapes">' + etapes.map(function (e) { return '<li class="' + (e[0] ? "ok" : "") + '"><span aria-hidden="true">' + (e[0] ? "✓" : "○") + "</span>" + esc(e[1]) + "</li>"; }).join("") + "</ul>" +
-              '<p class="muted" style="font-size:12.5px;margin-top:8px">Le passage au Kourel 1 est décidé par le Conservatoire.</p>';
-          } else
-          html += '<h3 class="group">Chemin vers le Kourel 1 · ' + faits + "/" + etapes.length + "</h3>" +
-            (rs.niveau === "pret" ? '<div class="me-banner ok" style="margin-bottom:10px">✅ <span>Vous remplissez tous les critères. Le Conservatoire décidera de votre passage au Kourel 1.</span></div>' :
-             rs.niveau === "donnees" ? '<p class="muted" style="margin-bottom:8px">Encore quelques répétitions et votre parcours s’affichera pleinement.</p>' : "") +
-            '<ul class="etapes">' + etapes.map(function (e) { return '<li class="' + (e[0] ? "ok" : "") + '"><span aria-hidden="true">' + (e[0] ? "✓" : "○") + "</span>" + esc(e[1]) + "</li>"; }).join("") + "</ul>";
-        }
-        html += "</section>";
-      }
-      html += blocDisciplineMoi(moi);
-      var mes = seances.filter(function (s) { return (s.participants || []).indexOf(moi.id) > -1; });
-      var mois = today().slice(0, 7), cm = { P: 0, R: 0, A: 0 }, ct = { P: 0, R: 0, A: 0 };
-      cm.E = 0;
-      mes.forEach(function (s) { var v = (s.statuts || {})[moi.id] || "P"; ct[v]++; if (s.date.slice(0, 7) === mois) { cm[v]++; if (aPrevenu(s, moi.id)) cm.E++; } });
-      html += '<section class="panel"><h2>Mes présences</h2><p class="muted">' + esc(moisLabel(mois)) + "</p>" +
-        '<div class="stats"><span class="pill p">' + (cm.P + cm.R) + " présence" + (cm.P + cm.R > 1 ? "s" : "") + "</span>" + (cm.R ? '<span class="pill r">dont ' + cm.R + " en retard</span>" : "") + '<span class="pill a">' + cm.A + " absence" + (cm.A > 1 ? "s" : "") + (cm.E ? " (" + txtPrevenu(cm.E) + ")" : "") + "</span></div>" +
-        '<p class="muted" style="margin-top:10px">Depuis le début : ' + mes.length + " séance" + (mes.length > 1 ? "s" : "") + ", " + ct.R + " retard" + (ct.R > 1 ? "s" : "") + ", " + ct.A + " absence" + (ct.A > 1 ? "s" : "") + ".</p>" +
-        '<div class="list" style="margin-top:10px">' + mes.slice(0, 8).map(function (s) {
-          var v = choixDe(s, moi.id);
-          return '<div class="item"><div class="ligne"><span>' + esc(jourLong(s.date)) + ' · <span class="chip">' + esc(TYPES[s.type] || "") + '</span></span><span class="pill ' + v.toLowerCase() + '">' + (v === "E" ? "Absent · a prévenu" : v === "R" && retardPrevenu(s, moi.id) ? "Retard · a prévenu" : STATUTS[v]) + "</span></div></div>";
-        }).join("") + "</div></section>";
+  /* ----- À faire ----- */
+  function tarisAFaireDe(mid) {
+    return tarisDemandes(mid).filter(function (x) { return x.etat === "attendu" || x.etat === "retravailler"; })
+      .map(function (x) { x.ech = echeanceTari(x.s); return x; })
+      .sort(function (a, b) { return a.ech < b.ech ? -1 : a.ech > b.ech ? 1 : 0; });
+  }
+  /* Les deux Taris les plus pressés en grand (avec le bouton rouge) ; les suivants tiennent en une ligne vers Mes Taris. */
+  function aFaireMoi(moi) {
+    var l = [], n = 0;
+    if (tarisApi) {
+      var tl = tarisAFaireDe(moi.id);
+      n += tl.length;
+      tl.slice(0, 2).forEach(function (x) { l.push(carteMonTari(x)); });
+      if (tl.length > 2) l.push(ligneMoi({ href: "#moi/taris", ico: ICO_MOI.taris, cls: "alerte", titre: (tl.length - 2) + (tl.length > 3 ? " autres Taris" : " autre Tari") + " à enregistrer",
+        sous: esc(tl.slice(2).map(function (x) { return titreTari(x.td, x.d, x.s); }).join(", ")) }));
+    } else {
+      var nt = tarisSansPlateforme(moi).filter(function (x) { return !x.recu; }).length;
+      n += nt;
+      if (nt) l.push(ligneMoi({ href: "#moi/taris", ico: ICO_MOI.taris, cls: "alerte", titre: nt > 1 ? nt + " Taris à envoyer" : "Un Tari à envoyer", sous: "Sur WhatsApp ou à un membre du Conservatoire." }));
     }
-    app.innerHTML = html;
+    var qs = msgSignal ? msgSignal.docs.filter(sigQuestion) : [];
+    if (qs.length) {
+      n += qs.length;
+      l.push(ligneMoi({ href: "#moi/idees", ico: ICO_MOI.question, cls: "alerte", titre: qs.length > 1 ? qs.length + " questions du Conservatoire" : "Une question du Conservatoire",
+        sous: esc((qs.length > 1 ? "Sur vos signalements d’erreur" : "Sur votre signalement : " + qs[0].titre + (qs[0].libelle ? ", " + qs[0].libelle.toLowerCase() : "")) + ". Répondez-lui par écrit.") }));
+    }
+    var lp = blocMaLecture();
+    if (lp) { n++; l.push(lp); }
+    return { l: l, n: n };
+  }
+  /* Tant qu'elles ne sont pas activées et qu'on peut le faire d'ici ; sinon, tout est dans Mon compte. */
+  function carteNotifsMoi() {
+    if (!monCompte || !notifsApi || !notifsEtat.pret || notifsEtat.abonne) return "";
+    if (estIOS && !estAppli) return ligneMoi({ href: "#moi/compte", ico: ICO_MOI.notifs, cls: "doux", titre: "Activer les notifications", sous: "Sur iPhone, ajoutez d’abord la plateforme à l’écran d’accueil : on vous montre comment." });
+    if (!notifsPossibles() || Notification.permission === "denied") return "";
+    return ligneMoi({ ico: ICO_MOI.notifs, cls: "doux", titre: "Activer les notifications", sous: "Soyez prévenu sans ouvrir la plateforme : Tari à enregistrer, réponse du Conservatoire" + (peutSuivi ? ", Tari à écouter" : "") + ".",
+      fin: '<button type="button" class="btn small primary mo-activer" data-notifs="oui"' + (notifsEtat.occupe ? " disabled" : "") + ">" + (notifsEtat.occupe ? "…" : "Activer") + "</button>" });
+  }
+
+  /* ----- À venir : mes répétitions des 7 prochains jours et les dahiras, dans l'ordre des dates ----- */
+  function aVenirMoi(moi) {
+    if (!moi || statutMembre(moi) !== "actif") return [];
+    var l = [];
+    if (moi.k1 || moi.k2) prochainesRepetitions().filter(function (r) { return r.date <= isoPlus(today(), 7) && (r.type === "rg" ? (moi.k1 || moi.k2) : moi[r.type]) && !progDe(r.id).annulee; }).slice(0, 3)
+      .forEach(function (r) { l.push({ d: r.date, o: 0, h: ligneRepMoi(r) }); });
+    dahirasMoi(moi).forEach(function (x) { l.push({ d: x.date, o: 1, h: ligneDahiraMoi(x) }); });
+    return l.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.o - b.o; }).map(function (x) { return x.h; });
+  }
+  function quandRdv(iso) { var n = joursEntre(today(), iso); return n <= 0 ? "Aujourd’hui" : n === 1 ? "Demain" : "Dans " + n + " jours"; }
+  /* Les deux prochains dahiras et ma situation, d'après les chartes : Tari maîtrisé pour entrer, Kourel général réservé à ceux
+     venus à la dernière répétition générale. Le premier samedi s'affiche toujours ; le second seulement s'il y a quelque chose à savoir. */
+  function dahirasMoi(moi) {
+    var out = [], mt = tarisApi ? mesTaris() : [];
+    var envoyeSeul = mt.some(function (x) { return x.etat === "envoye" || x.etat === "ecoute"; }) && !mt.some(function (x) { return x.etat === "attendu" || x.etat === "retravailler"; });
+    prochainsDahiras().forEach(function (dz, i) {
+      var e = etatDahira(dz), rs = e.raisons[moi.id] || [], st = null;
+      var parTari = rs.filter(function (r) { return r.tari; }).map(function (r) { return r.label; });
+      if (parTari.length) st = ["wait", "⏳", (envoyeSeul ? "Votre Tari est envoyé : une fois « maîtrisé », vous pourrez entrer dans le " : "Votre Tari doit être maîtrisé pour entrer dans le ") + parTari.join(" et le ") + "."];
+      else if (rs.length) st = ["wait", "⏳", "Kourel général : réservé à ceux qui sont venus à la dernière répétition générale."];
+      else if ((i === 0 || dahirasCfg[dz]) && !e.fusion && !(e.mode === "k2k1" ? (moi.k1 || moi.k2) : moi[e.mode])) st = ["info", "ℹ️", MODE_PHRASE[e.mode]];
+      else if (i === 0 && (moi.k1 || moi.k2)) st = ["ok", "✅", "Vous pouvez entrer dans le " + (e.groupes.filter(function (g) { return g.ok.indexOf(moi) > -1; }).map(function (g) { return g.label; }).join(" et le ") || "kourel") + "."];
+      if (st) out.push({ date: dz, cls: st[0], ico: st[1], txt: st[2] });
+    });
+    return out;
+  }
+  function ligneDahiraMoi(x) {
+    return '<a class="mo-ligne mo-rdv-dz" href="#dahira" data-moi-dz="' + esc(x.date) + '">' + dateBloc(x.date) + '<span class="mo-txt"><b>Dahira</b><small>' + esc(quandSamedi(x.date)) + "</small>" +
+      '<span class="mo-etat ' + x.cls + '">' + x.ico + " " + esc(x.txt) + '</span></span><span class="mo-go" aria-hidden="true">›</span></a>';
+  }
+
+  /* ----- Nouveau : réponses du Conservatoire pas encore lues (les Taris à refaire sont déjà dans À faire), événements, khassidas ----- */
+  function nouveauMoi(moi) {
+    var l = [];
+    if (moi && tarisApi) mesEnvois(moi.id).filter(function (x) { return x.nonLus && x.etat !== "attendu" && x.etat !== "retravailler"; }).slice(0, 3).forEach(function (x) {
+      l.push(ligneMoi({ href: lienTari(x.s.id), ico: x.etat === "maitrise" ? ICO_MOI.ok : ICO_MOI.reponse, icoCls: x.etat === "maitrise" ? "ok" : "info", titre: esc(titreTari(x.s.tariDetail || {}, x.d, x.s)),
+        sous: esc(apercuEnvoi(x)), fin: '<span class="mt-envoi-nonlu" aria-label="' + x.nonLus + " nouveau" + (x.nonLus > 1 ? "x" : "") + '">' + x.nonLus + "</span>" }));
+    });
+    l = l.concat(lignesEvenementsNeufs());
+    var kn = khassidasNouveaux();
+    if (kn.length) {
+      var k0 = kn[0], un = kn.length === 1, lien = un ? (pageKhassida(k0) || "#khassida/" + encodeURIComponent(k0.id)) : "#khassidas";
+      var sous = un ? ["Nouveau khassida", k0.vers ? k0.vers + " beuyites" : "", ({ k1: "Kourel 1", k2: "Kourel 2", k1k2: "Kourels 1 et 2" })[k0.kourel] || ""].filter(Boolean).join(" · ")
+        : kn.map(function (k) { return k.titre; }).join(", ");
+      l.push('<div class="mo-ligne mo-avec-x"><a class="mo-ligne-lien" href="' + esc(lien) + '"' + (un ? ' data-kh-vu="' + esc(k0.id) + '"' + (k0.page || !k0.lien ? "" : ' target="_blank" rel="noopener"') : "") + ">" +
+        '<span class="mo-ico" aria-hidden="true">' + ICO_MOI.livre + '</span><span class="mo-txt"><b>' + (un ? esc(k0.titre) : kn.length + " nouveaux khassidas") + "</b><small>" + esc(sous) + "</small></span>" +
+        '</a><button type="button" class="mo-x" data-kh-neuf-fermer aria-label="Ne plus afficher">✕</button></div>');
+    }
+    return l;
+  }
+
+  /* ----- Mon parcours et Plus : le sommaire des rubriques ----- */
+  function parcoursMoi(moi) {
+    if (!moi) return [];
+    var l = [ligneMesTaris(moi), ligneSuivi(moi), lignePresences(moi)], mp = ligneMaPlace();
+    if (mp) l.push(mp);
+    return l;
+  }
+  function ligneMesTaris(moi) {
+    var sous;
+    if (tarisApi) {
+      var nb = tarisAFaireDe(moi.id).length, env = mesEnvois(moi.id).length;
+      sous = [nb ? nb + " à enregistrer" : "", env ? pluriel(env, "envoi") + " et les réponses du Conservatoire" : nb ? "" : "Rien à enregistrer pour le moment"].filter(Boolean).join(" · ");
+    } else {
+      var n = tarisSansPlateforme(moi).filter(function (x) { return !x.recu; }).length;
+      sous = n ? n + " à envoyer" : "Aucun Tari à envoyer";
+    }
+    return ligneMoi({ href: "#moi/taris", ico: ICO_MOI.taris, titre: "Mes Taris", sous: esc(majusculeMoi(sous)) });
+  }
+  function ligneSuivi(moi) {
+    var sous, sc = sanctionsMoi(moi), alerte = "";
+    if (statutMembre(moi) === "actif") {
+      var rs = suiviMembre(moi);
+      sous = [rs.assid != null ? "Assiduité " + rs.assid + " %" : "", rs.st.tdus ? "Taris " + rs.st.trecus + "/" + rs.st.tdus : "", rs.evalue ? "" : "évaluation à venir"].filter(Boolean).join(" · ");
+    } else sous = "En pause : votre suivi reprendra à votre retour";
+    if (sc.length) {
+      var ec = sc.filter(function (x) { return x.c.ecarte; }).length, av = sc.length - ec;
+      alerte = '<small class="mo-alerte-txt">⚠️ ' + esc([av ? pluriel(av, "avertissement") : "", ec ? "écarté " + (ec > 1 ? ec + " fois" : "d’une séance") : ""].filter(Boolean).join(", ") + " ces 3 derniers mois") + "</small>";
+    }
+    return ligneMoi({ href: "#moi/suivi", ico: ICO_MOI.suivi, titre: "Mon suivi", sous: esc(majusculeMoi(sous || "Vos progrès sur 3 mois")), plus: alerte });
+  }
+  function statsPresences(moi) {
+    var mes = seances.filter(function (s) { return (s.participants || []).indexOf(moi.id) > -1; });
+    var mois = today().slice(0, 7), cm = { P: 0, R: 0, A: 0, E: 0 }, ct = { P: 0, R: 0, A: 0 };
+    mes.forEach(function (s) { var v = (s.statuts || {})[moi.id] || "P"; ct[v]++; if (s.date.slice(0, 7) === mois) { cm[v]++; if (aPrevenu(s, moi.id)) cm.E++; } });
+    return { mes: mes, mois: mois, cm: cm, ct: ct };
+  }
+  function lignePresences(moi) {
+    var p = statsPresences(moi), cm = p.cm;
+    var sous = cm.P + cm.R + cm.A ? moisLabel(p.mois).replace(/ \d{4}$/, "") + " : " + pluriel(cm.P + cm.R, "présence") + (cm.R ? " dont " + cm.R + " en retard" : "") + ", " + pluriel(cm.A, "absence")
+      : p.mes.length ? "Depuis le début : " + pluriel(p.mes.length, "séance") : "Aucune séance pour l’instant";
+    return ligneMoi({ href: "#moi/presences", ico: ICO_MOI.presences, titre: "Mes présences", sous: esc(sous) });
+  }
+  function plusMoi() {
+    var l = [];
+    if (messagesApi && monCompte) l.push(ligneMoi({ href: "#moi/idees", ico: ICO_MOI.idees, titre: "Boîte à idées et assistance", sous: "Une idée pour le kourel, une remarque, un souci : écrivez-nous" }));
+    l.push(ligneMoi({ href: "#chartes", ico: ICO_MOI.chartes, titre: "Chartes et sanctions du kourel", sous: "Tenue, retards, Tari : les règles de la commission de discipline" }));
+    if (monCompte) l.push(ligneMoi({ href: "#moi/compte", ico: ICO_MOI.compte, titre: "Mon compte", sous: "Mot de passe, notifications, visite guidée, déconnexion" }));
+    return l;
+  }
+
+  /* ----- Les pages des rubriques ----- */
+  function pageMesTaris(moi) {
+    if (!tarisApi) return introMoi("Mes Taris", "À envoyer sur WhatsApp ou à un membre du Conservatoire.") + blocTarisSansPlateforme(moi);
+    var aFaire = tarisAFaireDe(moi.id), envois = mesEnvois(moi.id), nb = aFaire.length;
+    var h = introMoi("Mes Taris", nb ? (nb > 1 ? nb + " Taris" : "Un Tari") + " à enregistrer. Chantez-le ici : le Conservatoire l’écoute et vous répond."
+      : envois.length ? "Rien à enregistrer pour le moment. Vos envois et les réponses du Conservatoire sont ici." : "Aucun Tari à enregistrer pour le moment.");
+    if (nb) h += '<section class="mo-groupe" aria-label="À enregistrer"><h2 class="mo-gtitre">À enregistrer</h2><div class="mt-liste">' +
+      aFaire.map(function (x) { return '<div class="mt-bloc">' + carteMonTari(x) + ligneKourelTari(x) + "</div>"; }).join("") + "</div></section>";
+    /* Rien de demandé ni d'envoyé : on explique où et quand le bouton d'enregistrement apparaîtra. */
+    else if (!envois.length) h += '<div class="mt-vide"><span class="mt-ico" aria-hidden="true"><span></span></span><span>Quand le Conservatoire vous demande un Tari (après une absence, ou pour une partie à retravailler), il apparaît ici avec un bouton rouge <b>«&nbsp;Enregistrer mon Tari&nbsp;»</b>. Vous chantez en lisant le texte du khassida, vous vous réécoutez, puis vous l’envoyez.</span></div>';
+    if (envois.length) {
+      var vus = mesEnvoisTout ? envois : envois.slice(0, 5);
+      h += '<section class="mo-groupe" aria-label="Mes envois"><h2 class="mo-gtitre">Mes envois <span class="mt-envois-nb">' + envois.length + '</span></h2><div class="mt-envois">' + vus.map(ligneMonEnvoi).join("") + "</div>" +
+        (envois.length > 5 ? '<button type="button" class="linkish mt-envois-plus" data-mes-envois>' + (mesEnvoisTout ? "Voir moins" : "Voir tous mes envois (" + envois.length + ")") + "</button>" : "") + "</section>";
+    }
+    var tl = entreeTariLibre();
+    return h + (tl ? '<section class="panel tl-panel">' + tl + "</section>" : "");
+  }
+  /* Sans enregistrement sur la plateforme (prototype claude.ai) : les Taris à envoyer sur WhatsApp, et ceux maîtrisés ces 30 derniers jours. */
+  function tarisSansPlateforme(moi) {
+    var items = [];
+    seances.forEach(function (s) {
+      if (!s.tari || s.tari === "aucun" || (s.participants || []).indexOf(moi.id) < 0 || !tariConcerne(s, moi.id)) return;
+      var et = etatTari(s, moi.id), recu = et === "maitrise", ech = echeanceTari(s);
+      if (recu && ech < isoPlus(today(), -30)) return;
+      items.push({ s: s, recu: recu, et: et, ech: ech });
+    });
+    return items.sort(function (a, b) { return (a.recu - b.recu) || (a.ech < b.ech ? -1 : 1); });
+  }
+  function blocTarisSansPlateforme(moi) {
+    var items = tarisSansPlateforme(moi), aFaire = items.filter(function (x) { return !x.recu; }), faits = items.filter(function (x) { return x.recu; });
+    var quandTari = function (x) { return (x.s.type === "rg" ? "la répétition générale" : "la répétition du " + esc(TYPES[x.s.type] || "kourel")) + " du " + esc(asDate(x.s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })); };
+    return '<section class="panel"><p class="muted">' + (aFaire.length ? aFaire.length + " Tari" + (aFaire.length > 1 ? "s" : "") + " à envoyer ou à retravailler." : "Aucun Tari à envoyer pour le moment.") + "</p>" +
+      (aFaire.length ? '<div class="list" style="margin-top:10px">' + aFaire.map(function (x) {
+        var t = tariTexte(x.s.tariDetail || {}), depasse = x.ech < today();
+        return '<div class="item attente"><div class="ligne"><span>' + (t || "Le Conservatoire vous précisera quoi envoyer") + '</span><span class="pill ' + (x.et === "recu" ? "e" : "r") + '">' + (x.et === "recu" ? "À retravailler" : "À envoyer") + "</span></div>" +
+          '<span class="muted">Demandé à ' + quandTari(x) +
+          (depasse ? " · échéance dépassée : pas de dahira ni de prestation tant qu’il n’est pas maîtrisé"
+            : " · à maîtriser avant la répétition du " + esc(jourEcheance(x.ech)) + (x.et === "recu" ? " : renvoyez-le jusqu’à maîtrise" : "")) + "</span></div>";
+      }).join("") + "</div>" : "") +
+      (faits.length ? '<h3 class="group">Déjà maîtrisés</h3><ul class="taris-faits">' + faits.map(function (x) {
+        var t = tariTexte(x.s.tariDetail || {});
+        return '<li><span class="ok" aria-hidden="true">✓</span><span>' + (t || "Tari") + ' <span class="muted">· demandé à ' + quandTari(x) + "</span></span></li>";
+      }).join("") + "</ul>" : "") + "</section>";
+  }
+  /* Mon suivi : les sanctions d'abord s'il y en a, puis les indicateurs, l'évaluation du Conservatoire et le chemin vers le Kourel 1. */
+  function pageMonSuivi(moi) {
+    var h = introMoi("Mon suivi", "Sur les 3 derniers mois : où vous en êtes et ce qu’il reste à travailler.") + blocDisciplineMoi(moi);
+    if (statutMembre(moi) !== "actif") return h + '<section class="panel"><p class="muted">Vous êtes en pause : votre suivi reprendra à votre retour.</p></section>';
+    var rs = suiviMembre(moi), sts = rs.st, NIV_CLS = { 1: "r", 2: "e", 3: "p" };
+    h += '<section class="panel"><div class="tuiles mo-tuiles">' +
+      tuile(rs.ok.assid, "Assiduité", rs.assid == null ? "–" : rs.assid + " %", rs.assid == null) +
+      tuile(rs.ok.ponct, "Retards", sts.R, !sts.total) +
+      tuile(rs.ok.suite, "Absences de suite", rs.suiteMax ? "max " + rs.suiteMax : "aucune", !sts.total) +
+      tuile(rs.ok.tari, "Taris", sts.tdus ? sts.trecus + "/" + sts.tdus : "–", !sts.tdus) +
+      tuile(rs.ok.eval, "Évaluation", rs.evalue ? rs.notes.filter(function (n) { return n === 3; }).length + "/3 maîtrisés" : "À venir", !rs.evalue) + "</div></section>";
+    h += '<section class="panel"><h2>Évaluation du Conservatoire</h2>';
+    if (rs.notes.some(function (n) { return n > 0; })) {
+      h += '<div class="eval-vue" style="margin-top:10px">' + Object.keys(CRITERES).map(function (k) {
+          var n = Number(rs.ev[k]) || 0;
+          return '<div class="eval-ligne"><span>' + CRITERES[k] + "</span>" + (n ? '<span class="pill ' + NIV_CLS[n] + '">' + NIVEAUX[n] + "</span>" : '<span class="pill n">Pas encore évalué</span>') + "</div>";
+        }).join("") + "</div>" +
+        (rs.ev.commentaire ? '<p class="eval-com">« ' + esc(rs.ev.commentaire) + " »</p>" : "") +
+        (rs.ev.date ? '<p class="muted" style="font-size:12.5px;margin-top:6px">Évaluation du ' + esc(court(rs.ev.date)) + "</p>" : "");
+    } else h += '<p class="muted">Pas encore d’évaluation : le Conservatoire vous évaluera prochainement.</p>';
+    h += "</section>";
+    if (moi.k2 && !moi.k1) {
+      var etapes = [
+        [rs.ok.assid, "Assiduité d’au moins " + SUIVI.assiduite + " %" + (rs.assid != null ? " (vous : " + rs.assid + " %)" : "")],
+        [rs.ok.ponct, SUIVI.retardsMax + " retards au plus" + (sts.total ? " (vous : " + sts.R + ")" : "")],
+        [rs.ok.suite, "Jamais " + (SUIVI.suiteMax + 1) + " absences de suite"],
+        [rs.ok.tari, "Tous vos Taris envoyés"],
+        [rs.ok.eval, "« Maîtrisé » en prononciation, mémorisation et justesse"]
+      ];
+      var faits = etapes.filter(function (e) { return e[0]; }).length;
+      var liste = '<ul class="etapes" style="margin-top:10px">' + etapes.map(function (e) { return '<li class="' + (e[0] ? "ok" : "") + '"><span aria-hidden="true">' + (e[0] ? "✓" : "○") + "</span>" + esc(e[1]) + "</li>"; }).join("") + "</ul>";
+      /* Le membre voit ses progrès, mais pas le statut « Prêt » : le passage au Kourel 1 est décidé par le Conservatoire
+         (voix, maturité, besoins du kourel), pas par les seuls critères. Conservatoire et administrateur voient tout. */
+      if (!peutSuivi) h += '<section class="panel"><h2>Mes progrès</h2>' +
+        (rs.niveau === "donnees" ? '<p class="muted">Encore quelques répétitions et vos progrès s’afficheront pleinement.</p>' : "") + liste +
+        '<p class="muted" style="font-size:12.5px;margin-top:8px">Le passage au Kourel 1 est décidé par le Conservatoire.</p></section>';
+      else h += '<section class="panel"><h2>Chemin vers le Kourel 1 · ' + faits + "/" + etapes.length + "</h2>" +
+        (rs.niveau === "pret" ? '<div class="me-banner ok" style="margin-top:10px">✅ <span>Vous remplissez tous les critères. Le Conservatoire décidera de votre passage au Kourel 1.</span></div>'
+          : rs.niveau === "donnees" ? '<p class="muted">Encore quelques répétitions et votre parcours s’affichera pleinement.</p>' : "") + liste + "</section>";
+    }
+    return h;
+  }
+  /* Mes présences : le mois en cours, puis chaque répétition, mois par mois. */
+  function pageMesPresences(moi) {
+    var p = statsPresences(moi), cm = p.cm, ct = p.ct;
+    var h = introMoi("Mes présences", "Vos répétitions, et ce qui a été noté à l’appel.") +
+      '<section class="panel"><h2>Ce mois-ci</h2><div class="stats"><span class="pill p">' + pluriel(cm.P + cm.R, "présence") + "</span>" + (cm.R ? '<span class="pill r">dont ' + cm.R + " en retard</span>" : "") +
+        '<span class="pill a">' + pluriel(cm.A, "absence") + (cm.E ? " (" + txtPrevenu(cm.E) + ")" : "") + "</span></div>" +
+        '<p class="muted" style="margin-top:10px">Depuis le début : ' + pluriel(p.mes.length, "séance") + ", " + pluriel(ct.R, "retard") + ", " + pluriel(ct.A, "absence") + ".</p></section>";
+    var mois = [];
+    p.mes.forEach(function (s) { var m = s.date.slice(0, 7); if (mois.indexOf(m) < 0) mois.push(m); });
+    return h + mois.map(function (m) {
+      return groupeMoi(moisLabel(m), p.mes.filter(function (s) { return s.date.slice(0, 7) === m; }).map(function (s) {
+        var v = choixDe(s, moi.id);
+        return '<div class="mo-ligne mo-pres"><span class="mo-txt"><b>' + esc(jourSansAn(s.date)) + "</b><small>" + esc(TYPES[s.type] || "") + '</small></span><span class="pill ' + v.toLowerCase() + '">' +
+          (v === "E" ? "Absent · a prévenu" : v === "R" && retardPrevenu(s, moi.id) ? "Retard · a prévenu" : STATUTS[v]) + "</span></div>";
+      }));
+    }).join("");
+  }
+  /* Boîte à idées et assistance : une question du Conservatoire d'abord, puis écrire, puis mes envois et les idées partagées. */
+  function pageIdees() {
+    return introMoi("Boîte à idées et assistance", "Une idée pour le kourel, une remarque, ou un souci sur la plateforme : écrivez-nous.") + blocQuestionsSig() + blocsMessagesMembre();
+  }
+  function pageCompte() {
+    var m = membres[moiCourant] || {};
+    return introMoi("Mon compte", esc((m.nom || monCompte.nom || "") + " · " + ROLES_NOMS[monRole])) + blocNotifs() +
+      '<div class="mo-liste">' +
+        ligneMoi({ href: "/connexion.html?changer=1", ico: ICO_MOI.cle, titre: "Changer mon mot de passe" }) +
+        ligneMoi({ bouton: true, attrs: ' data-action="revoir-tour"', ico: ICO_MOI.visite, titre: "Revoir la visite guidée", sous: "Les onglets de la plateforme, en quelques bulles" }) +
+        ligneMoi({ bouton: true, attrs: ' data-action="deconnexion"', ico: ICO_MOI.sortir, icoCls: "danger", cls: "danger", titre: "Se déconnecter" }) +
+      "</div>";
   }
 
   /* ---------- Chartes et sanctions du kourel (texte de la commission de discipline) ---------- */
   var CHARTES_HTML = '<p>La commission de discipline tient à rappeler que ces règles et sanctions ne visent, en aucun cas, à exclure une personne du kourel ou à la contraindre à faire l’impossible. Nous tenons juste à rappeler l’importance et la responsabilité qui découle de psalmodier les écrits du Cheikh. D’où cette nécessité d’établir la charte des règles et sanctions du kourel pour une meilleure organisation.</p><p>Nous prions d’obtenir l’agrément d’ALLAH SAW par le biais de Serigne Touba.</p><h3>Chartes</h3><ul><li>Les membres du kourel sont tenus de porter exclusivement des tenues traditionnelles de type <b>baay-lahat, segne souhaibou, thiourki ndiarem</b>, ou toute autre tenue du même genre. Cette exigence s’applique <b>en tout temps</b>, aussi bien lors des répétitions que lors des évènements (Magal, Gamou, prestations sur invitation ou toute autre activité officielle).</li><li>Les membres du kourel doivent éviter de manipuler leurs cellulaires pendant toute la durée de déclamation des Xassidas sauf urgence.</li><li>Les membres du kourel doivent avoir une coiffure correcte et uniformisée.</li><li>Les membres du kourel n’ont pas le droit de porter des colliers, chaînes, bracelets, montres et chapelets lors des prestations et des événements. Cette interdiction s’applique également lors des répétitions.</li><li>Les séances de répétition ont lieu tous les vendredis de 18h à 21h. Tout changement d’horaire doit être voté par les membres du kourel.</li><li>Il est de la responsabilité du dieuwrigne du kourel d’animer les séances de répétitions.</li><li>Seuls les membres du conservatoire ont la charge de faire des « leerals » et il est de la responsabilité des autres membres de s’abstenir de toute perturbation.</li><li>Les membres du kourel ont l’obligation d’écouter et de travailler les enregistrements audios mis à leur disposition par le conservatoire. En cas d’absence à une séance de répétition, la personne concernée est tenue d’envoyer son fichier audio aux membres du conservatoire ainsi qu’aux personnes désignées par le Jeuwrigne du conservatoire. L’envoi peut se faire du vendredi de la répétition manquée jusqu’au samedi suivant. Toutefois il est de la responsabilité du membre absent de répéter et d’envoyer son audio autant de fois que nécessaire jusqu’à la maîtrise complète du « leral ».</li><li>Les membres du kourel se doivent d’être assidus aux séances de répétitions et dahiras.</li><li>Les membres du kourel doivent veiller à bien se tenir et adopter une position assise correcte lors des déclamations de Xassidas.</li><li>Les membres du kourel sont priés de signaler à l’avance leur absence ou retard lors des séances de répétition ou aux dahiras. Pour les séances de répétition, il suffit de signaler son retard à un membre du comité de discipline pour pouvoir intégrer le kourel sur autorisation de ce dernier. Pour les séances aux dahiras, 30 minutes de retard seront acceptées si la séance commence à 18h, et aucun retard ne sera toléré si elle commence à 19h. En cas de dépassement de ces délais aux dahiras, même si le retard a été signalé à l’avance, la personne ne pourra pas intégrer le kourel.</li><li>En cas de retard, éviter d’intégrer le kourel sauf sur autorisation du dieuwrigne du kourel.</li><li>Il est de la responsabilité du chargé de la commission de discipline de recadrer les débats lors des séances de répétition ou aux dahiras. À lui de veiller également à la manière dont sont assis les membres du kourel.</li><li>Trois mois avant le magal, on n’intègre plus personne dans le kourel à l’exception d’un nouvel arrivant dont les potentiels ont été évalués par les membres du conservatoire. Pour les anciens membres qui se joignent au kourel que pour les événements, aucune tolérance ne sera acceptée.</li></ul><h3>Sanctions</h3><ul><li>L’irrespect relatif à l’habillement établi par la commission discipline entraine un avertissement. Si cela se reproduit, la personne ne participera pas à cette séance de répétition ou au dahira.</li><li>Tout membre du kourel ayant une coiffure non conforme aux exigences préétablies par la commission discipline ne pourra pas participer aux séances de répétition, aux dahiras, ni à toutes les prestations ou événements officiels du kourel.</li><li>Les membres du kourel sont tenus de maîtriser ce qui a été retenu lors des répétitions. Au cas contraire, ils peuvent continuer à répéter mais ne pourront être acceptés au kourel qu’après avoir maîtrisé ladite partie.</li><li>Tout membre du kourel absent à une répétition qui n’a pas envoyé son fichier audio ou qui n’a pas maîtrisé le leeral avant la répétition suivante ne pourra pas participer aux dahiras ni à toutes les prestations ou événements officiels du kourel, tels que Magal, Gamou, Kazu Rajab, etc.</li></ul>';
   function vueChartes() {
-    app.innerHTML = '<section class="panel chartes"><h2>Chartes et sanctions du kourel</h2><p class="muted">Texte de la commission de discipline du Conservatoire.</p>' + CHARTES_HTML +
+    app.innerHTML = '<div><a class="btn ghost" href="#moi">← Mon espace</a></div><section class="panel chartes"><h2>Chartes et sanctions du kourel</h2><p class="muted">Texte de la commission de discipline du Conservatoire.</p>' + CHARTES_HTML +
       '<div class="chartes-app"><b>Comment la plateforme les applique</b><ul>' +
       "<li>Absent à une répétition : le Tari (fichier audio) est à maîtriser avant la répétition suivante. Sinon, pas de dahira ni de prestation tant qu’il n’est pas maîtrisé.</li>" +
       "<li>Un Tari passe par trois états : attendu, reçu à retravailler, maîtrisé. Seul « maîtrisé » permet de rejoindre le kourel.</li>" +
@@ -3465,6 +3735,11 @@ a.ev-pour:hover { text-decoration: underline; }
   app.addEventListener("click", function (e) {
     var a = e.target.closest("[data-kh-vu]");
     if (a) { marquerKhVu(a.getAttribute("data-kh-vu")); if (a.getAttribute("href").indexOf("#") !== 0) setTimeout(afficher, 0); }
+  });
+  /* Mon espace › À venir : un dahira ouvre l'onglet Événements avec ce samedi déplié. */
+  app.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-moi-dz]");
+    if (a) dzOuverts[a.getAttribute("data-moi-dz")] = true;
   });
   function vueRepertoire() {
     var tous = Object.keys(khassidas).map(function (k) { return khassidas[k]; });
@@ -3828,12 +4103,15 @@ a.ev-pour:hover { text-decoration: underline; }
     if (vue === "messages-wa") return vueMessagesWa();
     if (vue === "bilan") vueBilan(); else if (vue === "reglages") vueReglages(); else if (vue === "moi") vueMoi();
     else if (vue === "khassidas") vueRepertoire(); else if (vue === "dahira") vueDahiras(); else if (vue === "chartes") vueChartes(); else if (vue === "messages") vueMessages(); else vueSeances();
-    if (vue === "moi") app.insertAdjacentHTML("beforeend", (nbNouveaux() ? "" : lienMessages()) + blocMessagesMembre() + blocCompte());
 
   }
   function lireHash() {
     var h = location.hash.replace("#", "");
+    moiRubrique = null;
     if (h === "membres") h = "reglages/membres";
+    /* Mon espace : l'accueil (#moi) et ses rubriques, chacune sur sa page. */
+    var mmo = /^moi\/(taris|suivi|presences|idees|compte)$/.exec(h);
+    if (mmo) { vue = "moi"; moiRubrique = mmo[1]; return; }
     var mrg = /^reglages\/(acces|membres|kourels|khassidas|sauvegarde)$/.exec(h);
     if (mrg) { vue = "reglages"; reglagesRubrique = mrg[1]; return; }
     reglagesRubrique = null;
@@ -5180,13 +5458,11 @@ a.ev-pour:hover { text-decoration: underline; }
       '<span class="evt-carte-txt"><small class="evt-kicker">Événement · ' + esc(badgeEv(E, c)) + "</small>" +
       "<b>" + esc(E.titre) + (evNouveau(E) ? ' <span class="pill p">Nouveau</span>' : "") + "</b>" + (sous ? "<small>" + esc(sous) + "</small>" : "") + '</span><span class="lp-go" aria-hidden="true">›</span></a>';
   }
-  /* Mon espace : un événement nouveau, jusqu'à ce que le membre l'ouvre. */
-  function banniereEvenements() {
+  /* Mon espace › Nouveau : un événement nouveau, jusqu'à ce que le membre l'ouvre. */
+  function lignesEvenementsNeufs() {
     return evenementsAVenirListe().filter(evNouveau).slice(0, 2).map(function (E) {
-      return '<a class="chartes-lien evt-lien" href="#evenements/' + encodeURIComponent(E.id) + '"><span class="evt-ico" aria-hidden="true">' + ICO_EV + "</span><span><b>" + esc(E.titre) +
-        ' <span class="pill p">Nouveau</span></b><small>' + esc([quandEv(E), compteEv(E).txt.toLowerCase()].filter(Boolean).join(" · ")) +
-        '</small></span><span aria-hidden="true">›</span></a>';
-    }).join("");
+      return ligneMoi({ href: "#evenements/" + encodeURIComponent(E.id), ico: ICO_EV, titre: esc(E.titre), sous: esc([quandEv(E), compteEv(E).txt.toLowerCase()].filter(Boolean).join(" · ")) });
+    });
   }
 
   /* ----- Page d'un événement ----- */
@@ -5505,13 +5781,13 @@ a.ev-pour:hover { text-decoration: underline; }
     });
   }
   function quand(ms) { return ms ? new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : ""; }
-  /* Mon espace : envoyer une idée ou signaler un souci, et retrouver ses envois. */
-  function blocMessagesMembre() {
+  /* Mon espace › Boîte à idées et assistance : envoyer une idée ou signaler un souci, puis mes envois et les idées partagées avec tous. */
+  function blocsMessagesMembre() {
     if (!messagesApi || !monCompte) return "";
-    var h = '<section class="panel" id="boite"><h2>Boîte à idées et assistance</h2><p class="muted">Une idée pour le kourel, une remarque, ou un souci sur la plateforme : écrivez-nous.</p>' +
+    var h = '<section class="panel" id="boite">' +
       '<div class="msg-choix">' +
-        '<button type="button" data-msg-ouvrir="idees" aria-pressed="' + (msgOuvert === "idees") + '"><span class="msg-ico" aria-hidden="true">💡</span><b>Boîte à idées</b><small>Idée, suggestion, remarque positive ou à améliorer sur la vie du kourel. Signée ou anonyme.</small></button>' +
-        '<button type="button" data-msg-ouvrir="support" aria-pressed="' + (msgOuvert === "support") + '"><span class="msg-ico" aria-hidden="true">🛟</span><b>Signaler un souci</b><small>Quelque chose ne marche pas dans votre espace ? L’admin vous aidera.</small></button>' +
+        '<button type="button" data-msg-ouvrir="idees" aria-pressed="' + (msgOuvert === "idees") + '"><span class="msg-ico" aria-hidden="true">' + ICO_MOI.idees + "</span>" + '<b>Boîte à idées</b><small>Idée, suggestion, remarque positive ou à améliorer sur la vie du kourel. Signée ou anonyme.</small></button>' +
+        '<button type="button" data-msg-ouvrir="support" aria-pressed="' + (msgOuvert === "support") + '"><span class="msg-ico" aria-hidden="true">' + icoMoi('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M6 6l3.5 3.5M14.5 14.5L18 18M18 6l-3.5 3.5M9.5 14.5L6 18"/>') + '</span><b>Signaler un souci</b><small>Quelque chose ne marche pas dans votre espace ? L’admin vous aidera.</small></button>' +
       "</div>";
     if (msgOuvert === "idees") {
       h += '<div class="msg-form"><span class="lbl">C’est plutôt…</span><span class="seg seg-full" role="group" aria-label="Type de message">' +
@@ -5531,14 +5807,16 @@ a.ev-pour:hover { text-decoration: underline; }
         '<p class="msg-note">Votre nom, la page où vous êtes et votre appareil sont joints au message, pour que l’admin vous aide plus vite.</p>' +
         '<div class="row"><button type="button" class="btn primary" data-msg-envoyer="support">Envoyer à l’admin</button><button type="button" class="btn ghost" data-msg-ouvrir="">Annuler</button></div></div>';
     }
+    h += "</section>";
     /* Idées rendues visibles à tous par l'admin (sans le nom de l'auteur). */
     var partagees = msgIdees ? msgIdees.docs.filter(function (d) { return d.public; }).sort(function (a, b) { return (b.publieLe || b.creeLe) - (a.publieLe || a.creeLe); }).slice(0, 5) : [];
+    var hp = "";
     if (partagees.length) {
-      h += '<h3 class="group">Idées partagées avec tous</h3><div class="msg-liste">' + partagees.map(function (d) {
+      hp = '<section class="mo-groupe" aria-label="Idées partagées avec tous"><h2 class="mo-gtitre">Idées partagées avec tous</h2><div class="msg-liste">' + partagees.map(function (d) {
         return '<div class="msg"><div class="msg-tete"><span>' + esc(TYPES_IDEE[d.type] || "Idée") + "</span><span>· " + quand(d.creeLe) + "</span>" + (d.moi ? '<span class="pill p">La vôtre</span>' : "") + "</div>" +
           '<p class="msg-texte">' + esc(d.texte) + "</p>" +
           (d.reponse ? '<p class="msg-rep"><b>Réponse du Conservatoire :</b> ' + esc(d.reponse) + "</p>" : "") + "</div>";
-      }).join("") + "</div>";
+      }).join("") + "</div></section>";
     }
     var miens = [].concat(
       (msgIdees ? msgIdees.docs.filter(function (d) { return d.moi; }).map(function (d) { d._t = "idees"; return d; }) : []),
@@ -5546,7 +5824,7 @@ a.ev-pour:hover { text-decoration: underline; }
       (msgSignal ? msgSignal.docs.filter(function (d) { return d.moi && !sigQuestion(d); }).map(function (d) { d._t = "erreur"; return d; }) : [])
     ).sort(function (a, b) { return b.creeLe - a.creeLe; }).slice(0, 10);
     if (miens.length) {
-      h += '<h3 class="group">Mes envois</h3><div class="msg-liste">' + miens.map(function (d) {
+      h += '<section class="mo-groupe" aria-label="Mes envois"><h2 class="mo-gtitre">Mes envois</h2><div class="msg-liste">' + miens.map(function (d) {
         if (d._t === "erreur") return '<div class="msg"><div class="msg-tete"><span>📖 Erreur signalée</span><span>· ' + quand(d.creeLe) + "</span>" +
             (d.statut === "corrige" ? '<span class="pill p">Corrigé, merci !</span>' : d.statut === "non" ? '<span class="pill n">Vérifié : pas d’erreur</span>' : '<span class="pill r">Le Conservatoire vérifie</span>') + "</div>" +
           '<p class="msg-texte"><b>' + esc(d.titre) + (d.libelle ? " · " + esc(d.libelle) : "") + "</b> : " + esc(d.texte) + "</p>" + (d.reponse ? '<p class="msg-rep"><b>Réponse :</b> ' + esc(d.reponse) + "</p>" : "") +
@@ -5561,15 +5839,15 @@ a.ev-pour:hover { text-decoration: underline; }
           (d.anonyme ? '<span class="pill anon">Anonyme</span>' : "") + etat + (d.public ? '<span class="pill p">🌍 Partagée avec tous</span>' : "") + "</div>" +
           '<p class="msg-texte">' + esc(d.texte) + "</p>" +
           (d.reponse ? '<p class="msg-rep"><b>Réponse' + (d.reponduPar && d._t === "support" ? " de " + esc(d.reponduPar) : " du Conservatoire") + " :</b> " + esc(d.reponse) + "</p>" : "") + "</div>";
-      }).join("") + "</div>";
+      }).join("") + "</div></section>";
     }
-    return h + "</section>";
+    return h + hp;
   }
-  /* Mon espace, en haut : le Conservatoire pose une question sur un de mes signalements ; je réponds ici même. */
+  /* Mon espace › Boîte à idées, en haut (et une ligne dans « À faire ») : le Conservatoire pose une question sur un de mes signalements ; je réponds ici même. */
   function blocQuestionsSig() {
     var l = msgSignal ? msgSignal.docs.filter(sigQuestion) : [];
     if (!l.length) return "";
-    return '<section class="panel"><h2>📖 Une question sur votre signalement</h2><p class="muted">Le Conservatoire a besoin d’une précision pour corriger le beuyite. Répondez par écrit ici.</p><div class="msg-liste">' +
+    return '<section class="panel sig-questions"><h2>📖 Une question sur votre signalement</h2><p class="muted">Le Conservatoire a besoin d’une précision pour corriger le beuyite. Répondez par écrit ici.</p><div class="msg-liste">' +
       l.map(function (d) {
         var lien = d.khassida && khassidas[d.khassida] ? "#khassida/" + encodeURIComponent(d.khassida) + (/^v\d+$/.test(d.seg || "") ? "/" + d.seg : "") : "";
         return '<div class="msg sig-question"><div class="msg-tete"><span>📖 ' + esc(d.titre) + (d.libelle ? " · " + esc(d.libelle) : "") + "</span></div>" +
@@ -5577,18 +5855,17 @@ a.ev-pour:hover { text-decoration: underline; }
           filSignal(d, "Votre réponse") + "</div>";
       }).join("") + "</div></section>";
   }
-  /* Accès à la lecture (Conservatoire et administrateur), en haut de Mon espace. */
-  function lienMessages() {
+  /* Mon espace › Outils (Conservatoire et administrateur) : les idées, soucis et erreurs envoyés par les membres. */
+  function ligneMessagesRecus() {
     if (!messagesApi || !(msgIdees && msgIdees.lecteur)) return "";
+    var sup = msgSupport && msgSupport.lecteur;
     var ni = msgIdees.docs.filter(function (d) { return d.statut === "nouveau"; }).length;
-    var ns = msgSupport && msgSupport.lecteur ? msgSupport.docs.filter(function (d) { return d.statut === "ouvert"; }).length : 0;
+    var ns = sup ? msgSupport.docs.filter(function (d) { return d.statut === "ouvert"; }).length : 0;
     var ne = msgSignal && msgSignal.lecteur ? msgSignal.docs.filter(function (d) { return d.statut === "ouvert" || sigAttente(d); }).length : 0;
-    ns += ne;
-    return '<a class="chartes-lien" href="#messages"><span aria-hidden="true">📬</span><span><b>Boîte à idées' + (msgSupport && msgSupport.lecteur ? " et support" : "") + "</b><small>" +
-      (ni ? ni + " nouvelle" + (ni > 1 ? "s" : "") + " idée" + (ni > 1 ? "s" : "") : "Aucune nouvelle idée") +
-      (msgSupport && msgSupport.lecteur ? " · " + (ns - ne ? (ns - ne) + " souci" + (ns - ne > 1 ? "s" : "") + " à traiter" : "aucun souci en cours") : "") +
-      (ne ? " · " + ne + " erreur" + (ne > 1 ? "s" : "") + " signalée" + (ne > 1 ? "s" : "") + " dans un beuyite" : "") +
-      '</small></span>' + (ni + ns ? '<span class="pastille">' + (ni + ns) + "</span>" : "") + '<span aria-hidden="true">›</span></a>';
+    var sous = [ni ? ni + " nouvelle" + (ni > 1 ? "s" : "") + " idée" + (ni > 1 ? "s" : "") : "Aucune nouvelle idée",
+      sup ? (ns ? ns + " souci" + (ns > 1 ? "s" : "") + " à traiter" : "aucun souci en cours") : "",
+      ne ? ne + " erreur" + (ne > 1 ? "s" : "") + " signalée" + (ne > 1 ? "s" : "") + " dans un beuyite" : ""].filter(Boolean).join(" · ");
+    return ligneMoi({ href: "#messages", ico: ICO_MOI.recus, titre: "Messages des membres", sous: esc(sous), fin: ni + ns + ne ? '<span class="pastille">' + (ni + ns + ne) + "</span>" : "" });
   }
   function vueMessages() {
     if (!msgIdees) { app.innerHTML = '<div class="empty">Chargement…</div>'; chargerMessages(); return; }
@@ -6180,31 +6457,25 @@ a.ev-pour:hover { text-decoration: underline; }
   function prevenancesDe(repId) { return Object.keys(prevenances).map(function (k) { return prevenances[k]; }).filter(function (x) { return x.rep === repId; }); }
   function maPrevenance(repId) { return prevenances[repId + "~" + moiCourant] || null; }
   function texteMotifPrev(x) { return [x.motif === "Autre" && x.note ? x.note : x.motif, x.statut === "retard" && x.heure ? "vers " + x.heure : "", x.motif !== "Autre" && x.note ? "« " + x.note + " »" : ""].filter(Boolean).join(", "); }
-  /* Mon espace : mes prochaines répétitions (7 jours), avec « Je serai en retard » / « Je ne serai pas dispo ». */
-  function blocJePreviens() {
-    var moi = membres[moiCourant];
-    if (!moi || statutMembre(moi) !== "actif" || !(moi.k1 || moi.k2)) return "";
-    var l = prochainesRepetitions().filter(function (r) { return r.date <= isoPlus(today(), 7) && (r.type === "rg" ? (moi.k1 || moi.k2) : moi[r.type]) && !progDe(r.id).annulee; }).slice(0, 3);
-    if (!l.length) return "";
-    return '<section class="panel jp"><h2>Mes prochaines répétitions</h2><p class="muted">Un retard ou un empêchement ? Prévenez le ici.</p><div class="jp-liste">' +
-      l.map(function (r) {
-        var p = progDe(r.id), x = maPrevenance(r.id), f = prevForm && prevForm.rep === r.id ? prevForm : null;
-        var h = '<div class="jp-rep' + (x ? " " + x.statut : "") + '"><div class="jp-tete">' + dateBloc(r.date) + '<span class="jp-titre"><b>' + esc(TYPES[r.type]) + "</b><small>" + esc(jourLong(r.date).replace(/ \d{4}$/, "")) + (p.horaire ? " · " + esc(p.horaire) : "") + "</small></span></div>";
-        if (f) {
-          var motifs = f.statut === "retard" ? MOTIFS_RETARD : MOTIFS;
-          h += '<div class="jp-form"><b class="jp-q">' + (f.statut === "retard" ? "Vous serez en retard : pourquoi ?" : "Vous ne pourrez pas venir : pourquoi ?") + '</b><div class="jp-motifs">' +
-            motifs.map(function (m) { return '<button type="button" class="toggle" data-jp-motif="' + esc(m) + '" aria-pressed="' + (f.motif === m) + '">' + esc(m) + "</button>"; }).join("") + "</div>" +
-            (f.statut === "retard" ? '<label class="field">Arrivée prévue (facultatif)<input type="text" id="jp-heure" value="' + esc(f.heure || "") + '" placeholder="vers 19h" maxlength="20"></label>' : "") +
-            '<label class="field">Un mot (facultatif)<input type="text" id="jp-note" value="' + esc(f.note || "") + '" placeholder="' + (f.statut === "retard" ? "Je sors du travail à 18h…" : "En voyage jusqu’à dimanche…") + '" maxlength="200"></label>' +
-            '<div class="row"><button type="button" class="btn primary" data-jp-envoyer' + (prevOccupe ? " disabled" : "") + ">Prévenir le Conservatoire</button><button type=\"button\" class=\"btn ghost\" data-jp-fermer>Annuler</button></div></div>";
-        } else if (x) {
-          h += '<div class="jp-fait"><span>' + (x.statut === "retard" ? "🟡 Vous avez prévenu : <b>retard</b>" : "🔴 Vous avez prévenu : <b>absent</b>") + (texteMotifPrev(x) ? " · " + esc(texteMotifPrev(x)) : "") + "</span>" +
-            '<span class="jp-actions"><button type="button" class="linkish" data-jp-ouvrir="' + esc(r.id + "|" + x.statut) + '">Modifier</button><button type="button" class="linkish" data-jp-retirer="' + esc(r.id) + '">Finalement je viens à l’heure</button></span></div>';
-        } else {
-          h += '<div class="row jp-btns"><button type="button" class="btn" data-jp-ouvrir="' + esc(r.id) + '|retard">Je serai en retard</button><button type="button" class="btn" data-jp-ouvrir="' + esc(r.id) + '|absence">Je ne serai pas dispo</button></div>';
-        }
-        return h + "</div>";
-      }).join("") + "</div></section>";
+  /* Mon espace › À venir : une répétition des 7 prochains jours, avec « Je serai en retard » / « Je ne serai pas dispo ». */
+  function ligneRepMoi(r) {
+    var p = progDe(r.id), x = maPrevenance(r.id), f = prevForm && prevForm.rep === r.id ? prevForm : null;
+    var h = '<div class="mo-rdv' + (x ? " " + x.statut : "") + '"><div class="mo-rdv-tete">' + dateBloc(r.date) + '<span class="mo-txt"><b>' + esc(r.type === "rg" ? "Répétition générale" : "Répétition du " + TYPES[r.type]) + "</b><small>" +
+      esc(quandRdv(r.date)) + (p.horaire ? " · " + esc(p.horaire) : "") + "</small></span></div>";
+    if (f) {
+      var motifs = f.statut === "retard" ? MOTIFS_RETARD : MOTIFS;
+      h += '<div class="jp-form"><b class="jp-q">' + (f.statut === "retard" ? "Vous serez en retard : pourquoi ?" : "Vous ne pourrez pas venir : pourquoi ?") + '</b><div class="jp-motifs">' +
+        motifs.map(function (m) { return '<button type="button" class="toggle" data-jp-motif="' + esc(m) + '" aria-pressed="' + (f.motif === m) + '">' + esc(m) + "</button>"; }).join("") + "</div>" +
+        (f.statut === "retard" ? '<label class="field">Arrivée prévue (facultatif)<input type="text" id="jp-heure" value="' + esc(f.heure || "") + '" placeholder="vers 19h" maxlength="20"></label>' : "") +
+        '<label class="field">Un mot (facultatif)<input type="text" id="jp-note" value="' + esc(f.note || "") + '" placeholder="' + (f.statut === "retard" ? "Je sors du travail à 18h…" : "En voyage jusqu’à dimanche…") + '" maxlength="200"></label>' +
+        '<div class="row"><button type="button" class="btn primary" data-jp-envoyer' + (prevOccupe ? " disabled" : "") + ">Prévenir le Conservatoire</button><button type=\"button\" class=\"btn ghost\" data-jp-fermer>Annuler</button></div></div>";
+    } else if (x) {
+      h += '<div class="jp-fait"><span>' + (x.statut === "retard" ? "🟡 Vous avez prévenu : <b>retard</b>" : "🔴 Vous avez prévenu : <b>absent</b>") + (texteMotifPrev(x) ? " · " + esc(texteMotifPrev(x)) : "") + "</span>" +
+        '<span class="jp-actions"><button type="button" class="linkish" data-jp-ouvrir="' + esc(r.id + "|" + x.statut) + '">Modifier</button><button type="button" class="linkish" data-jp-retirer="' + esc(r.id) + '">Finalement je viens à l’heure</button></span></div>';
+    } else {
+      h += '<div class="mo-rdv-btns"><button type="button" class="btn small" data-jp-ouvrir="' + esc(r.id) + '|retard">Je serai en retard</button><button type="button" class="btn small" data-jp-ouvrir="' + esc(r.id) + '|absence">Je ne serai pas dispo</button></div>';
+    }
+    return h + "</div>";
   }
   /* Sur la carte d'une répétition (Conservatoire, Discipline, admin) : qui a prévenu. */
   function blocOntPrevenu(repId) {
@@ -6356,12 +6627,13 @@ a.ev-pour:hover { text-decoration: underline; }
       '<textarea class="copy" id="wa-taris-texte" readonly hidden aria-label="Message à copier"></textarea></div></section>';
   }
   function nbMessagesWa() { return messagesWa().filter(function (x) { return x.sorte === "rep" && !x.fait; }).length; }
-  function carteMessagesWa() {
+  /* Mon espace › Outils : tous les messages WhatsApp à envoyer, pour ceux qui en préparent. */
+  function ligneMessagesWa() {
     var l = messagesWa();
     if (!l.length && !peutModifier && !voitListeWa() && !voitTarisWa()) return "";
     var n = nbMessagesWa();
-    return '<a class="chartes-lien wa-lien' + (n ? " aud-neuf" : "") + '" href="#messages-wa"><span class="wa-lien-ico" aria-hidden="true">💬</span><span><b>Messages WhatsApp' +
-      (n ? ' <span class="pill p">' + n + " à envoyer</span>" : "") + "</b><small>Rappels, dahira, Taris en attente, liste du kourel : tout ici, prêt à copier</small></span><span aria-hidden=\"true\">›</span></a>";
+    return ligneMoi({ href: "#messages-wa", ico: ICO_MOI.wa, icoCls: "wa", titre: "Messages WhatsApp", sous: "Rappels, dahira, Taris en attente, liste du kourel : prêts à copier",
+      fin: n ? '<span class="pill p mo-pill">' + n + " à envoyer</span>" : "" });
   }
   function vueMessagesWa() {
     var l = messagesWa();
@@ -6580,10 +6852,9 @@ a.ev-pour:hover { text-decoration: underline; }
   function signePlace(k) { var mp = maPlace(k); return mp ? (mp.i + 1) + "|" + mp.voisins.join(",") : ""; }
   function dispoVue(k) { try { return localStorage.getItem("dispo-vu-" + k + "-" + moiCourant); } catch (e) { return ""; } }
   function marquerDispoVue(k) { try { localStorage.setItem("dispo-vu-" + k + "-" + moiCourant, signePlace(k)); } catch (e) { /* stockage indisponible */ } }
-  /* Mon espace : ma place, avec un petit cercle ; pour le dieuwrigne et l'admin, la disposition à faire. */
-  /* Mon espace : une seule carte « Ma place dans le kourel », une ligne par kourel (le sien et le général) ;
+  /* Mon espace › Mon parcours : « Ma place dans le kourel », avec un petit cercle, une ligne par kourel (le sien et le général) ;
      pour le dieuwrigne et l'admin, aussi celles qui ne sont pas encore faites. */
-  function carteMaPlace() {
+  function ligneMaPlace() {
     if (!dispoVisible()) return "";
     var moiM = membres[moiCourant], lignes = [], mini = "", neufTout = false;
     DISPOS_ACTIVES.forEach(function (k) {
@@ -6596,8 +6867,8 @@ a.ev-pour:hover { text-decoration: underline; }
       lignes.push("<span><b>" + esc(DISPOS[k]) + "</b> : " + esc(mp ? "n° " + (mp.i + 1) + (mp.i === 0 ? " (responsable)" : "") + " · " + voisinsTxt(mp) : "pas encore placé") + "</span>");
     });
     if (!lignes.length) return "";
-    return '<a class="chartes-lien dp-lien' + (neufTout && !DISPO_PILOTE ? " aud-neuf" : "") + '" href="#disposition">' + (mini ? '<span class="dp-mini">' + mini + "</span>" : '<span class="dp-mini dp-mini-vide" aria-hidden="true"></span>') +
-      "<span><b>Ma place dans le kourel" + (DISPO_PILOTE ? ' <span class="pill n dp-pilote">Pilote</span>' : neufTout ? ' <span class="pill p">Nouveau</span>' : "") + '</b><small class="dp-lignes">' + lignes.join("") + '</small></span><span aria-hidden="true">›</span></a>';
+    return ligneMoi({ href: "#disposition", ico: mini || "", icoCls: mini ? "dp-mini" : "dp-mini dp-mini-vide", cls: neufTout && !DISPO_PILOTE ? "neuf" : "",
+      titre: "Ma place dans le kourel" + (DISPO_PILOTE ? ' <span class="pill n dp-pilote">Pilote</span>' : neufTout ? ' <span class="pill p mo-pill">Nouveau</span>' : ""), plus: '<small class="dp-lignes">' + lignes.join("") + "</small>" });
   }
   function vueDisposition() {
     var k = DISPOS_ACTIVES.indexOf(dispoK) > -1 ? dispoK : DISPOS_ACTIVES[0], d = dispositions[k] || {}, ed = !!dispoEdit && dispoEdit.k === k;
@@ -7005,30 +7276,11 @@ a.ev-pour:hover { text-decoration: underline; }
     L.push("");
   }
 
-  /* ----- Mes Taris (Mon espace) -----
+  /* ----- Mes Taris (Mon espace › Mes Taris, page #moi/taris, voir pageMesTaris) -----
      En haut, ce qu'il reste à faire (enregistrer, réenregistrer). Puis « Mes envois » : tous les Taris envoyés, comme la liste
      des discussions de WhatsApp (demande de l'utilisateur, 12 décembre 2026) : l'état, le dernier message, et un rond vert
      quand le Conservatoire a répondu depuis la dernière fois qu'on l'a ouvert. */
   var mesEnvoisTout = false;
-  function blocMesTaris(moi) {
-    var items = tarisDemandes(moi.id).map(function (x) { x.ech = echeanceTari(x.s); return x; });
-    var aFaire = items.filter(function (x) { return x.etat === "attendu" || x.etat === "retravailler"; }).sort(function (a, b) { return a.ech < b.ech ? -1 : a.ech > b.ech ? 1 : 0; });
-    var envois = mesEnvois(moi.id), nb = aFaire.length;
-    var h = '<section class="panel" id="mes-taris"><h2>Mes Taris</h2><p class="muted">' +
-      (nb ? (nb > 1 ? nb + " Taris" : "Un Tari") + " à enregistrer. Chantez-le ici, sur la plateforme : le Conservatoire l’écoute et vous répond."
-        : envois.length ? "Rien à enregistrer pour le moment. Vos envois et les réponses du Conservatoire sont ci-dessous."
-        : "Aucun Tari à envoyer pour le moment.") + "</p>";
-    if (aFaire.length) h += '<div class="mt-liste">' + aFaire.map(function (x) { return '<div class="mt-bloc">' + carteMonTari(x) + ligneKourelTari(x) + "</div>"; }).join("") + "</div>";
-    /* Rien de demandé ni d'envoyé : on explique où et quand le bouton d'enregistrement apparaîtra. */
-    else if (!envois.length) h += '<div class="mt-vide"><span class="mt-ico" aria-hidden="true"><span></span></span><span>Quand le Conservatoire vous demande un Tari (après une absence, ou pour une partie à retravailler), il apparaît ici avec un bouton rouge <b>«&nbsp;Enregistrer mon Tari&nbsp;»</b>. Vous chantez en lisant le texte du khassida, vous vous réécoutez, puis vous l’envoyez.</span></div>';
-    if (envois.length) {
-      var vus = mesEnvoisTout ? envois : envois.slice(0, 5);
-      h += '<h3 class="group mt-envois-titre">Mes envois <span class="mt-envois-nb">' + envois.length + "</span></h3>" +
-        '<div class="mt-envois">' + vus.map(ligneMonEnvoi).join("") + "</div>" +
-        (envois.length > 5 ? '<button type="button" class="linkish mt-envois-plus" data-mes-envois>' + (mesEnvoisTout ? "Voir moins" : "Voir tous mes envois (" + envois.length + ")") + "</button>" : "");
-    }
-    return h + entreeTariLibre() + "</section>";
-  }
   /* Mon espace › Mes Taris : envoyer un Tari libre. D'abord ce qu'on chante (un khassida, ou un autre par son titre), puis le volet
      d'enregistrement (les beuyites, un mot facultatif, le bouton rouge). Au plus 2 en attente d'écoute (règle du serveur). */
   function entreeTariLibre() {
@@ -7077,13 +7329,17 @@ a.ev-pour:hover { text-decoration: underline; }
     if (j === isoPlus(today(), -1)) return "Hier";
     return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "") + (d.getFullYear() !== new Date().getFullYear() ? " " + d.getFullYear() : "");
   }
-  function ligneMonEnvoi(x) {
-    var e = x.e, a = x.der, td = x.s.tariDetail || {}, p = priseActive(enAttente(x.d));
-    var ico = x.etat === "maitrise" ? ["ok", "✓"] : x.etat === "retravailler" ? ["r", "↻"] : ["e", "🎧"];
+  /* Le dernier message d'un envoi, en une ligne (comme dans la liste des discussions de WhatsApp). */
+  function apercuEnvoi(x) {
+    var e = x.e, a = x.der, p = priseActive(enAttente(x.d));
     var qui = function (par, nom) { return par === moiCourant ? "Vous" : nomPar(par, nom); };
-    var apercu = a.type === "message" ? qui(a.m.par, a.m.parNom) + " : " + (a.m.texte || "🎙️ Vocal " + fmtDuree(a.m.vocal ? a.m.vocal.duree : 0))
+    return a.type === "message" ? qui(a.m.par, a.m.parNom) + " : " + (a.m.texte || "🎙️ Vocal " + fmtDuree(a.m.vocal ? a.m.vocal.duree : 0))
       : a.type === "verdict" ? qui(e.par, e.parNom) + " : " + (e.verdict === "maitrise" ? "✓ Maîtrisé" : "↻ À retravailler") + (e.mot ? " · " + e.mot : e.vocal ? " · 🎙️ vocal" : "")
       : p ? nomPar(p.par, p.nom) + " écoute votre Tari" : "Envoyé · en attente d’écoute";
+  }
+  function ligneMonEnvoi(x) {
+    var a = x.der, td = x.s.tariDetail || {}, apercu = apercuEnvoi(x);
+    var ico = x.etat === "maitrise" ? ["ok", "✓"] : x.etat === "retravailler" ? ["r", "↻"] : ["e", "🎧"];
     var n = envoisDe(x.d).length;
     return '<a class="mt-envoi' + (x.nonLus ? " non-lu" : "") + '" href="' + lienTari(x.s.id) + '"><span class="mt-envoi-ico ' + ico[0] + '" aria-hidden="true">' + ico[1] + "</span>" +
       '<span class="mt-envoi-corps"><span class="mt-envoi-l1"><b>' + esc(titreTari(td, x.d, x.s)) + '</b><small class="mt-envoi-quand">' + esc(quandCourt(a.le)) + "</small></span>" +
@@ -7148,7 +7404,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function vueTari() {
     var t = tariCourant(), estMoi = !!t && t.mid === moiCourant;
     if (estMoi) marquerTariVu(docTariId(t.s.id, t.mid));
-    var retour = estMoi || !peutSuivi ? { href: "#moi", txt: "← Mes Taris" } : { href: "#taris" + (tarisFiltreKh ? "/" + encodeURIComponent(tarisFiltreKh) : ""), txt: "← Taris" };
+    var retour = estMoi || !peutSuivi ? { href: "#moi/taris", txt: "← Mes Taris" } : { href: "#taris" + (tarisFiltreKh ? "/" + encodeURIComponent(tarisFiltreKh) : ""), txt: "← Taris" };
     if (!t || !membres[t.mid] || (!t.s.libre && !tariConcerne(t.s, t.mid) && !envoisDe(dossierTari(t.s.id, t.mid)).length)) {
       app.innerHTML = '<div><a class="btn ghost" href="' + retour.href + '">' + retour.txt + '</a></div><div class="empty">Ce Tari n’existe plus, ou il ne vous est pas demandé.</div>';
       return;
@@ -8170,7 +8426,7 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function blocNotifs() {
     if (!notifsApi || !notifsEtat.pret) return "";
-    var h = '<section class="panel notifs"><div class="notifs-tete"><span class="notifs-ico" aria-hidden="true">🔔</span><span><b>Notifications</b><small>';
+    var h = '<section class="panel notifs"><div class="notifs-tete"><span class="notifs-ico" aria-hidden="true">' + ICO_MOI.notifs + "</span><span><b>Notifications</b><small>";
     if (notifsEtat.abonne) {
       return h + "Activées sur cet appareil : vous êtes prévenu, et le chiffre s’affiche sur l’icône.</small></span></div>" +
         '<div class="row" style="margin-top:10px"><button type="button" class="btn small" data-notifs="essai">Envoyer un essai</button><button type="button" class="btn ghost small" data-notifs="non">Désactiver</button></div></section>';
@@ -8179,7 +8435,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (estIOS && !estAppli) return h + '<ol class="notifs-etapes"><li>Dans Safari, touchez <b>Partager</b> (le carré avec la flèche).</li><li>Choisissez <b>Sur l’écran d’accueil</b>.</li><li>Ouvrez la plateforme depuis cette icône, puis revenez ici.</li></ol></section>';
     if (!notifsPossibles()) return h + '<p class="dk-note" style="margin-top:8px">Ce navigateur ne permet pas les notifications. Sur iPhone, il faut iOS 16.4 ou plus.</p></section>';
     if (Notification.permission === "denied") return h + '<p class="dk-note" style="margin-top:8px">Les notifications sont bloquées pour la plateforme. ' + (estIOS ? "Réglages du téléphone › Notifications › Conservatoire › Autoriser." : "Autorisez-les dans les réglages du site (cadenas à gauche de l’adresse).") + "</p></section>";
-    return h + '<button type="button" class="btn primary notifs-btn" data-notifs="oui"' + (notifsEtat.occupe ? " disabled" : "") + ">" + (notifsEtat.occupe ? "Activation…" : "🔔 Activer les notifications") + "</button></section>";
+    return h + '<button type="button" class="btn primary notifs-btn" data-notifs="oui"' + (notifsEtat.occupe ? " disabled" : "") + ">" + (notifsEtat.occupe ? "Activation…" : "Activer les notifications") + "</button></section>";
   }
   function clicNotifs(b) {
     if (!b.dataset.notifs) return false;
@@ -8187,15 +8443,6 @@ a.ev-pour:hover { text-decoration: underline; }
     else if (b.dataset.notifs === "non") desactiverNotifs();
     else if (b.dataset.notifs === "essai") notifsApi.essai().then(function (r) { toast(r && r.envoyes ? "Essai envoyé : la notification arrive." : "Aucun appareil joignable : désactivez puis réactivez."); }, function () { toast("Envoi impossible."); });
     return true;
-  }
-
-  /* « Mon compte », en bas de Mon espace : ce qui sert rarement (mot de passe, visite, notifications, déconnexion). */
-  function blocCompte() {
-    if (!monCompte) return "";
-    return '<section class="panel moi-compte"><h2>Mon compte</h2>' +
-      (notifsEtat.abonne ? '<div class="moi-ligne"><span>🔔 Notifications activées sur cet appareil</span><span class="moi-actions"><button type="button" class="linkish" data-notifs="essai">Essai</button><button type="button" class="linkish" data-notifs="non">Désactiver</button></span></div>' : "") +
-      '<div class="moi-boutons"><a class="btn" href="/connexion.html?changer=1">Changer mon mot de passe</a><button type="button" class="btn" data-action="revoir-tour">Revoir la visite</button>' +
-      '<button type="button" class="btn ghost danger-doux" data-action="deconnexion">Se déconnecter</button></div></section>';
   }
 
   /* ---------- Appli sur l'écran d'accueil : tirer vers le bas pour actualiser ----------
