@@ -161,6 +161,12 @@ async function badgePour(membre) {
       else if (suivi && mid !== membre && enAttente && !(priseActive(dernier) && dernier.prise.par !== membre)) n++;
     }
   }
+  // Taris libres : à écouter pour le Conservatoire (jamais le sien, ni celui qu'un autre écoute).
+  if (suivi) for (const [, d] of taris) {
+    if (!d.libre || d.membre === membre || !actif(membres.get(d.membre))) continue;
+    const l = d.envois || [], e = l[l.length - 1];
+    if (e && !e.verdict && !(priseActive(e) && e.prise.par !== membre)) n++;
+  }
   if (c.admin) n += Object.keys((await comptes.demandes()) || {}).length;
   if (suivi) {
     const dw = (((await stock.lireDoc("reglages", "kourels")) || {}).dieuwrigne) || {};
@@ -570,7 +576,8 @@ function filtrerPourMembre(col, docs, moi, discipline, mesSeances) {
     if (!discipline) return docs.filter((d) => d.data.membre === moi || (mesSeances && mesSeances.has(d.data.seance)))
       .map((d) => d.data.membre === moi ? d : { id: d.id, data: { seance: d.data.seance, membre: d.data.membre, date: d.data.date, type: d.data.type,
         envois: (d.data.envois || []).map((e) => ({ id: e.id, le: e.le, verdict: e.verdict, corrigeLe: e.corrigeLe })) } });
-    return docs.map((d) => d.data.membre === moi ? d : { id: d.id, data: { ...d.data, envois: (d.data.envois || []).map((e) => ({
+    // Taris libres : seulement le membre et le Conservatoire (ce n'est pas une obligation : la Discipline ne les voit pas).
+    return docs.filter((d) => !d.data.libre || d.data.membre === moi).map((d) => d.data.membre === moi ? d : { id: d.id, data: { ...d.data, envois: (d.data.envois || []).map((e) => ({
       id: e.id, le: e.le, duree: e.duree, khassida: e.khassida, titre: e.titre, de: e.de, a: e.a, tout: e.tout,
       prise: e.prise, verdict: e.verdict, par: e.par, parNom: e.parNom, corrigeLe: e.corrigeLe })) } });
   }
@@ -1497,6 +1504,55 @@ async function api(req, res, parts, sess) {
     }
     if (parts.length !== 3 || req.method !== "POST" || !nomValide(a || "")) return json(res, 405, { code: "invalid_argument" });
     const moiNom = ((await stock.lireDoc("membres", sess.membre)) || {}).nom || sess.membre;
+
+    /* Tari libre (demande de l'utilisateur, 15 décembre 2026) : le membre choisit ce qu'il chante (un khassida du répertoire,
+       entier ou quelques beuyites, ou un autre khassida par son titre) et l'envoie de lui-même pour être corrigé.
+       taris/L…~membre = { seance: "L…", membre, type: "libre", libre: { khassida, titre, de, a, tout, note }, envois }.
+       Pas d'échéance, aucun effet sur le dahira ni les sanctions ; une nouvelle version à tout moment, même après « maîtrisé ».
+       Au plus 2 Taris libres en attente d'écoute par membre, pour le temps du Conservatoire. */
+    if (b === "envoi" && /^L[0-9a-z]{6,30}$/.test(a)) {
+      const lid = a, moi = sess.membre, docId = lid + "~" + moi, q = new URL(req.url, "http://x").searchParams;
+      const attendEcoute = (d) => { const l = d.envois || [], e = l[l.length - 1]; return !!e && !e.verdict; };
+      const existant = await stock.lireDoc("taris", docId);
+      let libre = existant && existant.libre;
+      if (!libre) {
+        const kid = String(q.get("khassida") || ""), kh = kid && nomValide(kid) ? await stock.lireDoc("khassidas", kid) : null;
+        const titre = kh ? (kh.titre || kid) : String(q.get("titre") || "").trim().slice(0, 80);
+        if (!titre) return json(res, 400, { code: "titre", message: "Dites ce que vous chantez : choisissez un khassida ou écrivez son titre." });
+        const num = (x) => { const v = parseInt(x, 10); return v > 0 && v < 1000 ? v : null; };
+        let de = kh ? num(q.get("de")) : null, fin = kh ? num(q.get("a")) : null;
+        if (de && fin && fin < de) [de, fin] = [fin, de];
+        const tout = !!kh && (q.get("tout") === "1" || !de);
+        libre = { khassida: kh ? kid : "", titre, de: tout ? null : de, a: tout ? null : (fin || de), tout, note: String(q.get("note") || "").trim().slice(0, 300) };
+        const enCours = (await stock.lireCollection("taris")).filter((d) => d.data.libre && d.data.membre === moi && attendEcoute(d.data)).length;
+        if (enCours >= 2) return json(res, 429, { code: "libres", message: "Vous avez déjà 2 Taris libres en attente d’écoute : attendez la réponse du Conservatoire avant d’en envoyer un autre." });
+      }
+      if (tropDAudios(moi)) return json(res, 429, { code: "rate_limited", message: "Beaucoup d’envois rapprochés : réessayez dans une heure." });
+      const au = await enregistrerAudio(req, moi);
+      if (au.erreur) { if (au.coupe && (res.destroyed || req.destroyed)) return; return json(res, au.erreur, { code: au.code, message: au.message }); }
+      const fichier = au.fichier, taille = au.taille, duree = dureeDe(req);
+      const r = await sousVerrou(docId, async () => {
+        const d = (await stock.lireDoc("taris", docId)) || {};
+        const envois = d.envois || [], dernier = envois[envois.length - 1], lb = d.libre || libre;
+        let remplace = null;
+        if (dernier && !dernier.verdict) {
+          if (priseActive(dernier)) return { erreur: 409, code: "en_ecoute", message: (dernier.prise.nom || "Un membre du Conservatoire") + " écoute votre envoi en ce moment : attendez sa réponse avant d’en renvoyer un." };
+          remplace = envois.pop();
+        }
+        if (envois.length >= 40) return { erreur: 400, code: "trop", message: "Trop d’envois pour ce Tari libre : commencez-en un nouveau." };
+        const envoi = { id: crypto.randomBytes(5).toString("hex"), fichier, mime: TYPES_AUDIO[fichier.split(".").pop()], taille, duree, le: Date.now(),
+          khassida: lb.khassida, titre: lb.titre, de: lb.de, a: lb.a, tout: lb.tout, consigne: lb.note, prise: null, verdict: null };
+        envois.push(envoi);
+        await stock.ecrireDoc("taris", docId, { seance: lid, membre: moi, date: d.date || jourLocal(), type: "libre", libre: lb, envois, majLe: Date.now() });
+        return { envoi, remplace, libre: lb };
+      });
+      if (r.erreur) { await fsp.rm(path.join(AUDIOS, fichier), { force: true }); return json(res, r.erreur, { code: r.code, message: r.message }); }
+      if (r.remplace && FICHIER_AUDIO.test(r.remplace.fichier || "")) await fsp.rm(path.join(AUDIOS, r.remplace.fichier), { force: true });
+      prevenir("taris");
+      if (!r.remplace) lecteursTaris(moi).then((l) => notifs.notifier(l, { titre: "🎧 Tari libre à écouter",
+        texte: moiNom + " · " + r.libre.titre + (r.libre.note ? " : « " + r.libre.note.slice(0, 90) + " »" : ""), url: "/#taris" })).catch((e) => console.error(e));
+      return json(res, 200, { ok: true, envoi: r.envoi, remplace: !!r.remplace });
+    }
 
     if (b === "envoi") {
       const sid = a, moi = sess.membre, s = await stock.lireDoc("seances", sid);

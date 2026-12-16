@@ -99,6 +99,7 @@ button, input, select { font: inherit; color: inherit; }
 .kh-puce { width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
 .kh-k2 .kh-puce { background: transparent; border: 2px solid var(--accent); }
 .kh-tous .kh-puce { background: linear-gradient(135deg, var(--accent) 50%, transparent 50%); border: 2px solid var(--accent); }
+.kh-libre .kh-puce { background: var(--or); border-radius: 50%; }
 /* Kourel 1, Kourel 2, Général séparés partout (Répétitions, Événements, page d'un événement, Audios) */
 .k-filtre { margin-top: 0; }
 .k-groupe { display: grid; gap: 10px; min-width: 0; }
@@ -918,6 +919,15 @@ a.dk-reduire { text-decoration: none; }
 .fil-reagir { position: absolute; top: 50%; right: -42px; width: 34px; height: 34px; margin-top: -17px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); display: grid; place-items: center; cursor: pointer; opacity: 0.75; }
 .fil-reagir svg { width: 22px; height: 22px; }
 .fil-reagir:hover, .fil-reagir:focus-visible { opacity: 1; background: var(--paper); }
+/* Tari libre : l'entrée dans Mon espace et le choix des beuyites dans le volet */
+.tl-entree { display: grid; gap: 4px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.tl-entree > small { color: var(--ink-soft); font-size: 13px; }
+.tl-btn { justify-self: start; }
+.tl-form { display: grid; gap: 10px; }
+.tl-form select, .tl-form input, .tl-config select, .tl-config textarea { width: 100%; }
+.tl-config { display: grid; gap: 8px; }
+.tl-config .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tl-config textarea { min-height: 54px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; resize: vertical; }
 .reac-barre { justify-self: start; display: inline-flex; gap: 2px; padding: 4px; margin-top: -2px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); animation: reac-in 0.16s ease-out; }
 .reac-barre.moi { justify-self: end; }
 .reac-barre button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 25px; line-height: 1; cursor: pointer; transition: transform 0.12s ease; }
@@ -6846,6 +6856,30 @@ a.ev-pour:hover { text-decoration: underline; }
   var MOTS_TARI = ["Bravo, c’est maîtrisé !", "Bien, continue comme ça.", "Revois la prononciation.", "Attention au rythme.", "Le xàjj n’est pas encore juste.", "Chante avec plus d’assurance.", "Réécoute l’audio de référence."];
 
   function docTariId(sid, mid) { return sid + "~" + mid; }
+  /* Tari libre (demande de l'utilisateur, 15 décembre 2026) : un audio que le membre envoie de lui-même pour être corrigé, sur ce
+     qu'il veut (un khassida du répertoire, entier ou quelques beuyites, ou un autre par son titre). Même dossier qu'un Tari
+     (taris/L…~membre, voir serveur.mjs) mais sans répétition : on lui bâtit une « séance » en lecture seule. Pas d'échéance,
+     aucun effet sur le dahira ni les sanctions, absent des relances et du bilan ; seuls le membre et le Conservatoire le voient. */
+  var libreBrouillon = (function () { try { return JSON.parse(localStorage.getItem("tari-libre-brouillon") || "null"); } catch (e) { return null; } })(), libreForm = null;
+  function estLibreId(id) { return /^L[0-9a-z]{6,30}$/.test(id || ""); }
+  function nouvelIdLibre() { return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function garderBrouillonLibre() { try { if (libreBrouillon) localStorage.setItem("tari-libre-brouillon", JSON.stringify(libreBrouillon)); else localStorage.removeItem("tari-libre-brouillon"); } catch (e) { /* stockage indisponible */ } }
+  function seanceLibre(d) {
+    var lb = d.libre || {}, e = dernierEnvoi(d), et = {};
+    if (e && e.verdict) et[d.membre] = e.verdict === "maitrise" ? "maitrise" : "recu";
+    return { id: d.seance, libre: true, date: d.date || today(), type: "libre", tari: "libre", participants: [d.membre], statuts: {}, tariEtat: et,
+      tariDetail: { khassida: lb.khassida || "", de: lb.de || null, a: lb.a || null, tout: !!lb.tout, consigne: lb.note || "", titre: lb.titre || "" } };
+  }
+  function docBrouillonLibre() {
+    var b = libreBrouillon;
+    return { seance: b.id, membre: moiCourant, date: today(), libre: { khassida: b.khassida, titre: b.titre, de: b.de, a: b.a, tout: b.tout, note: b.note }, envois: [] };
+  }
+  function tarisLibres(mid) {
+    return Object.keys(tarisDocs).map(function (id) { return tarisDocs[id]; })
+      .filter(function (d) { return d && d.libre && envoisDe(d).length && membres[d.membre] && (!mid || d.membre === mid); })
+      .map(function (d) { var s = seanceLibre(d); return { s: s, mid: d.membre, m: membres[d.membre], td: s.tariDetail, d: d, etat: etatAffiche(s, d.membre), libre: true }; });
+  }
+  function mesLibresEnAttente() { return tarisLibres(moiCourant).filter(function (x) { return x.etat === "envoye" || x.etat === "ecoute"; }).length; }
   function dossierTari(sid, mid) { return tarisDocs[docTariId(sid, mid)] || null; }
   function envoisDe(d) { return (d && d.envois) || []; }
   function dernierEnvoi(d) { var l = envoisDe(d); return l.length ? l[l.length - 1] : null; }
@@ -6870,6 +6904,7 @@ a.ev-pour:hover { text-decoration: underline; }
   /* Titre d'un Tari : son khassida ; sans khassida précisé, la répétition qui l'a demandé (la consigne vient en dessous). */
   function titreTari(td, d, s) {
     var kh = khassidas[td.khassida], e = dernierEnvoi(d);
+    if (!kh && s && s.libre && td.titre) return td.titre;
     return kh ? kh.titre : (e && e.titre) || (s ? "Tari " + (s.type === "rg" ? "de la répétition générale" : "du " + (TYPES[s.type] || "kourel")) : "Tari");
   }
   function fmtDuree(s) { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
@@ -6895,7 +6930,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function mesTaris() { return moiCourant ? tarisDemandes(moiCourant) : []; }
   /* À écouter : les envois pas encore corrigés, du plus ancien au plus récent (jamais son propre Tari). */
   function tarisAEcouter() {
-    return tarisDemandes().filter(function (x) { return (x.etat === "envoye" || x.etat === "ecoute") && x.mid !== moiCourant; })
+    return tarisDemandes().concat(tarisLibres()).filter(function (x) { return (x.etat === "envoye" || x.etat === "ecoute") && x.mid !== moiCourant; })
       .sort(function (a, b) { return enAttente(a.d).le - enAttente(b.d).le; });
   }
   function libreOuMien(x) { var p = priseActive(enAttente(x.d)); return !p || p.par === moiCourant; }
@@ -6952,7 +6987,8 @@ a.ev-pour:hover { text-decoration: underline; }
       if (n) return '<a class="btn small lb-tari" href="#taris/' + encodeURIComponent(kh.id) + '">🎧 ' + n + " à écouter</a>";
     }
     var x = mesTaris().filter(function (t) { return t.td.khassida === kh.id && t.etat !== "maitrise"; })[0];
-    if (!x) return "";
+    /* Sinon : envoyer un Tari libre sur ce khassida (ce qu'on travaille en ce moment). */
+    if (!x) return moiCourant && mesLibresEnAttente() < 2 ? '<button type="button" class="btn small lb-tari" data-tari-libre-kh="' + esc(kh.id) + '">🎙️ Tari libre</button>' : "";
     return '<a class="btn small lb-tari' + (x.etat === "attendu" || x.etat === "retravailler" ? " rec-lien" : "") + '" href="' + lienTari(x.s.id) + '">🎙️ Mon Tari</a>';
   }
   /* Dans la séance et le dahira : lien vers l'écoute d'un membre. */
@@ -6991,7 +7027,28 @@ a.ev-pour:hover { text-decoration: underline; }
         '<div class="mt-envois">' + vus.map(ligneMonEnvoi).join("") + "</div>" +
         (envois.length > 5 ? '<button type="button" class="linkish mt-envois-plus" data-mes-envois>' + (mesEnvoisTout ? "Voir moins" : "Voir tous mes envois (" + envois.length + ")") + "</button>" : "");
     }
-    return h + "</section>";
+    return h + entreeTariLibre() + "</section>";
+  }
+  /* Mon espace › Mes Taris : envoyer un Tari libre. D'abord ce qu'on chante (un khassida, ou un autre par son titre), puis le volet
+     d'enregistrement (les beuyites, un mot facultatif, le bouton rouge). Au plus 2 en attente d'écoute (règle du serveur). */
+  function entreeTariLibre() {
+    if (!tarisApi || !moiCourant) return "";
+    if (mesLibresEnAttente() >= 2) return '<div class="tl-entree"><p class="msg-note">🎙️ Vous avez 2 Taris libres en attente d’écoute : le Conservatoire vous répond, puis vous pourrez en envoyer un autre.</p></div>';
+    if (!libreForm) return '<div class="tl-entree"><button type="button" class="btn tl-btn" data-tl-ouvrir>🎙️ Envoyer un Tari libre</button>' +
+      "<small>Chantez ce que vous voulez, même un khassida qui n’est pas dans la liste : le Conservatoire vous corrige.</small></div>";
+    var kl = Object.keys(khassidas).map(function (k) { return khassidas[k]; }).sort(function (a, b) { return (a.titre || "").localeCompare(b.titre || "", "fr"); });
+    return '<div class="tl-entree"><div class="tl-form"><label class="field">Que voulez-vous chanter ?<select id="tl-kh"><option value="">Choisir un khassida…</option>' +
+      kl.map(function (k) { return '<option value="' + esc(k.id) + '"' + (libreForm.kh === k.id ? " selected" : "") + ">" + esc(k.titre) + "</option>"; }).join("") +
+      '<option value="__autre"' + (libreForm.kh === "__autre" ? " selected" : "") + ">Un autre khassida (pas dans la liste)</option></select></label>" +
+      (libreForm.kh === "__autre" ? '<label class="field">Son titre<input id="tl-titre" maxlength="80" value="' + esc(libreForm.titre || "") + '" placeholder="Ex. : Matlabul Fawzayni"></label>' : "") +
+      '<p class="msg-note">Ensuite : les beuyites, un mot pour le Conservatoire si vous voulez, puis vous vous enregistrez.</p>' +
+      '<div class="row"><button type="button" class="btn primary" data-tl-continuer>Continuer</button><button type="button" class="btn ghost" data-tl-fermer>Annuler</button></div></div></div>';
+  }
+  function demarrerTariLibre(kid, titre) {
+    var kh = khassidas[kid];
+    libreBrouillon = { id: nouvelIdLibre(), khassida: kh ? kid : "", titre: kh ? kh.titre : titre, tout: !!kh, de: null, a: null, note: "" };
+    garderBrouillonLibre(); libreForm = null;
+    location.hash = lienTari(libreBrouillon.id);
   }
   /* Ouvert pour la dernière fois (sur cet appareil) : ce qui est arrivé après est « nouveau ». */
   function tarisVus() { try { return JSON.parse(localStorage.getItem("taris-vus") || "{}") || {}; } catch (e) { return {}; } }
@@ -7000,7 +7057,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function mesEnvois(mid) {
     var vus = tarisVus(), out = [];
     Object.keys(tarisDocs).forEach(function (id) {
-      var d = tarisDocs[id], s = d && d.membre === mid && envoisDe(d).length ? seances.filter(function (x) { return x.id === d.seance; })[0] : null;
+      var d = tarisDocs[id], s = d && d.membre === mid && envoisDe(d).length ? (d.libre ? seanceLibre(d) : seances.filter(function (x) { return x.id === d.seance; })[0]) : null;
       if (!s) return;
       var e = dernierEnvoi(d), acts = [{ le: e.le, par: mid, type: "envoi" }];
       if (e.verdict) acts.push({ le: e.corrigeLe || e.le, par: e.par, type: "verdict" });
@@ -7030,7 +7087,7 @@ a.ev-pour:hover { text-decoration: underline; }
     var n = envoisDe(x.d).length;
     return '<a class="mt-envoi' + (x.nonLus ? " non-lu" : "") + '" href="' + lienTari(x.s.id) + '"><span class="mt-envoi-ico ' + ico[0] + '" aria-hidden="true">' + ico[1] + "</span>" +
       '<span class="mt-envoi-corps"><span class="mt-envoi-l1"><b>' + esc(titreTari(td, x.d, x.s)) + '</b><small class="mt-envoi-quand">' + esc(quandCourt(a.le)) + "</small></span>" +
-      '<span class="mt-envoi-l2">' + esc([plageTari(td), ETATS_AFF[x.etat][0], n > 1 ? n + " envois" : ""].filter(Boolean).join(" · ")) + "</span>" +
+      '<span class="mt-envoi-l2">' + esc([x.s.libre ? "Tari libre" : "", plageTari(td), ETATS_AFF[x.etat][0], n > 1 ? n + " envois" : ""].filter(Boolean).join(" · ")) + "</span>" +
       '<span class="mt-envoi-l3"><span class="mt-envoi-apercu">' + esc(apercu) + "</span>" +
       (x.nonLus ? '<span class="mt-envoi-nonlu" aria-label="' + x.nonLus + " nouveau" + (x.nonLus > 1 ? "x" : "") + '">' + x.nonLus + "</span>" : "") + "</span></span></a>";
   }
@@ -7079,6 +7136,11 @@ a.ev-pour:hover { text-decoration: underline; }
   /* ----- Le Tari ouvert : page du khassida au-dessus, volet en dessous ----- */
   function tariCourant() {
     if (!tariVue) return null;
+    if (estLibreId(tariVue.sid)) {
+      var midL = tariVue.mid || moiCourant, dL = dossierTari(tariVue.sid, midL);
+      var sL = dL ? seanceLibre(dL) : libreBrouillon && libreBrouillon.id === tariVue.sid && midL === moiCourant ? seanceLibre(docBrouillonLibre()) : null;
+      return sL && midL ? { s: sL, mid: midL, td: sL.tariDetail } : null;
+    }
     var s = seances.filter(function (x) { return x.id === tariVue.sid; })[0], mid = tariVue.mid || moiCourant;
     return s && mid ? { s: s, mid: mid, td: s.tariDetail || {} } : null;
   }
@@ -7087,14 +7149,14 @@ a.ev-pour:hover { text-decoration: underline; }
     var t = tariCourant(), estMoi = !!t && t.mid === moiCourant;
     if (estMoi) marquerTariVu(docTariId(t.s.id, t.mid));
     var retour = estMoi || !peutSuivi ? { href: "#moi", txt: "← Mes Taris" } : { href: "#taris" + (tarisFiltreKh ? "/" + encodeURIComponent(tarisFiltreKh) : ""), txt: "← Taris" };
-    if (!t || !membres[t.mid] || (!tariConcerne(t.s, t.mid) && !envoisDe(dossierTari(t.s.id, t.mid)).length)) {
+    if (!t || !membres[t.mid] || (!t.s.libre && !tariConcerne(t.s, t.mid) && !envoisDe(dossierTari(t.s.id, t.mid)).length)) {
       app.innerHTML = '<div><a class="btn ghost" href="' + retour.href + '">' + retour.txt + '</a></div><div class="empty">Ce Tari n’existe plus, ou il ne vous est pas demandé.</div>';
       return;
     }
     var kh = khassidas[t.td.khassida], m = membres[t.mid];
     var dock = estMoi ? dockMembre(t) : dockCorrecteur(t);
     if (kh && kh.page) {
-      montrerLecture(kh, t.td.tout ? null : t.td.de, retour, (estMoi ? "Mon Tari" : "Tari de " + m.nom) + " · " + kh.titre, "", dock);
+      montrerLecture(kh, t.td.tout ? null : t.td.de, retour, (estMoi ? (t.s.libre ? "Mon Tari libre" : "Mon Tari") : (t.s.libre ? "Tari libre de " : "Tari de ") + m.nom) + " · " + kh.titre, "", dock);
       return;
     }
     var cle = t.s.id + "|" + t.mid;
@@ -7110,15 +7172,26 @@ a.ev-pour:hover { text-decoration: underline; }
       '<button type="button" class="dk-reduire" data-dock-reduire aria-label="' + (dockReduit ? "Agrandir" : "Réduire") + ' le volet" aria-expanded="' + !dockReduit + '">' + ICO_CHEVRON + "</button>" +
       (fermer ? '<a class="dk-reduire dk-fermer" href="' + esc(fermer) + '" aria-label="Fermer le volet">' + ICO_FERMER + "</a>" : "") + "</div>";
   }
+  /* Tari libre pas encore envoyé : les beuyites (khassida du répertoire) et un mot facultatif pour le Conservatoire. */
+  function configLibre(kh) {
+    var b = libreBrouillon || {}, n = kh ? kh.vers || 0 : 0, debuts = kh ? kh.versDebut || [] : [];
+    var opts = function (from, sel) { var o = ""; for (var i = from; i <= n; i++) o += '<option value="' + i + '"' + (Number(sel) === i ? " selected" : "") + ">" + i + (debuts[i - 1] ? " · " + esc(debuts[i - 1]) : "") + "</option>"; return o; };
+    var h = '<div class="tl-config">';
+    if (n > 1) h += '<label class="check"><input type="checkbox" id="tl-tout"' + (b.tout ? " checked" : "") + "> Tout le khassida (" + n + " beuyites)</label>" +
+      (b.tout ? "" : '<div class="row"><label class="field">Du beuyite<select id="tl-de" class="vers-select">' + opts(1, b.de || 1) + '</select></label>' +
+        '<label class="field">Au beuyite<select id="tl-a" class="vers-select">' + opts(Number(b.de) || 1, b.a || b.de || 1) + "</select></label></div>");
+    return h + '<label class="field">Un mot pour le Conservatoire <small class="muted">(facultatif)</small><textarea id="tl-note" rows="2" maxlength="300" placeholder="Ex. : je voudrais savoir si ma prononciation du beuyite 3 est juste.">' + esc(b.note || "") + "</textarea></label></div>";
+  }
   /* Volet du membre : enregistrer, réécouter, envoyer ; puis l'état de son envoi et la réponse du Conservatoire. */
   function dockMembre(t) {
     var s = t.s, td = t.td, d = dossierTari(s.id, t.mid), etat = etatAffiche(s, t.mid);
     var e = dernierEnvoi(d), att = enAttente(d), p = priseActive(att), st = studio && studio.sid === s.id ? studio : null;
-    var ech = echeanceTari(s), depasse = ech < today();
+    var ech = s.libre ? "" : echeanceTari(s), depasse = !!ech && ech < today();
     var page = tariAvecPage();
-    var sous = [plageTari(td), td.consigne, page ? "" : "demandé " + quandDemande(s)].filter(Boolean).join(" · ") || "Le Conservatoire précisera quoi chanter";
+    var sous = s.libre ? ["Tari libre", plageTari(td)].filter(Boolean).join(" · ")
+      : [plageTari(td), td.consigne, page ? "" : "demandé " + quandDemande(s)].filter(Boolean).join(" · ") || "Le Conservatoire précisera quoi chanter";
     var kh0 = khassidas[td.khassida], fermer = st ? "" : (page && kh0 ? "#khassida/" + encodeURIComponent(kh0.id) : "#moi");
-    var h = enteteDock(page ? "Mon Tari" : titreTari(td, d, s), sous, st ? "" : pillEtat(etat), page ? fermer : ""), c;
+    var h = enteteDock(page ? (s.libre ? "Mon Tari libre" : "Mon Tari") : titreTari(td, d, s), sous, st || (s.libre && !e) ? "" : pillEtat(etat), page ? fermer : ""), c;
     if (st && (st.etat === "autorisation" || st.etat === "fin")) {
       c = '<div class="rec"><button type="button" class="rec-btn attente" disabled aria-label="Un instant"><span class="rec-rond"></span></button><span class="rec-txt"><b>' +
         (st.etat === "fin" ? "Un instant…" : "Autorisez le micro") + "</b><span>" + (st.etat === "fin" ? "Préparation de votre enregistrement." : "Votre téléphone demande l’accès au micro : touchez « Autoriser ».") + "</span></span></div>";
@@ -7144,6 +7217,15 @@ a.ev-pour:hover { text-decoration: underline; }
     } else if (etat === "maitrise") {
       c = e && e.verdict === "maitrise" ? conversationTari(t.mid, e, docTariId(s.id, t.mid), true, false)
         : '<div class="dk-etat"><span class="dk-etat-ico ok" aria-hidden="true">✓</span><span><b>Tari maîtrisé</b><small>Validé par le Conservatoire</small></span></div>';
+      /* Tari libre : on peut toujours renvoyer une nouvelle version, même après « maîtrisé ». */
+      if (s.libre) c += '<div class="dk-plus"><div class="dk-liens"><button type="button" class="linkish" data-studio="enregistrer">↺ Envoyer une nouvelle version</button></div></div>';
+    } else if (s.libre && !att) {
+      /* Tari libre pas encore envoyé : ce qu'on chante (beuyites), un mot facultatif, puis le bouton rouge. Déjà corrigé « à retravailler » : l'échange, puis une nouvelle version. */
+      var khL = khassidas[td.khassida];
+      c = (e && e.verdict === "retravailler" ? conversationTari(t.mid, e, docTariId(s.id, t.mid), true, false) : configLibre(khL)) +
+        '<div class="rec"><button type="button" class="rec-btn" data-studio="enregistrer" aria-label="M’enregistrer"><span class="rec-rond"></span></button>' +
+        '<span class="rec-txt"><b>' + (e ? "Envoyer une nouvelle version" : "M’enregistrer") + "</b><span>" + (e ? "Quand vous êtes prêt : un Tari libre n’a pas d’échéance." : "Chantez " + esc(plageTari(td) ? plageTari(td) : "ce que vous avez choisi") + " : le Conservatoire vous répond ici.") + "</span></span></div>" +
+        '<div class="dk-plus"><div class="dk-liens"><button type="button" class="linkish" data-studio="fichier">Ou envoyer un fichier audio déjà enregistré</button></div>' + aideFichierHTML() + "</div>";
     } else if (att) {
       c = '<div class="dk-etat"><span class="dk-etat-ico" aria-hidden="true">' + (p ? "🎧" : "✓") + "</span><span><b>" + (p ? esc(nomPar(p.par, p.nom)) + " écoute votre Tari" : "Envoyé, en attente d’écoute") + "</b>" +
         "<small>Envoyé " + esc(ilYa(att.le)) + (p ? " · sa réponse s’affichera ici" : " · vous pouvez encore le remplacer") + "</small></span></div>" +
@@ -7253,10 +7335,12 @@ a.ev-pour:hover { text-decoration: underline; }
     var hist = envois.filter(function (x) { return x.verdict && x !== e; }).reverse();
     var plage = plageTari(td), h, c = "";
     if (page) {
-      var sousL = att ? ["reçu " + ilYa(att.le), envois.length > 1 ? envois.length + "e envoi" : ""] : ["Tari du " + jourCourt(s.date)];
+      var sousL = (s.libre ? ["Tari libre"] : []).concat(att ? ["reçu " + ilYa(att.le), envois.length > 1 ? envois.length + "e envoi" : ""] : s.libre ? [] : ["Tari du " + jourCourt(s.date)]);
       h = enteteDock(plage ? plage.charAt(0).toUpperCase() + plage.slice(1) : "Tari", sousL.filter(Boolean).join(" · "), att ? "" : pillEtat(etat),
         "#taris" + (tarisFiltreKh ? "/" + encodeURIComponent(tarisFiltreKh) : ""), true);
-    } else h = enteteDock(m.nom, [plage, td.consigne, "Tari du " + jourCourt(s.date)].filter(Boolean).join(" · "), pillEtat(etat), "");
+    } else h = enteteDock(m.nom, [s.libre ? "Tari libre · " + titreTari(td, d, s) : "", plage, s.libre ? "" : td.consigne, s.libre ? "" : "Tari du " + jourCourt(s.date)].filter(Boolean).join(" · "), pillEtat(etat), "");
+    /* Tari libre : le mot que le membre a laissé avec son envoi. */
+    if (s.libre && td.consigne) h += '<div class="dk-info">💬 <b>' + esc(pr) + "</b> : « " + esc(td.consigne) + " »</div>";
     var fin = function (x) { return '<div class="tari-dock-in' + (page ? " cmp" : "") + '">' + h + x + "</div>"; };
     if (correction.fait && correction.fait.docId === docId) {
       var reste = tarisAEcouter().filter(libreOuMien).filter(function (x) { return docTariId(x.s.id, x.mid) !== docId; });
@@ -7286,7 +7370,7 @@ a.ev-pour:hover { text-decoration: underline; }
         (echeanceTari(s) < today() ? "Échéance dépassée" : "À maîtriser avant la répétition du " + esc(jourEcheance(echeanceTari(s)))) + "</small></span></div>";
     }
     // Reçu en dehors de la plateforme (WhatsApp, en personne) : mêmes boutons que la séance.
-    if (!att && etat !== "maitrise" && peutSuivi) {
+    if (!att && etat !== "maitrise" && peutSuivi && !s.libre) {
       c += '<div class="dk-plus"><div class="dk-prise"><span>Reçu en dehors de la plateforme ?</span>' +
         (etat === "attendu" ? '<button type="button" class="btn small" data-tetat="' + esc(s.id + "|" + mid) + '|recu">À retravailler</button>' : "") +
         '<button type="button" class="btn small" data-tetat="' + esc(s.id + "|" + mid) + '|maitrise">Maîtrisé ✓</button></div></div>';
@@ -7565,7 +7649,10 @@ a.ev-pour:hover { text-decoration: underline; }
     arreterLecture();
     st.etat = "envoi"; st.progres = 0;
     afficher();
-    tarisApi.envoyer(st.sid, st.blob, { duree: st.duree, progres: function (f) {
+    var bl = libreBrouillon, premierLibre = estLibreId(st.sid) && !dossierTari(st.sid, moiCourant) && bl && bl.id === st.sid;
+    if (premierLibre) { var nt = document.getElementById("tl-note"); if (nt) bl.note = nt.value; }
+    var extra = premierLibre ? { khassida: bl.khassida || "", titre: bl.titre || "", de: bl.tout ? "" : bl.de || "", a: bl.tout ? "" : bl.a || "", tout: bl.tout ? "1" : "", note: bl.note || "" } : null;
+    tarisApi.envoyer(st.sid, st.blob, { duree: st.duree, extra: extra, progres: function (f) {
       st.progres = f;
       var b = document.getElementById("studio-envoi-barre"), tx = document.getElementById("studio-envoi-txt");
       if (b) b.style.width = Math.round(f * 100) + "%";
@@ -7574,7 +7661,7 @@ a.ev-pour:hover { text-decoration: underline; }
       if (studio === st) { if (st.url) URL.revokeObjectURL(st.url); studio = null; }
       histOuvert = false;
       afficher();
-      toast(r && r.remplace ? "Nouvel enregistrement envoyé : il remplace le précédent." : "Tari envoyé ! Le Conservatoire va l’écouter et vous répondre ici.");
+      toast(r && r.remplace ? "Nouvel enregistrement envoyé : il remplace le précédent." : estLibreId(st.sid) ? "Tari libre envoyé ! Le Conservatoire va l’écouter et vous répondre ici." : "Tari envoyé ! Le Conservatoire va l’écouter et vous répondre ici.");
     }, function (e) {
       if (studio === st) { st.etat = "revue"; afficher(); }
       toast(e && e.message ? e.message : "L’envoi n’a pas abouti. Réessayez.");
@@ -7778,15 +7865,18 @@ a.ev-pour:hover { text-decoration: underline; }
       liste = aEnv; item = itemAEnvoyer; khDe = function (x) { return x.td.khassida; }; kourelDe = function (x) { return x.s.type; };
       vide = "Tout le monde a envoyé son Tari.";
     } else if (tarisOnglet === "historique") {
-      liste = tarisHistTout ? hist : hist.slice(0, 30); item = itemHistorique; khDe = function (x) { return x.dec.khassida; }; kourelDe = function (x) { return x.d.type; };
+      liste = tarisHistTout ? hist : hist.slice(0, 30); item = itemHistorique; kourelDe = function (x) { return x.d.type; };
+      khDe = function (x) { return x.d.libre && !x.dec.khassida ? "libre:" + (x.dec.titre || "") : x.dec.khassida; };
       vide = "Aucune réponse donnée pour l’instant.";
     } else {
-      liste = ae; item = itemAEcouter; khDe = function (x) { return x.td.khassida; }; kourelDe = function (x) { return x.s.type; };
+      liste = ae; item = itemAEcouter; kourelDe = function (x) { return x.s.type; };
+      /* Tari libre sur un khassida hors répertoire : regroupé par son titre. */
+      khDe = function (x) { return x.libre && !x.td.khassida ? "libre:" + (x.td.titre || "") : x.td.khassida; };
       vide = lecture ? "Aucun Tari en attente d’écoute pour l’instant." : "Aucun Tari à écouter pour l’instant. Quand un membre enregistre son Tari depuis Mon espace, il apparaît ici.";
     }
     if (!liste.length) html += '<div class="empty" style="margin-top:14px">' + vide + "</div>";
     var unite = function (n) { return tarisOnglet === "ecouter" ? n + (lecture ? " envoyé" + (n > 1 ? "s" : "") : " à écouter") : tarisOnglet === "envoyer" ? n + " en attente" : n + " réponse" + (n > 1 ? "s" : ""); };
-    [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["rg", "Répétition générale"]].forEach(function (k) {
+    [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["rg", "Répétition générale"], ["libre", "Taris libres"]].forEach(function (k) {
       var duKourel = liste.filter(function (x) { return (kourelDe(x) || "rg") === k[0]; });
       if (!duKourel.length) return;
       html += '<section class="tq-kourel kh-' + (k[0] === "rg" ? "tous" : k[0]) + '"><h3 class="tq-ktitre"><span class="kh-puce" aria-hidden="true"></span>' + k[1] + "<small>" + unite(duKourel.length) + "</small></h3>";
@@ -7852,6 +7942,16 @@ a.ev-pour:hover { text-decoration: underline; }
   function clicTaris(b) {
     var d = b.dataset;
     if (d.reacOuvrir !== undefined) { reacOuvert = reacOuvert === d.reacOuvrir ? null : d.reacOuvrir; afficher(); return true; }
+    if (d.tlOuvrir !== undefined) { libreForm = { kh: "", titre: "" }; afficher(); var sk = document.getElementById("tl-kh"); if (sk) sk.focus(); return true; }
+    if (d.tlFermer !== undefined) { libreForm = null; afficher(); return true; }
+    if (d.tlContinuer !== undefined && libreForm) {
+      var tk = (document.getElementById("tl-kh") || {}).value || "", tt = ((document.getElementById("tl-titre") || {}).value || "").trim();
+      if (!tk) { toast("Choisissez ce que vous voulez chanter."); return true; }
+      if (tk === "__autre" && !tt) { toast("Écrivez le titre du khassida."); var ct = document.getElementById("tl-titre"); if (ct) ct.focus(); return true; }
+      demarrerTariLibre(tk === "__autre" ? "" : tk, tt);
+      return true;
+    }
+    if (d.tariLibreKh) { demarrerTariLibre(d.tariLibreKh, ""); return true; }
     if (d.reagir && tarisApi) { reagir(d.reagir); return true; }
     if (d.lectJouer !== undefined) { var el = b.closest(".lect"); if (el) jouer(el); return true; }
     if (d.lectSaut) { var es = b.closest(".lect"); if (es) sauterLecture(es, Number(d.lectSaut)); return true; }
@@ -7983,7 +8083,20 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   app.addEventListener("pointerup", function (e) { finGlisse(e, true); });
   app.addEventListener("pointercancel", function (e) { finGlisse(e, false); });
+  /* Tari libre : choix du khassida (Mon espace), puis les beuyites et le mot dans le volet. */
+  app.addEventListener("change", function (e) {
+    var id = e.target.id;
+    if (id === "tl-kh" && libreForm) { libreForm.kh = e.target.value; afficher(); if (libreForm.kh === "__autre") { var ct = document.getElementById("tl-titre"); if (ct) ct.focus(); } return; }
+    if (!libreBrouillon || (id !== "tl-tout" && id !== "tl-de" && id !== "tl-a")) return;
+    var b = libreBrouillon;
+    if (id === "tl-tout") { b.tout = e.target.checked; if (!b.tout && !b.de) { b.de = 1; b.a = 1; } }
+    if (id === "tl-de") { b.de = Number(e.target.value) || 1; if (!b.a || b.a < b.de) b.a = b.de; }
+    if (id === "tl-a") b.a = Math.max(Number(e.target.value) || 1, b.de || 1);
+    garderBrouillonLibre(); afficher();
+  });
   app.addEventListener("input", function (e) {
+    if (e.target.id === "tl-titre" && libreForm) libreForm.titre = e.target.value;
+    if (e.target.id === "tl-note" && libreBrouillon) { libreBrouillon.note = e.target.value; garderBrouillonLibre(); }
     if (prevForm && (e.target.id === "jp-note" || e.target.id === "jp-heure")) prevForm[e.target.id === "jp-note" ? "note" : "heure"] = e.target.value;
     if (e.target.id === "tari-mot") { correction.mot = e.target.value; tailleMot(e.target); }
     if (e.target.dataset && e.target.dataset.sigChamp) { sigBrouillon[e.target.dataset.sigChamp] = e.target.value; tailleMot(e.target); }

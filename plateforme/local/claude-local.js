@@ -180,7 +180,8 @@
   }
 
   var taris = Object.freeze({
-    envoyer: function (seance, fichier, opts) { return envoiAudio("/api/taris/" + encodeURIComponent(seance) + "/envoi", fichier, opts); },
+    /* opts.extra : pour le premier envoi d'un Tari libre, ce que le membre chante ({ khassida, titre, de, a, tout, note }). */
+    envoyer: function (seance, fichier, opts) { return envoiAudio("/api/taris/" + encodeURIComponent(seance) + "/envoi", fichier, opts, opts && opts.extra); },
     /* Réponse vocale du correcteur : renvoie { fichier, duree }, à joindre ensuite à repondre(). */
     vocal: function (dossier, fichier, opts) { return envoiAudio("/api/taris/" + encodeURIComponent(dossier) + "/vocal", fichier, opts); },
     prendre: function (dossier) { return appel("POST", "taris/" + encodeURIComponent(dossier) + "/prise", {}).then(function (r) { rafraichir("taris"); return r; }); },
