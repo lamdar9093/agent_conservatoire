@@ -749,7 +749,7 @@ async function annoncerEvenement(id, sorte, auteur) {
   const dest = (await stock.lireCollection("_comptes")).map((c) => c.id).filter((cid) => cid !== auteur && actif(membres.get(cid)) && !!(membres.get(cid).k1 || membres.get(cid).k2));
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const quand = (fin !== e.date ? "Du " + jourFr(e.date) + " au " + jourFr(fin) : cap(jourFr(e.date))) + (e.horaire ? " · " + e.horaire : "");
-  const msg = sorte === "annonce" ? { titre: "📣 Nouvel événement : " + e.titre, texte: quand + (e.lieu ? " · 📍 " + e.lieu : "") + ". Répétitions, dahiras et programme dans l’onglet Événements." }
+  const msg = sorte === "annonce" ? { titre: "📣 Nouvel événement : " + e.titre, texte: quand + (e.lieu ? " · 📍 " + e.lieu : "") + ". Répétitions, dahiras et programme dans l’onglet Activités." }
     : sorte === "change" ? { titre: "📅 " + e.titre + " : changement", texte: "Maintenant : " + quand + (e.lieu ? " · 📍 " + e.lieu : "") + "." }
     : sorte === "annule" ? { titre: "❌ Événement annulé : " + e.titre, texte: (fin !== e.date ? "Du " + jourFr(e.date) + " au " + jourFr(fin) : cap(jourFr(e.date))) + (e.motifAnnulation ? " : " + e.motifAnnulation : "") + "." }
     : { titre: "✅ " + e.titre + " a bien lieu", texte: quand + "." };

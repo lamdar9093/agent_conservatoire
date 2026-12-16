@@ -100,7 +100,7 @@ button, input, select { font: inherit; color: inherit; }
 .kh-k2 .kh-puce { background: transparent; border: 2px solid var(--accent); }
 .kh-tous .kh-puce { background: linear-gradient(135deg, var(--accent) 50%, transparent 50%); border: 2px solid var(--accent); }
 .kh-libre .kh-puce { background: var(--or); border-radius: 50%; }
-/* Kourel 1, Kourel 2, Général séparés partout (Répétitions, Événements, page d'un événement, Audios) */
+/* Kourel 1, Kourel 2, Général séparés (Répétitions, Audios ; dans Activités sans sélecteur) */
 .k-filtre { margin-top: 0; }
 .k-groupe { display: grid; gap: 10px; min-width: 0; }
 .k-groupe + .k-groupe { margin-top: 16px; }
@@ -314,7 +314,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .ev-preste { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; text-align: left; cursor: pointer; }
 .ev-preste:hover { border-color: var(--accent); }
 .ev-preste .dz-go { margin-left: auto; }
-/* Onglet Événements : une seule liste dans l'ordre des dates (samedis de dahira et événements) */
+/* Onglet Activités : Dahiras (un samedi par carte) et Événements */
 :root { --or: #9a6b12; --or-soft: #f6ecd2; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --or: #f5d787; --or-soft: #2f2814; } }
 :root[data-theme="dark"] { --or: #f5d787; --or-soft: #2f2814; }
@@ -355,6 +355,26 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .rep-prog-liste { display: grid; gap: 12px; margin-top: 10px; }
 .prg-vide-col { padding: 22px 16px; border: 1px dashed var(--rule); border-radius: 12px; color: var(--ink-soft); font-size: 14px; text-align: center; }
 .agenda-tete { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.act-tete { display: grid; gap: 10px; padding: 4px 2px 0; }
+.act-tete h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
+.act-onglets { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--rule); }
+.act-onglet { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 6px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--ink-soft); font-size: 15.5px; font-weight: 600; text-decoration: none; transition: color 0.15s ease, border-color 0.15s ease; }
+.act-onglet:hover { color: var(--ink); }
+.act-onglet[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+@media (min-width: 720px) { .act-onglets { grid-template-columns: repeat(2, minmax(0, 220px)); } }
+.act-nb { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink-soft); font-size: 12px; font-weight: 700; letter-spacing: 0; }
+.act-nb.neuf { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.act-aide { margin: 0 2px; color: var(--ink-soft); font-size: 14px; }
+.act-actions { margin-top: 0; }
+.act-vide { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px dashed var(--rule); border-radius: 14px; background: var(--surface); }
+.act-vide-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--accent-soft); color: var(--accent); }
+.act-vide-ico svg { width: 22px; height: 22px; }
+.act-vide > span:last-child { display: grid; gap: 2px; }
+.act-vide small { color: var(--ink-soft); font-size: 13.5px; }
+.act-passes { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.act-passes > span:first-child { flex: 1; }
+.act-passes[aria-expanded="true"] .agenda-chevron { transform: rotate(90deg); }
+.act-passes-liste .evt-carte { background: var(--surface); border-color: var(--rule); }
 .agenda-nouveau { flex: none; }
 .agenda { display: grid; gap: 12px; }
 .agenda-ligne { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -1461,7 +1481,7 @@ a.mo-ligne:hover, button.mo-ligne:hover, .mo-ligne-lien:hover { background: var(
 .lp-aide { margin-top: 8px !important; font-size: 13px; }
 .lp-autres { display: grid; gap: 8px; }
 .lp-autres h3 { margin-bottom: 0; }
-/* Événements (Magal, Gamou, Kazu Rajab…) : annoncés dans Programme, une page chacun ; même famille que la lecture partagée. */
+/* Événements (Magal, Gamou, Kazu Rajab…) : Activités › Événements, une page chacun ; même famille que la lecture partagée. */
 .prg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .prg-actions .lp-lancer { margin-top: 0; }
 .evt-lancer { border-color: var(--accent); }
@@ -1548,7 +1568,7 @@ a.ev-pour:hover { text-decoration: underline; }
     <nav class="tabs" aria-label="Sections">
       <a href="#khassidas" data-view="khassidas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c2.6-1 5.6-1 9 1 3.4-2 6.4-2 9-1V19c-2.6-1-5.6-1-9 1-3.4-2-6.4-2-9-1z"/><path d="M12 6.5V20"/></svg><span>Khassidas</span></a>
       <a href="#seances" data-view="seances"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Répétitions</span></a>
-      <a href="#dahira" data-view="dahira"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83z"/></svg><span>Événements</span></a>
+      <a href="#dahira" data-view="dahira"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83z"/></svg><span>Activités</span></a>
       <a href="#bilan" data-view="bilan"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2.5 20h19"/></svg><span>Bilan</span></a>
       <a href="#moi" data-view="moi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c1-3.9 3.8-6.1 7-6.1s6 2.2 7 6.1"/></svg><span>Mon espace</span></a>
       <a href="#reglages" data-view="reglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Réglages</span></a>
@@ -1559,7 +1579,7 @@ a.ev-pour:hover { text-decoration: underline; }
 <nav class="bottom-nav" aria-label="Sections">
   <a href="#khassidas" data-view="khassidas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c2.6-1 5.6-1 9 1 3.4-2 6.4-2 9-1V19c-2.6-1-5.6-1-9 1-3.4-2-6.4-2-9-1z"/><path d="M12 6.5V20"/></svg><span>Khassidas</span></a>
   <a href="#seances" data-view="seances"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Répétitions</span></a>
-  <a href="#dahira" data-view="dahira"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83z"/></svg><span>Événements</span></a>
+  <a href="#dahira" data-view="dahira"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83z"/></svg><span>Activités</span></a>
   <a href="#bilan" data-view="bilan"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2.5 20h19"/></svg><span>Bilan</span></a>
   <a href="#moi" data-view="moi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c1-3.9 3.8-6.1 7-6.1s6 2.2 7 6.1"/></svg><span>Moi</span></a>
 </nav>
@@ -2335,37 +2355,52 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function dimancheLong(iso) { return "dimanche " + asDate(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); }
   function seanceCourte(s) { return (TYPES[s.type] || "") + " du " + asDate(s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
+  /* ---------- Activités : les dahiras du samedi et les événements ----------
+     (demande de l'utilisateur, 16 décembre 2026 : « L'onglet Événements, on va le changer en Activités. Dans Activités il y aura
+     Dahiras et Événements. ») Deux onglets en haut, soulignés comme des onglets et non des filtres : Dahiras (#dahira) et
+     Événements (#evenements, avec le nombre d'événements à venir, en couleur si l'un est nouveau pour moi). Le sélecteur
+     Tous / Kourel 1 / Kourel 2 n'est plus ici (seulement ici : il reste dans Répétitions et les Audios) : chaque samedi montre
+     le passage de chaque kourel l'un sous l'autre, et la page d'un événement range ses rendez-vous par kourel, avec leur titre. */
+  function ongletsActivites(onglet) {
+    var evs = evenementsAVenirListe().filter(function (E) { return !E.annule; }), neuf = evs.some(evNouveau);
+    var o = function (id, href, label, fin) { return '<a class="act-onglet" href="' + href + '"' + (onglet === id ? ' aria-current="page"' : "") + "><span>" + label + "</span>" + (fin || "") + "</a>"; };
+    return '<section class="act-tete"><h1>Activités</h1><nav class="act-onglets" aria-label="Activités">' + o("dahiras", "#dahira", "Dahiras") +
+      o("evenements", "#evenements", "Événements", evs.length ? '<span class="act-nb' + (neuf ? " neuf" : "") + '" aria-label="' + pluriel(evs.length, "événement") + " à venir" + (neuf ? ", dont un nouveau" : "") + '">' + evs.length + "</span>" : "") +
+      "</nav></section>";
+  }
+  /* Activités › Dahiras : un samedi par carte, le prochain déplié, les autres d'un toucher. */
   function vueDahiras() {
     if (dahiraOuvert) return vueDahira(dahiraOuvert);
-    /* Onglet Événements refait (demande de l'utilisateur, 14 décembre 2026 : « je me perds dans l'onglet Événements ») :
-       une seule liste, dans l'ordre des dates. Chaque samedi tient en une carte (les passages de chaque kourel dedans, jamais
-       deux fois le même samedi) ; les événements (Ramadan, Magal…) se rangent entre les samedis à leur date, un événement en
-       cours tout en haut. Seul le prochain samedi est déplié ; les autres s'ouvrent d'un toucher. Plus de sélecteur
-       Dahira / Événements qui cachait la moitié de l'onglet. */
-    var t = today();
-    var dzs = evenementsAVenir().filter(function (x) { return x.sorte === "dz"; }), evs = evenementsAColonne();
-    var ks = [];
-    dzs.forEach(function (x) { x.groupes.forEach(function (g) { ks.push(groupeK(g.k)); }); });
-    var presents = kPresents(ks), actif = kActif(presents);
-    var items = evs.map(function (E) { return { sorte: "ev", date: compteEv(E).enCours ? t : E.date, E: E }; })
-      .concat(dzs.map(function (x) { return { sorte: "dz", date: x.date, x: x }; }))
-      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.sorte === b.sorte ? 0 : a.sorte === "ev" ? -1 : 1; });
-    var premier = (items.filter(function (y) { return y.sorte === "dz"; })[0] || {}).date;
-    var html = datalistEres() +
-      '<section class="prg-intro agenda-tete"><h1>Événements</h1>' +
-        (peutSuivi ? '<a class="btn small agenda-nouveau" href="#evenements/nouveau">+ Nouvel événement</a>' : "") + "</section>" +
-      (peutSuivi && lecturesApi && !lectureDuMoment() ? '<div class="prg-actions">' + carteLectureProgramme() + "</div>" : "") +
-      (lectureDuMoment() && !lectureDansUnEvenement(lectureDuMoment()) ? carteLectureProgramme() : "") +
-      segK(presents, actif) +
-      '<div class="agenda">' + (items.length ? items.map(function (y) {
-        if (y.sorte === "ev") return carteEvenementProgramme(y.E);
-        var ouvert = dzOuverts[y.date] !== undefined ? dzOuverts[y.date] : y.date === premier;
-        return carteSamedi(y.x, actif, ouvert);
-      }).join("") : '<div class="empty">Rien de prévu pour l’instant.</div>') + "</div>";
-    /* Les événements passés ou lointains : la liste complète, d'un toucher. */
-    var autres = listeEvenements().filter(function (E) { return !evs.some(function (x) { return x.id === E.id; }); });
-    if (autres.length) html += '<a class="agenda-tous" href="#evenements">Tous les événements, passés compris ›</a>';
-    app.innerHTML = html;
+    var dzs = evenementsAVenir().filter(function (x) { return x.sorte === "dz"; }), premier = (dzs[0] || {}).date;
+    app.innerHTML = datalistEres() + ongletsActivites("dahiras") +
+      '<p class="act-aide">Chaque samedi : quel kourel va prester, dans quel ordre, et le programme de chacun.</p>' +
+      '<div class="agenda">' + (dzs.length ? dzs.map(function (x) {
+        var ouvert = dzOuverts[x.date] !== undefined ? dzOuverts[x.date] : x.date === premier;
+        return carteSamedi(x, "tout", ouvert);
+      }).join("") : '<div class="empty">Aucun dahira prévu pour l’instant.</div>') + "</div>";
+  }
+  /* Activités › Événements : ceux en cours et à venir, puis les passés d'un toucher. Le Conservatoire et l'admin en créent ici. */
+  var evPassesOuverts = false;
+  function vueListeEvenements(introuvable) {
+    var t = today(), tous = listeEvenements();
+    var avenir = tous.filter(function (E) { return finEv(E) >= t; })
+      .sort(function (a, b) { return (compteEv(a).enCours ? 0 : 1) - (compteEv(b).enCours ? 0 : 1) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0); });
+    var passes = tous.filter(function (E) { return finEv(E) < t; }).reverse();
+    var h = datalistEres() + ongletsActivites("evenements") + '<p class="act-aide">Ramadan, Magal, Gamou… : chaque événement a sa page, avec ses répétitions, ses dahiras et sa lecture partagée.</p>';
+    if (introuvable) h += '<div class="me-banner info">ℹ️ <span>Cet événement n’existe plus.</span></div>';
+    var actions = [];
+    if (peutSuivi) actions.push('<a class="lp-lancer evt-lancer" href="#evenements/nouveau"><span class="evt-plus" aria-hidden="true">' + ICO_EV + "</span>Nouvel événement</a>");
+    if (peutSuivi && lecturesApi && !lectureDuMoment()) actions.push(carteLectureProgramme());
+    if (actions.length) h += '<div class="prg-actions act-actions">' + actions.join("") + "</div>";
+    var L = lectureDuMoment();
+    if (L && !lectureDansUnEvenement(L)) h += carteLecture(L);
+    h += avenir.length ? '<div class="evt-liste">' + avenir.map(carteEvenementProgramme).join("") + "</div>"
+      : '<div class="act-vide"><span class="act-vide-ico" aria-hidden="true">' + ICO_EV + "</span><span><b>Aucun événement à venir</b><small>" +
+        (peutSuivi ? "Touchez « Nouvel événement » pour annoncer le Magal, le Gamou, le Ramadan… Tous les membres sont prévenus."
+          : "Le Conservatoire les annonce ici : Magal, Gamou, Ramadan… Vous serez prévenu.") + "</small></span></div>";
+    if (passes.length) h += '<button type="button" class="act-passes" data-ev-passes aria-expanded="' + evPassesOuverts + '"><span>Événements passés</span><span class="act-nb">' + passes.length + '</span><span class="agenda-chevron" aria-hidden="true">›</span></button>' +
+      (evPassesOuverts ? '<div class="evt-liste act-passes-liste">' + passes.map(carteEvenementProgramme).join("") + "</div>" : "");
+    app.innerHTML = h;
   }
   /* Un samedi de dahira, en une carte : qui preste (et dans quel ordre), le passage de chaque kourel avec son dieuwrigne et son
      programme, puis « Qui va prester ? ». Repliée : une ligne avec la date, qui preste et le programme en bref. */
@@ -2417,7 +2452,7 @@ a.ev-pour:hover { text-decoration: underline; }
       ? (e.rg ? "Kourel général : ceux qui sont venus à la répétition générale du " + dimancheLong(e.rg.date) + "."
               : "Kourel général. Aucune répétition générale enregistrée avant ce samedi : tous les membres actifs sont comptés.")
       : MODE_PHRASE[e.mode] + " Un membre qui doit encore un Tari de son kourel n’y entre pas.";
-    var html = '<div><button type="button" class="btn ghost" data-back>← Événements</button></div>' +
+    var html = '<div><button type="button" class="btn ghost" data-back>← Dahiras</button></div>' +
       '<section class="panel"><h2>Dahira du ' + esc(samediLong(dz)) + '</h2><p class="muted">' + esc(intro) + "</p>";
     if (peutModifier) {
       html += '<span class="seg seg-full" role="group" aria-label="Organisation du kourel" style="margin-top:12px">' +
@@ -3736,7 +3771,7 @@ a.ev-pour:hover { text-decoration: underline; }
     var a = e.target.closest("[data-kh-vu]");
     if (a) { marquerKhVu(a.getAttribute("data-kh-vu")); if (a.getAttribute("href").indexOf("#") !== 0) setTimeout(afficher, 0); }
   });
-  /* Mon espace › À venir : un dahira ouvre l'onglet Événements avec ce samedi déplié. */
+  /* Mon espace › À venir : un dahira ouvre Activités › Dahiras avec ce samedi déplié. */
   app.addEventListener("click", function (e) {
     var a = e.target.closest("[data-moi-dz]");
     if (a) dzOuverts[a.getAttribute("data-moi-dz")] = true;
@@ -4728,8 +4763,8 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   /* ---------- Kourel 1, Kourel 2, Général : séparés partout (demande de l'utilisateur, 9 décembre 2026) ----------
      Comme l'onglet Khassidas : quand on voit plusieurs kourels, un sélecteur « Tous · Kourel 1 · Kourel 2 · Général » ; avec « Tous »,
-     un groupe par kourel avec son titre, jamais mélangés. Un seul choix pour Répétitions, Événements, la page d'un événement et
-     les Audios (gardé sur l'appareil). Général = les deux kourels ensemble : répétition générale, kourel général du samedi. */
+     un groupe par kourel avec son titre, jamais mélangés. Un seul choix pour Répétitions et les Audios (gardé sur l'appareil) ;
+     plus dans Activités depuis le 16 décembre 2026 (demande de l'utilisateur), où les kourels restent séparés mais sans sélecteur. Général = les deux kourels ensemble : répétition générale, kourel général du samedi. */
   var GROUPES_K = [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["gen", "Général"]];
   var kVue = (function () { try { var v = localStorage.getItem("kourel-vue"); return /^(k1|k2|gen)$/.test(v || "") ? v : "tout"; } catch (e) { return "tout"; } })();
   function groupeK(k) { return k === "k1" || k === "k2" ? k : "gen"; }
@@ -4869,7 +4904,7 @@ a.ev-pour:hover { text-decoration: underline; }
     });
     return n;
   }
-  /* Propositions à valider : celles des répétitions sur l'onglet Répétitions, celles des dahiras sur l'onglet Événements. */
+  /* Propositions à valider : celles des répétitions sur l'onglet Répétitions, celles des dahiras dans Activités › Dahiras. */
   function majPastilleProg() {
     [["seances", "rep"], ["dahira", "dz"]].forEach(function (o) {
       var n = nbPropositionsADecider(o[1]);
@@ -5050,7 +5085,7 @@ a.ev-pour:hover { text-decoration: underline; }
 
   /* ----- La page d'une lecture ----- */
   function vueLectures() {
-    var retour = '<div><a class="btn ghost" href="#dahira">← Événements</a></div>';
+    var retour = '<div><a class="btn ghost" href="#evenements">← Événements</a></div>';
     if (lectureVue === "nouvelle") { if (peutSuivi) return vueLectureNouvelle(retour); lectureVue = null; }
     var L = lectureAffichee();
     if (!L) {
@@ -5441,14 +5476,14 @@ a.ev-pour:hover { text-decoration: underline; }
     });
     return out;
   }
-  /* « Prochain : jeu. 10 déc. · Kourel 1 » : d'abord celui du kourel choisi dans le sélecteur. */
+  /* « Prochain : jeu. 10 déc. · Kourel 1 » : le premier à venir parmi ceux qu'on voit. */
   function prochainRdvEv(E) {
     var t = today(), l = rdvEvVisibles(E).filter(function (y) { return y.date >= t && !(y.sorte === "rep" && (programmes[y.id] || {}).annulee); });
-    var x = l.filter(function (y) { return y.k === kVue; })[0] || l[0];
+    var x = l[0];
     return x ? jourCourt(x.date).toLowerCase() + " · " + (x.sorte === "dz" ? "dahira, " + (x.g.k === "tout" ? "général" : TYPES[x.g.k]) : x.type === "rg" ? "générale" : TYPES[x.type]) : "";
   }
 
-  /* ----- Programme : un événement nouveau en haut ; tous dans la colonne Événements, avec les dahiras du samedi ----- */
+  /* ----- Activités › Événements : une carte par événement ----- */
   function evenementsAColonne() { var t = today(); return evenementsAVenirListe().filter(function (E) { return joursEntre(t, E.date) <= 183; }); }
   function carteEvenementProgramme(E) {
     var c = compteEv(E), r = prochainRdvEv(E);
@@ -5467,17 +5502,10 @@ a.ev-pour:hover { text-decoration: underline; }
 
   /* ----- Page d'un événement ----- */
   function vueEvenements() {
-    var retour = '<div><a class="btn ghost" href="#dahira">← Événements</a></div>';
+    var retour = '<div><a class="btn ghost" href="#evenements">← Événements</a></div>';
     if (evVue === "nouveau") { if (peutSuivi) return vueEvenementNouveau(retour); evVue = null; }
     var E = evenementParId(evVue);
-    if (!E) {
-      var l = listeEvenements().reverse();
-      app.innerHTML = retour + '<section class="panel"><h2>Événements</h2><p class="muted" style="margin-top:4px">' + (evVue ? "Cet événement n’existe plus. " : "") +
-        (l.length ? "Les événements annoncés :" : "Aucun événement annoncé pour l’instant.") + "</p>" +
-        (l.length ? '<div class="evt-liste" style="margin-top:12px">' + l.map(carteEvenementProgramme).join("") + "</div>" : "") +
-        (peutSuivi ? '<div class="prg-actions">' + '<a class="lp-lancer evt-lancer" href="#evenements/nouveau"><span class="evt-plus" aria-hidden="true">' + ICO_EV + "</span>Nouvel événement</a></div>" : "") + "</section>";
-      return;
-    }
+    if (!E) return vueListeEvenements(!!evVue);
     marquerEvVu(E.id);
     var c = compteEv(E), passe = c.n < 0;
     var html = retour + '<section class="evt-hero' + (E.annule ? " annule" : "") + '"><small class="evt-kicker">Événement' + (E.annule ? " · annulé" : passe ? " · passé" : c.enCours ? " · en cours" : "") + "</small>" +
@@ -5495,14 +5523,14 @@ a.ev-pour:hover { text-decoration: underline; }
      se déplient d'un toucher (un mois de Ramadan reste ainsi lisible). Le programme se fixe ici comme dans Programme. */
   function lundiDe(d) { return isoPlus(d, -((asDate(d).getDay() + 6) % 7)); }
   function sectionRdvEv(E, passe) {
-    var l = rdvEvVisibles(E), types = typesGeres(), presents = kPresents(l.map(function (x) { return x.k; })), actif = kActif(presents);
+    var l = rdvEvVisibles(E), types = typesGeres(), presents = kPresents(l.map(function (x) { return x.k; })), actif = "tout";
     /* Un événement d'un jour (Magal…) : ce qui compte, c'est la préparation (les répétitions rattachées à l'événement). */
     var unJour = finEv(E) === E.date;
     var h = '<section class="panel evt-section"><h2>' + (unJour ? "Préparation" : "Répétitions et dahiras") + '</h2><p class="muted">' +
       (l.length ? (presents.length > 1 ? "Kourel par kourel : le programme de chaque répétition, et la prestation de chaque kourel le samedi."
         : "Le programme de chaque répétition, et la prestation de votre kourel le samedi.")
         : unJour ? "Aucune répétition de préparation pour l’instant."
-        : "Aucune répétition ni dahira sur ces dates.") + "</p>" + segK(presents, actif);
+        : "Aucune répétition ni dahira sur ces dates.") + "</p>";
     h += groupesK(l, function (x) { return x.k; }, function (items, g) { return semainesEv(E, items, g); }, presents, actif, function (items) {
       var nbR = items.filter(function (x) { return x.sorte === "rep"; }).length, nbD = items.length - nbR;
       return [nbR ? pluriel(nbR, "répétition") : "", nbD ? pluriel(nbD, "samedi") : ""].filter(Boolean).join(" · ");
@@ -5535,7 +5563,7 @@ a.ev-pour:hover { text-decoration: underline; }
     var fin = finEv(E), deb = fin === E.date ? isoPlus(E.date, -60) : E.date;
     return listeLectures().filter(function (L) { return L.debut <= fin && L.fin >= deb; })[0] || null;
   }
-  /* Une lecture qui appartient à un événement de la colonne Événements s'affiche dans cet événement, pas une deuxième fois en haut. */
+  /* Une lecture qui appartient à un événement à venir s'affiche dans cet événement, pas une deuxième fois dans Activités › Événements. */
   function lectureDansUnEvenement(L) { return evenementsAColonne().some(function (E) { var x = !E.annule && lectureDeEv(E); return x && x.id === L.id; }); }
   function sectionLectureEv(E, passe) {
     if (!lecturesApi) return "";
@@ -5679,6 +5707,7 @@ a.ev-pour:hover { text-decoration: underline; }
       var sOuv = b.getAttribute("aria-expanded") === "true";
       evSemaines[d.evSemaine] = !sOuv; afficher(); return;
     }
+    if (d.evPasses !== undefined) { evPassesOuverts = !evPassesOuverts; afficher(); return; }
     if (d.evLecture) {
       var El = evenementParId(d.evLecture);
       if (!El || !peutSuivi) return;
@@ -8547,7 +8576,7 @@ a.ev-pour:hover { text-decoration: underline; }
         : "Créez la séance du jour et faites l’appel : retards, absences, motifs, sanctions et Taris." +
           (typesGeres().length ? " Comme dieuwrigne, vous gérez aussi les répétitions que vous dirigez : rappel WhatsApp, changement de date, annulation." : "")) +
         " Le programme de chaque répétition est aussi ici. " + decide });
-    e.push({ vue: "dahira", titre: "Événements", texte: "Le dahira du samedi (quel kourel va prester, et son programme) et les grands événements : Ramadan, Magal, Gamou…" +
+    e.push({ vue: "dahira", titre: "Activités", texte: "Deux onglets : Dahiras (chaque samedi, quel kourel va prester et son programme) et Événements (Ramadan, Magal, Gamou…)." +
       (peutSuivi ? " " + decide + " Touchez « Nouvel événement » pour en annoncer un." : " Vous pouvez proposer un khassida pour le dahira de votre kourel.") });
     if (peutSuivi) e.push({ vue: "bilan", titre: "Bilan", texte: "Les présences et retards de chacun, et le suivi des membres : qui accompagner, qui est prêt pour le Kourel 1." });
     else if (estDiscipline) e.push({ vue: "bilan", titre: "Bilan", texte: "Pour la commission de discipline : les présences, retards et absences de chacun, par séance ou par mois." });
@@ -8559,8 +8588,8 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   /* Nouveautés : une bulle, une seule fois par personne, sur l'onglet concerné. Ceux qui font la visite complète ne la voient pas. */
   /* Une nouveauté peut dépendre du rôle : contenu() renvoie { vue, titre, texte }, ou rien pour ne pas l'afficher. */
-  var NOUVEAUTES = [{ cle: "programme", vue: "dahira", titre: "L’onglet Programme",
-    texte: "L’onglet Dahira devient Programme : vous y trouvez ce que votre kourel chantera aux répétitions et au dahira, avec l’ère de chaque khassida." },
+  var NOUVEAUTES = [{ cle: "programme", vue: "dahira", titre: "Le programme du kourel",
+    texte: "Ce que votre kourel chantera, avec l’ère de chaque khassida : au dahira dans Activités, aux répétitions dans l’onglet Répétitions." },
     { cle: "taris-audio", contenu: function () {
       if (!tarisApi) return null;
       return peutSuivi
@@ -8569,7 +8598,7 @@ a.ev-pour:hover { text-decoration: underline; }
     } },
     { cle: "proposer", contenu: function () {
       if (peutSuivi || !programmeApi) return null;
-      return { vue: "dahira", titre: "Proposez un khassida", texte: "Dans l’onglet Répétitions (ou Événements pour un dahira), touchez « + Proposer un khassida ». Le dieuwrigne décide de le retenir ; votre nom accompagne la proposition." };
+      return { vue: "dahira", titre: "Proposez un khassida", texte: "Dans l’onglet Répétitions (ou Activités › Dahiras pour un dahira), touchez « + Proposer un khassida ». Le dieuwrigne décide de le retenir ; votre nom accompagne la proposition." };
     } },
     { cle: "audios-seances", contenu: function () {
       if (!audiosApi) return null;
@@ -8582,7 +8611,7 @@ a.ev-pour:hover { text-decoration: underline; }
     } },
     { cle: "evenements", contenu: function () {
       if (!peutSuivi) return null;
-      return { vue: "dahira", titre: "Les événements", texte: "Ramadan, Magal, Gamou… : dans l’onglet Événements, touchez « Nouvel événement ». Tous les membres sont prévenus, et les répétitions et les dahiras de ces jours-là s’y rangent d’eux-mêmes, avec leur programme." };
+      return { vue: "dahira", titre: "Les événements", texte: "Ramadan, Magal, Gamou… : dans Activités › Événements, touchez « Nouvel événement ». Tous les membres sont prévenus, et les répétitions et les dahiras de ces jours-là s’y rangent d’eux-mêmes, avec leur programme." };
     } },
     { cle: "disposition-ouverte", contenu: function () {
       if (!dispoVisible()) return null;
@@ -8594,14 +8623,14 @@ a.ev-pour:hover { text-decoration: underline; }
     { cle: "kourels-separes", contenu: function () {
       var m = membres[moiCourant] || {};
       if (!peutSuivi && !estDiscipline && !(m.k1 || m.k2)) return null;
-      return { vue: "seances", titre: "Chaque kourel à sa place", texte: "Comme dans Khassidas : dans Répétitions, Événements et les Audios, le Kourel 1, le Kourel 2 et le Général sont séparés. Touchez un kourel pour ne voir que le sien." };
+      return { vue: "seances", titre: "Chaque kourel à sa place", texte: "Comme dans Khassidas : dans Répétitions et les Audios, le Kourel 1, le Kourel 2 et le Général sont séparés. Touchez un kourel pour ne voir que le sien." };
     } },
     { cle: "onglet-evenements", contenu: function () {
-      return { vue: "dahira", titre: "L’onglet Événements", texte: "« Programme » devient « Événements » : le dahira du samedi et les grands événements (Ramadan, Magal, Gamou…). Le programme des répétitions est maintenant dans l’onglet Répétitions." };
+      return { vue: "dahira", titre: "L’onglet Activités", texte: "Le dahira du samedi et les grands événements (Ramadan, Magal, Gamou…), chacun dans son onglet : Dahiras et Événements. Le programme des répétitions est dans l’onglet Répétitions." };
     } },
     { cle: "lecture-partagee", contenu: function () {
       if (!peutSuivi || !lecturesApi || lectureDuMoment()) return null;
-      return { vue: "dahira", titre: "La lecture partagée", texte: "Pour le Ramadan, le Magal ou le Gamou : dans l’onglet Événements, touchez « Lecture partagée ». Les membres se partagent les khassidas, chacun marque sa part lue, et tout le monde suit l’avancée." };
+      return { vue: "dahira", titre: "La lecture partagée", texte: "Pour le Ramadan, le Magal ou le Gamou : dans Activités › Événements, touchez « Lecture partagée ». Les membres se partagent les khassidas, chacun marque sa part lue, et tout le monde suit l’avancée." };
     } },
     { cle: "notifications", contenu: function () {
       if (!notifsApi || notifsEtat.abonne) return null;
