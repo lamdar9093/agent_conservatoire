@@ -2334,8 +2334,12 @@ a.ev-pour:hover { text-decoration: underline; }
     var c = dahirasCfg[dz] || {};
     return MODES[c.mode] ? c.mode : (c.fusion ? "general" : "k2k1");
   }
+  /* La dernière répétition générale avant ce samedi, seulement si elle a vraiment eu lieu (un appel fait) et date de moins de
+     5 semaines (la générale est mensuelle) : sans elle, la règle « venus à la dernière générale » ne s'applique pas. */
   function derniereRG(dz) {
-    return seances.filter(function (s) { return s.type === "rg" && s.date < dz; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0] || null;
+    var depuis = isoPlus(dz, -35);
+    return seances.filter(function (s) { return s.type === "rg" && s.date < dz && s.date >= depuis && (s.participants || []).length; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0] || null;
   }
   function etatDahira(dz) {
     var sd = seances.filter(function (s) { return s.tari && s.tari !== "aucun" && s.date < dz && echeanceTari(s) < dz; });
@@ -2355,6 +2359,10 @@ a.ev-pour:hover { text-decoration: underline; }
         var t = (attente[id] || []).filter(function (s) { return s.type === k; });
         return t.length ? { taris: t } : null;
       }
+      /* Kourel général (demande de l'utilisateur, 16 décembre 2026) : d'abord les Taris (envoyés et maîtrisés, quel que soit
+         le kourel), puis, s'il y a eu une répétition générale, y être venu. */
+      var tt = attente[id] || [];
+      if (tt.length) return { taris: tt };
       if (!rg) return null;
       var dedans = (rg.participants || []).indexOf(id) > -1 && requis(rg, id);
       if (dedans && ((rg.statuts || {})[id] || "P") !== "A") return null;
@@ -2488,8 +2496,8 @@ a.ev-pour:hover { text-decoration: underline; }
   function vueDahira(dz) {
     var e = etatDahira(dz);
     var intro = e.fusion
-      ? (e.rg ? "Kourel général : ceux qui sont venus à la répétition générale du " + dimancheLong(e.rg.date) + "."
-              : "Kourel général. Aucune répétition générale enregistrée avant ce samedi : tous les membres actifs sont comptés.")
+      ? (e.rg ? "Kourel général : ceux qui ont leurs Taris maîtrisés et qui sont venus à la répétition générale du " + dimancheLong(e.rg.date) + "."
+              : "Kourel général : ceux qui ont leurs Taris envoyés et maîtrisés.")
       : MODE_PHRASE[e.mode] + " Un membre qui doit encore un Tari de son kourel n’y entre pas.";
     var html = '<div><button type="button" class="btn ghost" data-back>← Dahiras</button></div>' +
       '<section class="panel"><h2>Dahira du ' + esc(samediLong(dz)) + '</h2><p class="muted">' + esc(intro) + "</p>";
@@ -2589,9 +2597,9 @@ a.ev-pour:hover { text-decoration: underline; }
   /* Répétition du Kourel 1 ou 2 remplacée par une répétition générale le même jour : elle n'apparaît plus nulle part
      (sauf si la générale a été retirée : elle redevient une simple annulée, à rétablir). */
   function estRemplacee(id) { var p = programmes[id] || {}, g = p.remplaceePar && programmes[p.remplaceePar]; return !!(g && !g.masquee); }
-  function prochainesRepetitions() {
+  function prochainesRepetitions(jours) {
     var l = [], t = today();
-    for (var i = 0; i <= 8; i++) {
+    for (var i = 0; i <= (jours || 8); i++) {
       var d = isoPlus(t, i), j = asDate(d).getDay();
       var ty = j === 4 ? "k1" : j === 5 ? "k2" : (j === 0 && dernierDimancheDuMois(d)) ? "rg" : null;
       if (ty && !(programmes[d + "-" + ty] || {}).masquee && !estRemplacee(d + "-" + ty)) l.push({ id: d + "-" + ty, date: d, type: ty });
@@ -2601,7 +2609,7 @@ a.ev-pour:hover { text-decoration: underline; }
     ["k1", "k2", "rg"].forEach(function (ty) {
       var miens = l.filter(function (r) { return r.type === ty; });
       if (!miens.length || miens.some(function (r) { return !(programmes[r.id] || {}).annulee; })) return;
-      for (var k = 9; k <= 45; k++) {
+      for (var k = (jours || 8) + 1; k <= 45; k++) {
         var dk = isoPlus(t, k), jk = asDate(dk).getDay();
         var tk = jk === 4 ? "k1" : jk === 5 ? "k2" : (jk === 0 && dernierDimancheDuMois(dk)) ? "rg" : null, pk = programmes[dk + "-" + ty] || {};
         if (tk !== ty || pk.masquee || estRemplacee(dk + "-" + ty)) continue;
@@ -3525,15 +3533,16 @@ a.ev-pour:hover { text-decoration: underline; }
      proches, tu peux mettre les deux, mais garde juste les 7 prochains jours ».) La répétition annulée la plus proche (cette
      semaine, en gris, pour que personne ne se déplace pour rien), le prochain dahira, la prochaine répétition qui a lieu (même
      au-delà de 7 jours, pour qu'il y en ait toujours une) et, si une autre de mes répétitions tombe aussi dans les 7 prochains
-     jours (le Kourel 1 et la générale la même semaine), celle-là aussi. Rien d'autre au-delà de 7 jours. */
+     jours (le Kourel 1 et la générale la même semaine), celle-là aussi. Rien d'autre au-delà. Fenêtre portée à 10 jours le
+     16 décembre 2026 (demande de l'utilisateur). */
   function aVenirMoi(moi) {
     if (!moi || statutMembre(moi) !== "actif") return [];
-    var l = [], semaine = isoPlus(today(), 7), annulee = null, reps = [];
-    if (moi.k1 || moi.k2) prochainesRepetitions().forEach(function (r) {
+    var l = [], semaine = isoPlus(today(), 10), annulee = null, reps = [];   // les 10 prochains jours (demande de l'utilisateur)
+    if (moi.k1 || moi.k2) prochainesRepetitions(10).forEach(function (r) {
       if (!(r.type === "rg" ? (moi.k1 || moi.k2) : moi[r.type])) return;
       var p = progDe(r.id);
       if (p.annulee) { if (!annulee && r.date <= semaine) annulee = { r: r, p: p }; }
-      else if (!reps.length || (r.date <= semaine && reps.length < 2)) reps.push(r);
+      else if (!reps.length || (r.date <= semaine && reps.length < 2 && r.type !== reps[0].type)) reps.push(r);
     });
     if (annulee) l.push({ d: annulee.r.date, o: 0, h: ligneRepAnnuleeMoi(annulee.r, annulee.p) });
     reps.forEach(function (r) { l.push({ d: r.date, o: 0, h: ligneRepMoi(r) }); });
