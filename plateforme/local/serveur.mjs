@@ -596,6 +596,20 @@ function chantsPublies(d) {
   if (!("publie" in d)) return (d.items || []).filter((x) => x.statut === "retenu");
   return d.publie && d.publie.items ? d.publie.items : [];
 }
+/* Programme publié (demande de l'utilisateur, 16 décembre 2026 : « si je clique sur Publier, les membres doivent recevoir la
+   notification ») : les membres actifs des kourels concernés, sauf celui qui publie, avec les premiers khassidas. */
+async function annoncerProgramme(cle, info, items, auteur, maj) {
+  const membres = new Map((await stock.lireCollection("membres")).map((d) => [d.id, d.data]));
+  const dest = (await stock.lireCollection("_comptes")).map((c) => c.id)
+    .filter((cid) => cid !== auteur && actif(membres.get(cid)) && info.kourels.some((k) => membres.get(cid)[k]));
+  if (!dest.length) return;
+  const jour = new Date(info.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const quoi = info.sorte === "ev" ? info.titre : info.sorte === "rep" ? (info.k === "rg" ? "Répétition générale" : "Répétition du " + (info.k === "k2" ? "Kourel 2" : "Kourel 1")) + " · " + jour
+    : "Dahira du " + jour + (info.k === "general" ? " · Kourel général" : " · " + (info.k === "k2" ? "Kourel 2" : "Kourel 1"));
+  const liste = items.slice(0, 4).map((x) => x.titre).join(", ") + (items.length > 4 ? "…" : "");
+  await notifs.notifier(dest, { titre: maj ? "🎶 Programme mis à jour" : "🎶 Programme publié", texte: (quoi + " : " + liste).slice(0, 180),
+    url: info.sorte === "rep" ? "/#seances" : info.sorte === "ev" ? "/#evenements/" + encodeURIComponent(cle.slice(3)) : "/#dahira" });
+}
 /* Programme de chant : kourels concernés par une clé, et qui décide. */
 function infoChant(cle) {
   const m = /^(rep|dz)-(\d{4}-\d{2}-\d{2})-(k1|k2|rg|general)$/.exec(cle);
@@ -1309,6 +1323,7 @@ async function api(req, res, parts, sess) {
     } else return json(res, 405, { code: "invalid_argument" });
     await stock.ecrireDoc("chants", cle, { items, publie, majLe: Date.now(), majPar: moiNom });
     prevenir("chants");
+    if (message === "publie" && publie.items.length) annoncerProgramme(cle, info, publie.items, sess.membre, !!docAvant.publie).catch((e) => console.error(e));
     if (message === "propose") {
       const dw = (((await stock.lireDoc("reglages", "kourels")) || {}).dieuwrigne) || {};
       let cibles = [dw[kourelDecideur(info)]].filter(Boolean);
