@@ -5609,10 +5609,9 @@ a.ev-pour:hover { text-decoration: underline; }
   function sectionProgrammeEv(E, passe) {
     var cle = cleEv(E), n = itemsCle(cle, "retenu").length;
     if (passe && !n) return "";
-    var unJour = finEv(E) === E.date, dw = nomsDieuwrignes("general");
-    return '<section class="panel evt-section evt-prog"><h2>' + (unJour ? "Programme du jour" : "Programme de l’événement") + '</h2><p class="muted">' +
-      (passe ? "Ce qui a été chanté." : "Les khassidas à chanter " + (unJour ? "le " + esc(jourSansAn(E.date).toLowerCase()) : "pendant l’événement") + ", dans l’ordre." +
-        (dw.length ? " Décidé par " + esc(dw.join(" et ")) + (peutSuivi ? "" : " ; vous pouvez proposer un khassida.") : "")) + "</p>" +
+    var unJour = finEv(E) === E.date;
+    return '<section class="panel evt-section evt-prog"><h2>' + (unJour ? "Programme au Jour-J" : "Programme de l’événement") + '</h2><p class="muted">' +
+      (passe ? "Ce qui a été presté." : "Les khassidas à prester " + (unJour ? "le " + esc(jourSansAn(E.date).toLowerCase()) : "pendant l’événement") + ", dans l’ordre.") + "</p>" +
       (passe ? blocProgrammeLecture(cle) : blocProgramme(cle, "general", {})) + "</section>";
   }
   /* Programme d'un événement passé : la liste seule, sans ajout ni proposition. */
@@ -5746,7 +5745,7 @@ a.ev-pour:hover { text-decoration: underline; }
     L.push("");
     if (E.mot) { L.push("📝 " + E.mot); L.push(""); }
     var progEv = itemsCle(cleEv(E), "retenu");
-    if (progEv.length) { L.push("🎶 *" + (finEv(E) === E.date ? "Programme du jour" : "Programme") + "*"); progEv.forEach(function (x, i) { L.push(ligneProgramme(x, i)); }); L.push(""); }
+    if (progEv.length) { L.push("🎶 *" + (finEv(E) === E.date ? "Programme au Jour-J" : "Programme") + "*"); progEv.forEach(function (x, i) { L.push(ligneProgramme(x, i)); }); L.push(""); }
     var t = today(), rdv = rdvEv(E).filter(function (x) { return x.date >= t; });
     var dz = rdv.filter(function (x) { return x.sorte === "dz"; }).slice(0, 6);
     if (dz.length) { L.push("🎤 *Dahiras*"); dz.forEach(function (x) { L.push("• " + jourSansAn(x.date) + " : " + MODES[modeDahira(x.date)]); }); L.push(""); }
