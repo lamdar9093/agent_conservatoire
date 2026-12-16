@@ -408,6 +408,30 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .passage-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; flex: none; }
 .passage-ordre { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
 .ev-preste-nb { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+/* Cartes compactes (Répétitions, Activités) : en-tête qui replie, résumé d'une ligne, programme vide en une ligne */
+.ev-ligne { width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ev.ouvert .ev-ligne .agenda-chevron { transform: rotate(90deg); }
+.ev-resume { font-size: 13px; color: var(--ink-soft); }
+.ev-a-faire { color: var(--accent); font-weight: 600; }
+.ev-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.ev-pills .pill { font-size: 12px; }
+.ev > .rep-gestion, .ev > .op { margin-top: 0; }
+.prog-vide-l { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+.prog-vide-l .prog-vide { font-style: normal; }
+.prog-ajouter.compact { justify-self: start; border: 0; border-radius: 6px; padding: 6px 0; font-size: 13.5px; }
+.prog-ajouter.compact:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) {
+  .panel.ev { padding: 14px; }
+  .ev { gap: 10px; }
+  .ev-tete, .agenda-ligne { gap: 12px; }
+  .ev-tete.ev-ligne { flex-wrap: nowrap; }
+  .ev-ligne > .ev-titre { flex: 1 1 auto; }
+  .ev .dz-date { width: 50px; padding: 5px 0; border-radius: 9px; }
+  .ev .dz-date b { font-size: 19px; }
+  .prog, .passage { gap: 6px; padding-top: 10px; }
+  .prog-liste li { padding: 8px 10px; }
+  .ev-preste { padding: 9px 12px; }
+}
 .ev-evt::before { background: linear-gradient(180deg, var(--accent), var(--or)); }
 .ev-evt .dz-date { background: linear-gradient(160deg, var(--accent-soft), var(--or-soft)); color: var(--or); }
 .ev-evt .ev-tete .pill { align-self: flex-start; }
@@ -1998,9 +2022,16 @@ a.ev-pour:hover { text-decoration: underline; }
         }
         return h + "</div>";
       };
+      var premiers = premiersParKourel(repsK, function (r) { return r.id; }, kS);
       var carte = function (r) {
-        var c = carteRepetition({ sorte: "rep", date: r.date, k: r.type, cle: "rep-" + r.id, p: progDe(r.id) });
-        return c.replace(/<\/article>$/, (progDe(r.id).annulee ? "" : blocOntPrevenu(r.id)) + gestion(r) + "</article>");
+        var prog = progDe(r.id), ouvert = prog.annulee || editRep === r.id || repOuverte(r.id, premiers), plus = [];
+        if (!ouvert) {
+          if (gereRep(r.type) && !prog.envoye) plus.push('<span class="ev-a-faire">Rappel à envoyer</span>');
+          var nPrev = prevenancesDe(r.id).length;
+          if (nPrev && (peutSuivi || estDiscipline)) plus.push(txtPrevenu(nPrev));
+        }
+        var c = carteRepetition({ sorte: "rep", date: r.date, k: r.type, cle: "rep-" + r.id, p: prog, id: r.id, pliable: true, ouvert: ouvert, resumePlus: plus });
+        return ouvert ? c.replace(/<\/article>$/, (prog.annulee ? "" : blocOntPrevenu(r.id)) + gestion(r) + "</article>") : c;
       };
       /* Rangées par kourel ; pas de titre de groupe : chaque carte porte déjà son kourel en titre et sa couleur. */
       html += '<div class="rep-avenir">' + (repsK.length ? groupesK(repsK, kS, function (l) { return l.map(carte).join(""); }, ["sans-titre"], actif)
@@ -4831,7 +4862,10 @@ a.ev-pour:hover { text-decoration: underline; }
             (i < ret.length - 1 ? '<button type="button" data-prog-bas="' + ref + '" aria-label="Descendre ' + esc(titreItem(x)) + '">↓</button>' : "") +
             '<button type="button" data-prog-retirer="' + ref + '" aria-label="Retirer ' + esc(titreItem(x)) + ' du programme">✕</button></span>' : "") + "</li>";
       }).join("") + "</ol>"
-      : '<p class="prog-vide">' + (peutSuivi ? "Aucun khassida au programme pour l’instant." : "Le programme sera bientôt annoncé.") + "</p>";
+      : "";
+    var ajout = peutProposer && !(progForm && progForm.cle === cle) ? '<button type="button" class="prog-ajouter compact" data-prog-ajouter="' + esc(cle) + '">+ ' + (dec ? "Ajouter un khassida" : "Proposer un khassida") + "</button>" : "";
+    /* Rien de retenu : une seule ligne, « Programme à venir », avec l'ajout à côté s'il n'y a pas de proposition en dessous. */
+    if (!ret.length) h += '<div class="prog-vide-l"><span class="prog-vide">Programme à venir</span>' + (props.length ? "" : ajout) + "</div>";
     if (props.length) {
       h += '<div class="prog-props"><span class="lbl">' + (dec ? "Propositions à valider" : "En attente du dieuwrigne") + "</span>" + props.map(function (x) {
         var mien = x.par === moiCourant, ref = esc(cle) + "|" + esc(x.id);
@@ -4840,23 +4874,43 @@ a.ev-pour:hover { text-decoration: underline; }
             : mien ? '<button type="button" class="btn small ghost" data-prog-retirer="' + ref + '">Retirer</button>' : "") + "</div>";
       }).join("") + "</div>";
     }
-    if (peutProposer) {
-      h += progForm && progForm.cle === cle ? formProgramme(dec)
-        : '<button type="button" class="prog-ajouter" data-prog-ajouter="' + esc(cle) + '">+ ' + (dec ? "Ajouter un khassida" : "Proposer un khassida") + "</button>";
-    }
+    if (peutProposer && progForm && progForm.cle === cle) h += formProgramme(dec);
+    else if (ajout && (ret.length || props.length)) h += ajout;
     return h + "</div>";
   }
+  /* Cartes plus compactes sur téléphone (demande de l'utilisateur, 16 décembre 2026 : « les blocs sont trop grands sur le
+     téléphone ») : dans Répétitions, chaque carte se replie comme un samedi d'Activités ; la prochaine de chaque kourel reste
+     ouverte. Repliée : la date, le kourel, l'horaire et un résumé (programme, rappel à envoyer, qui a prévenu). Dans la page d'un
+     événement, les cartes restent ouvertes (les semaines s'y replient déjà). */
+  var repOuverts = {};
   function carteRepetition(x) {
-    var p = x.p, dw = nomsDieuwrignes(x.k);
-    var h = '<article class="panel ev ev-rep ev-' + x.k + (p.annulee ? " ev-annulee" : "") + '"><div class="ev-tete">' + dateBloc(x.date) +
-      '<div class="ev-titre"><b>' + (x.k === "rg" ? "Répétition générale" : esc(TYPES[x.k] || "")) + "</b>" +
-      (function (Ev) { return Ev ? '<a class="ev-pour" href="#evenements/' + encodeURIComponent(Ev.id) + '">' + (p.evenement === Ev.id && x.date < Ev.date ? "🎯 Pour " : "★ ") + esc(Ev.titre) + "</a>" : ""; })(x.dansEv ? null : evenementDe(x.date, p.evenement)) +
-      '<span class="muted">' + esc(jourLong(x.date).replace(/ \d{4}$/, "")) + (p.horaire ? " · " + esc(p.horaire) : "") + "</span>" +
-      (p.lieu && !p.annulee ? (lieuInhabituel(p) ? '<span class="ev-lieu inhabituel">⚠️ Attention, exceptionnellement : ' + esc(p.lieu) + "</span>" : '<span class="ev-lieu">📍 ' + esc(p.lieu) + "</span>") : "") + "</div>" +
-      (p.exceptionnelle && !p.annulee ? '<span class="pill e">Date exceptionnelle</span>' : "") +
-      (p.remplace && !p.annulee ? '<span class="pill p">🔁 À la place du ' + esc(TYPES[p.remplace] || "") + "</span>" : "") + "</div>";
+    var p = x.p, dw = nomsDieuwrignes(x.k), pliable = !!x.pliable && !p.annulee, ouvert = !pliable || !!x.ouvert;
+    var Ev = x.dansEv ? null : evenementDe(x.date, p.evenement);
+    var evLien = Ev ? '<a class="ev-pour" href="#evenements/' + encodeURIComponent(Ev.id) + '">' + (p.evenement === Ev.id && x.date < Ev.date ? "🎯 Pour " : "★ ") + esc(Ev.titre) + "</a>" : "";
+    var lieu = p.lieu && !p.annulee ? (lieuInhabituel(p) ? '<span class="ev-lieu inhabituel">⚠️ Attention, exceptionnellement : ' + esc(p.lieu) + "</span>" : ouvert ? '<span class="ev-lieu">📍 ' + esc(p.lieu) + "</span>" : "") : "";
+    var pills = (p.exceptionnelle && !p.annulee ? '<span class="pill e">Date exceptionnelle</span>' : "") + (p.remplace && !p.annulee ? '<span class="pill p">🔁 À la place du ' + esc(TYPES[p.remplace] || "") + "</span>" : "");
+    var resume = "";
+    if (!ouvert) {
+      var nRet = itemsCle(x.cle, "retenu").length, nProp = peutSuivi && decideurCle(x.cle) ? itemsCle(x.cle, "propose").length : 0;
+      resume = '<small class="ev-resume">' + [nRet ? pluriel(nRet, "khassida") + " au programme" : "Programme à venir",
+        nProp ? '<span class="ev-a-faire">' + pluriel(nProp, "proposition") + " à voir</span>" : ""].concat(x.resumePlus || []).filter(Boolean).join(" · ") + "</small>";
+    }
+    var txt = '<b>' + (x.k === "rg" ? "Répétition générale" : esc(TYPES[x.k] || "")) + "</b>" + (pliable ? "" : evLien) +
+      '<span class="muted">' + esc(jourLong(x.date).replace(/ \d{4}$/, "")) + (p.horaire ? " · " + esc(p.horaire) : "") + "</span>" + lieu + resume +
+      (pills ? '<span class="ev-pills">' + pills + "</span>" : "");
+    var h = '<article class="panel ev ev-rep ev-' + x.k + (p.annulee ? " ev-annulee" : "") + (pliable && ouvert ? " ouvert" : "") + '">' +
+      (pliable ? '<button type="button" class="ev-tete ev-ligne" data-rep-ouvrir="' + esc(x.id) + '" aria-expanded="' + ouvert + '">' + dateBloc(x.date) + '<span class="ev-titre">' + txt + '</span><span class="agenda-chevron" aria-hidden="true">›</span></button>'
+        : '<div class="ev-tete">' + dateBloc(x.date) + '<div class="ev-titre">' + txt + "</div></div>");
     if (p.annulee) return h + '<p class="ev-note">' + (p.deplaceeVers ? "Déplacée au " + esc(jourCourt(p.deplaceeVers.slice(0, 10))) + "." : "Annulée" + (p.motifAnnulation ? " : " + esc(p.motifAnnulation) : "") + ".") + "</p></article>";
-    return h + blocProgramme(x.cle, x.k, { dieuwrigne: dw }) + "</article>";
+    if (!ouvert) return h + "</article>";
+    return h + (pliable ? evLien : "") + blocProgramme(x.cle, x.k, { dieuwrigne: dw }) + "</article>";
+  }
+  /* La prochaine répétition de chaque kourel est ouverte ; les autres se déplient d'un toucher (choix gardé pendant la visite). */
+  function repOuverte(id, premiers) { return repOuverts[id] !== undefined ? repOuverts[id] : premiers.indexOf(id) > -1; }
+  function premiersParKourel(l, idDe, kDe) {
+    var vus = {}, out = [];
+    l.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }).forEach(function (x) { var k = kDe(x); if (!vus[k]) { vus[k] = true; out.push(idDe(x)); } });
+    return out;
   }
   function carteDahira(x) {
     var e = x.e, dz = x.date;
@@ -4883,11 +4937,14 @@ a.ev-pour:hover { text-decoration: underline; }
     if (!presents) { presents = kPresents(reps.map(kR)); actif = kActif(presents); }
     var repsTous = reps.filter(function (x) { return actif === "tout" || kR(x) === actif; });
     var repsK = repsTous.filter(function (x) { return !x.p.annulee; }), repsAnn = repsTous.filter(function (x) { return x.p.annulee; });
+    var premiers = premiersParKourel(repsK, function (x) { return x.cle.slice(4); }, kR);
     return '<section class="rep-prog"><div class="seances-tete"><h2>Programme des répétitions</h2><p class="muted">' +
       (peutSuivi ? "Le dieuwrigne de chaque kourel retient les khassidas, avec leur ère ; les autres membres du Conservatoire proposent." : "Ce que votre kourel répétera. Vous pouvez proposer un khassida : le dieuwrigne décide.") +
-      '</p></div><div class="rep-prog-liste">' + (repsK.length ? groupesK(repsK, kR, function (l) { return l.map(carteRepetition).join(""); }, presents, actif)
+      '</p></div><div class="rep-prog-liste">' + (repsK.length ? groupesK(repsK, kR, function (l) {
+          return l.map(function (x) { var id = x.cle.slice(4); return carteRepetition(Object.assign({}, x, { id: id, pliable: true, ouvert: repOuverte(id, premiers) })); }).join("");
+        }, presents, actif)
         : '<div class="prg-vide-col">Aucune répétition dans les prochains jours.</div>') + "</div>" +
-      (repsAnn.length ? '<h3 class="group">Annulées</h3><div class="rep-prog-liste rep-annulees">' + repsAnn.map(carteRepetition).join("") + "</div>" : "") + "</section>";
+      (repsAnn.length ? '<h3 class="group">Annulées</h3><div class="rep-prog-liste rep-annulees">' + repsAnn.map(function (x) { return carteRepetition(x); }).join("") + "</div>" : "") + "</section>";
   }
   function vueRepetitionsMembre() {
     var reps = evenementsAVenir().filter(function (x) { return x.sorte === "rep"; }), presents = kPresents(reps.map(function (x) { return groupeK(x.k); })), actif = kActif(presents);
@@ -4918,6 +4975,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function clicProgramme(b) {
     var d = b.dataset, ref;
     if (d.dzOuvrir) { var ouv = dzOuverts[d.dzOuvrir]; dzOuverts[d.dzOuvrir] = !(ouv !== undefined ? ouv : b.getAttribute("aria-expanded") === "true"); afficher(); return true; }
+    if (d.repOuvrir) { var ro = repOuverts[d.repOuvrir]; repOuverts[d.repOuvrir] = !(ro !== undefined ? ro : b.getAttribute("aria-expanded") === "true"); afficher(); return true; }
     if (d.dzModeOuvrir) { dzModeOuvert = d.dzModeOuvrir; afficher(); return true; }
     if (d.dzModeFermer !== undefined) { dzModeOuvert = null; afficher(); return true; }
     if (d.dzMode && peutModifier) {
