@@ -3566,7 +3566,7 @@ a.ev-pour:hover { text-decoration: underline; }
       var e = etatDahira(dz), rs = e.raisons[moi.id] || [], st = null;
       var parTari = rs.filter(function (r) { return r.tari; }).map(function (r) { return r.label; });
       if (parTari.length) st = ["wait", "⏳", (envoyeSeul ? "Votre Tari est envoyé : une fois « maîtrisé », vous pourrez entrer dans le " : "Votre Tari doit être maîtrisé pour entrer dans le ") + parTari.join(" et le ") + "."];
-      else if (rs.length) st = ["wait", "⏳", "Kourel général : réservé à ceux qui sont venus à la dernière répétition générale."];
+      else if (rs.length) st = ["wait", "⏳", "Kourel général : réservé à ceux qui sont venus à la répétition générale du " + (e.rg ? jourSansAn(e.rg.date).toLowerCase() : "mois") + "."];
       else if ((i === 0 || dahirasCfg[dz]) && !e.fusion && !(e.mode === "k2k1" ? (moi.k1 || moi.k2) : moi[e.mode])) st = ["info", "ℹ️", MODE_PHRASE[e.mode]];
       else if (i === 0 && (moi.k1 || moi.k2)) st = ["ok", "✅", "Vous pouvez entrer dans le " + (e.groupes.filter(function (g) { return g.ok.indexOf(moi) > -1; }).map(function (g) { return g.label; }).join(" et le ") || "kourel") + "."];
       if (st) out.push({ date: dz, cls: st[0], ico: st[1], txt: st[2] });
