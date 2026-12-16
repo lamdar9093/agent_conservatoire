@@ -3519,22 +3519,26 @@ a.ev-pour:hover { text-decoration: underline; }
       fin: '<button type="button" class="btn small primary mo-activer" data-notifs="oui"' + (notifsEtat.occupe ? " disabled" : "") + ">" + (notifsEtat.occupe ? "…" : "Activer") + "</button>" });
   }
 
-  /* ----- À venir : mes répétitions et les dahiras, dans l'ordre des dates -----
-     (demande de l'utilisateur, 16 décembre 2026 : « ajoute aussi la prochaine répétition, comme ça on aura dahira et répétition ».)
-     Toujours la prochaine répétition de chaque kourel, même au-delà de 7 jours (quand celle de la semaine est annulée), et les autres
-     de la semaine ; une répétition annulée cette semaine reste en gris, pour que personne ne se déplace pour rien. */
+  /* ----- À venir : trois lignes au plus, dans l'ordre des dates -----
+     (demandes de l'utilisateur, 16 décembre 2026 : « ajoute aussi la prochaine répétition », puis « ne garder que celle qui est
+     annulée, le prochain dahira, la prochaine répétition : juste une de chaque », puis « si le Kourel 1 et la générale sont
+     proches, tu peux mettre les deux, mais garde juste les 7 prochains jours ».) La répétition annulée la plus proche (cette
+     semaine, en gris, pour que personne ne se déplace pour rien), le prochain dahira, la prochaine répétition qui a lieu (même
+     au-delà de 7 jours, pour qu'il y en ait toujours une) et, si une autre de mes répétitions tombe aussi dans les 7 prochains
+     jours (le Kourel 1 et la générale la même semaine), celle-là aussi. Rien d'autre au-delà de 7 jours. */
   function aVenirMoi(moi) {
     if (!moi || statutMembre(moi) !== "actif") return [];
-    var l = [], semaine = isoPlus(today(), 7), vus = {};
+    var l = [], semaine = isoPlus(today(), 7), annulee = null, reps = [];
     if (moi.k1 || moi.k2) prochainesRepetitions().forEach(function (r) {
       if (!(r.type === "rg" ? (moi.k1 || moi.k2) : moi[r.type])) return;
       var p = progDe(r.id);
-      if (p.annulee) { if (r.date <= semaine) l.push({ d: r.date, o: 0, h: ligneRepAnnuleeMoi(r, p) }); return; }
-      if (vus[r.type] && r.date > semaine) return;
-      vus[r.type] = true;
-      l.push({ d: r.date, o: 0, h: ligneRepMoi(r) });
+      if (p.annulee) { if (!annulee && r.date <= semaine) annulee = { r: r, p: p }; }
+      else if (!reps.length || (r.date <= semaine && reps.length < 2)) reps.push(r);
     });
-    dahirasMoi(moi).forEach(function (x) { l.push({ d: x.date, o: 1, h: ligneDahiraMoi(x) }); });
+    if (annulee) l.push({ d: annulee.r.date, o: 0, h: ligneRepAnnuleeMoi(annulee.r, annulee.p) });
+    reps.forEach(function (r) { l.push({ d: r.date, o: 0, h: ligneRepMoi(r) }); });
+    var dz = dahirasMoi(moi)[0];
+    if (dz) l.push({ d: dz.date, o: 1, h: ligneDahiraMoi(dz) });
     return l.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.o - b.o; }).map(function (x) { return x.h; });
   }
   function ligneRepAnnuleeMoi(r, p) {
