@@ -148,7 +148,8 @@
   var programme = Object.freeze({
     ajouter: function (cle, data) { return appel("POST", "chants/" + encodeURIComponent(cle) + "/items", data); },
     maj: function (cle, id, data) { return appel("PATCH", "chants/" + encodeURIComponent(cle) + "/items/" + encodeURIComponent(id), data); },
-    retirer: function (cle, id) { return appel("DELETE", "chants/" + encodeURIComponent(cle) + "/items/" + encodeURIComponent(id)); }
+    retirer: function (cle, id) { return appel("DELETE", "chants/" + encodeURIComponent(cle) + "/items/" + encodeURIComponent(id)); },
+    publier: function (cle) { return appel("POST", "chants/" + encodeURIComponent(cle) + "/publier", {}); }
   });
 
   /* Taris enregistrés sur la plateforme (voir serveur.mjs) : le membre envoie son audio, le Conservatoire le prend et répond. */

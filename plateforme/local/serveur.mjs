@@ -563,10 +563,15 @@ function filtrerPourMembre(col, docs, moi, discipline, mesSeances) {
     if (s.retardsPrevenus && !discipline) s.retardsPrevenus = s.retardsPrevenus[moi] ? { [moi]: s.retardsPrevenus[moi] } : {};
     return { id: d.id, data: s };
   });
-  // Programme de chant : un membre ne voit que ce qui est retenu, sans les propositions ni leurs auteurs.
-  if (col === "chants") return docs.map((d) => ({ id: d.id, data: { items: (d.data.items || []).filter((x) => x.statut === "retenu" || (x.statut === "propose" && x.par === moi))
-    .map((x) => ({ id: x.id, khassida: x.khassida, titre: x.titre, ere: x.ere, statut: x.statut, propose: !!x.propose,
-      parNom: x.propose || x.par === moi ? x.parNom : undefined, par: x.par === moi ? x.par : undefined })) } }));
+  // Programme de chant : un membre ne voit que ce qui est publié (demande de l'utilisateur, 16 décembre 2026 : tant que le
+  // Conservatoire prépare, seul le Conservatoire voit le programme), plus ses propres propositions ; jamais le nom de qui a proposé.
+  if (col === "chants") return docs.map((d) => {
+    const nette = (x) => ({ id: x.id, khassida: x.khassida, titre: x.titre, ere: x.ere, statut: x.statut, propose: x.par === moi && !!x.propose,
+      parNom: x.par === moi ? x.parNom : undefined, par: x.par === moi ? x.par : undefined });
+    const publies = chantsPublies(d.data).map((x) => nette({ ...x, statut: "retenu" }));
+    const miennes = (d.data.items || []).filter((x) => x.statut === "propose" && x.par === moi).map(nette);
+    return { id: d.id, data: { items: publies.concat(miennes) } };
+  });
   // Taris enregistrés : chacun ne voit que les siens. La commission de discipline voit la liste de tous (qui a envoyé,
   // quoi, la réponse « maîtrisé / à retravailler »), sans les audios ni le mot du correcteur : elle n'écoute pas (choix de l'utilisateur).
   if (col === "taris") {
@@ -584,6 +589,13 @@ function filtrerPourMembre(col, docs, moi, discipline, mesSeances) {
   return docs;
 }
 
+/* Programme publié aux membres. Un programme d'avant cette règle (sans champ « publie ») reste visible tel quel ;
+   ensuite, publie = null (brouillon, jamais publié) ou { items, le, par } (la dernière version publiée). */
+function chantsPublies(d) {
+  if (!d) return [];
+  if (!("publie" in d)) return (d.items || []).filter((x) => x.statut === "retenu");
+  return d.publie && d.publie.items ? d.publie.items : [];
+}
 /* Programme de chant : kourels concernés par une clé, et qui décide. */
 function infoChant(cle) {
   const m = /^(rep|dz)-(\d{4}-\d{2}-\d{2})-(k1|k2|rg|general)$/.exec(cle);
@@ -767,7 +779,7 @@ async function annoncerEvenement(id, sorte, auteur) {
 /* Événement supprimé : ses répétitions rattachées restent prévues (sans le lien) ; un ancien programme d'événement (ev-…) part avec lui. */
 async function nettoyerEvenement(id) {
   let n = 0;
-  for (const c of await stock.lireCollection("chants")) if (c.id.startsWith("ev-" + id + "-")) { await stock.supprimerDoc("chants", c.id); n++; }
+  for (const c of await stock.lireCollection("chants")) if (c.id === "ev-" + id || c.id.startsWith("ev-" + id + "-")) { await stock.supprimerDoc("chants", c.id); n++; }
   if (n) prevenir("chants");
   let r = 0;
   for (const p of await stock.lireCollection("programmes")) if (p.data.evenement === id) { await stock.fusionnerDoc("programmes", p.id, { evenement: "" }); r++; }
@@ -916,7 +928,7 @@ async function khassidasVisibles(sess) {
   for (const c of await stock.lireCollection("chants")) {
     const info = await infoChantComplet(c.id);
     if (!info || info.date < t || !info.kourels.some((k) => m[k])) continue;
-    for (const x of c.data.items || []) if (x.statut === "retenu" && x.khassida) ok.add(x.khassida);
+    for (const x of chantsPublies(c.data)) if (x.khassida) ok.add(x.khassida);
   }
   // Lecture partagée en cours ou à venir : ses khassidas s'ouvrent pour tous ceux qui lisent.
   for (const l of await stock.lireCollection("lectures")) {
@@ -1248,12 +1260,20 @@ async function api(req, res, parts, sess) {
       if (!info.kourels.some((k) => mm[k]) || info.date < aujourdhui()) return json(res, 403, { code: "invalid_argument", message: "Vous pouvez proposer seulement pour un programme à venir de votre kourel." });
     }
     const decideur = await decideChant(sess, info);
-    const items = ((await stock.lireDoc("chants", cle)) || {}).items || [];
+    const docAvant = (await stock.lireDoc("chants", cle)) || {}, items = docAvant.items || [];
+    /* Un programme d'avant la publication : ce que les membres voyaient reste publié ; un nouveau commence en brouillon. */
+    let publie = "publie" in docAvant ? docAvant.publie : (items.some((x) => x.statut === "retenu")
+      ? { items: items.filter((x) => x.statut === "retenu"), le: docAvant.majLe || Date.now(), par: docAvant.majPar || "" } : null);
     const moiNom = ((await stock.lireDoc("membres", sess.membre)) || {}).nom || sess.membre;
     const c = req.method === "POST" || req.method === "PATCH" ? await lireCorps(req) : {};
     const ere = (x) => String(x || "").trim().slice(0, 80);
     let message = "";
-    if (parts[2] === "items" && !parts[3] && req.method === "POST") {
+    if (parts[2] === "publier" && req.method === "POST") {
+      /* Publier à tous les membres : la liste retenue devient celle que les membres voient. */
+      if (!decideur) return json(res, 403, { code: "dieuwrigne", message: "Seul le dieuwrigne de ce kourel publie le programme." });
+      publie = { items: items.filter((x) => x.statut === "retenu").map((x) => ({ id: x.id, khassida: x.khassida, titre: x.titre, ere: x.ere })), le: Date.now(), par: moiNom };
+      message = "publie";
+    } else if (parts[2] === "items" && !parts[3] && req.method === "POST") {
       if (items.length >= 30) return json(res, 400, { code: "plein", message: "Le programme est déjà bien rempli (30 khassidas au plus)." });
       const kh = c.khassida && nomValide(String(c.khassida)) ? await stock.lireDoc("khassidas", String(c.khassida)) : null;
       const titre = kh ? kh.titre : String(c.titre || "").trim().slice(0, 120);
@@ -1287,7 +1307,7 @@ async function api(req, res, parts, sess) {
         }
       } else return json(res, 405, { code: "invalid_argument" });
     } else return json(res, 405, { code: "invalid_argument" });
-    await stock.ecrireDoc("chants", cle, { items, majLe: Date.now(), majPar: moiNom });
+    await stock.ecrireDoc("chants", cle, { items, publie, majLe: Date.now(), majPar: moiNom });
     prevenir("chants");
     if (message === "propose") {
       const dw = (((await stock.lireDoc("reglages", "kourels")) || {}).dieuwrigne) || {};

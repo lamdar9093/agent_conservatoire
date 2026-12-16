@@ -421,6 +421,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 .prog-vide-l { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
 .prog-vide-l .prog-vide { font-style: normal; }
 .prog-ajouter.compact { justify-self: start; border: 0; border-radius: 6px; padding: 6px 0; font-size: 13.5px; }
+.prog-pub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; font-size: 13px; color: var(--ink-soft); }
+.prog-pub.brouillon { padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--rule); background: var(--paper); }
+.prog-pub.brouillon b { color: var(--ink); }
+.prog-pub.ok { color: var(--good); font-weight: 500; }
 .prog-ajouter.compact:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 560px) {
   .panel.ev { padding: 14px; }
@@ -2469,7 +2473,8 @@ a.ev-pour:hover { text-decoration: underline; }
         '<span class="agenda-txt"><b>' + esc(titre) + "</b>" +
           "<small>" + esc(samediLong(dz).replace(/^./, function (c) { return c.toUpperCase(); }) + " · " + quandRdv(dz).toLowerCase()) + "</small>" +
           (ouvert || absent ? "" : '<small class="agenda-resume">' + (nRet ? pluriel(nRet, "khassida") + " au programme" : "Programme à venir") +
-            (nProp ? ' · <span class="agenda-a-voir">' + pluriel(nProp, "proposition") + " à voir</span>" : "") + "</small>") +
+            (nProp ? ' · <span class="agenda-a-voir">' + pluriel(nProp, "proposition") + " à voir</span>" : "") +
+            (resumePublication(gs.map(function (g) { return cleDahira(dz, g.k); })) ? ' · <span class="agenda-a-voir">à publier</span>' : "") + "</small>") +
         '</span><span class="agenda-chevron" aria-hidden="true">›</span></button>';
     if (!ouvert) return h + "</article>";
     if (Ev) h += '<a class="ev-pour agenda-ev" href="#evenements/' + encodeURIComponent(Ev.id) + '">★ ' + esc(Ev.titre) + "</a>";
@@ -4892,7 +4897,7 @@ a.ev-pour:hover { text-decoration: underline; }
     h += ret.length ? '<ol class="prog-liste">' + ret.map(function (x, i) {
         var kh = x.khassida && khassidas[x.khassida], href = kh ? pageKhassida(kh) : "", ref = esc(cle) + "|" + esc(x.id);
         /* « proposé par » reste affiché quand le dieuwrigne a retenu une proposition. */
-        var sous = [x.ere ? "ère " + x.ere : "", x.propose && x.parNom ? "proposé par " + (x.par === moiCourant ? "vous" : x.parNom) : ""].filter(Boolean).join(" · ");
+        var sous = [x.ere ? "ère " + x.ere : "", peutSuivi && x.propose && x.parNom ? "proposé par " + (x.par === moiCourant ? "vous" : x.parNom) : ""].filter(Boolean).join(" · ");
         return '<li><span class="prog-num" aria-hidden="true">' + (i + 1) + '</span><span class="prog-kh"><b>' + esc(titreItem(x)) + "</b>" + (sous ? "<small>" + esc(sous) + "</small>" : "") + "</span>" +
           (href ? '<a class="prog-lien" href="' + esc(href) + '">Ouvrir</a>' : "") +
           (dec ? '<span class="prog-outils">' +
@@ -4914,13 +4919,37 @@ a.ev-pour:hover { text-decoration: underline; }
     }
     if (peutProposer && progForm && progForm.cle === cle) h += formProgramme(dec);
     else if (ajout && (ret.length || props.length)) h += ajout;
-    return h + "</div>";
+    return h + barrePublication(cle, dec) + "</div>";
   }
   /* Cartes plus compactes sur téléphone (demande de l'utilisateur, 16 décembre 2026 : « les blocs sont trop grands sur le
      téléphone ») : dans Répétitions, chaque carte se replie comme un samedi d'Activités ; la prochaine de chaque kourel reste
      ouverte. Repliée : la date, le kourel, l'horaire et un résumé (programme, rappel à envoyer, qui a prévenu). Dans la page d'un
      événement, les cartes restent ouvertes (les semaines s'y replient déjà). */
   var repOuverts = {};
+  /* Publication du programme (demande de l'utilisateur, 16 décembre 2026 : « au moment où le Conservatoire propose, retient ou
+     retire, on est en phase de préparation : seul le Conservatoire voit ça ; il faut une option finale, publier à tous les membres »).
+     chants/{clé}.publie : absent = programme d'avant cette règle (déjà visible), null = brouillon, { items, le, par } = version publiée.
+     Les membres ne reçoivent du serveur que la version publiée. */
+  function etatPublication(cle) {
+    var d = chants[cle], ret = itemsCle(cle, "retenu");
+    if (!d || !("publie" in d)) return { etat: ret.length ? "publie" : "vide" };
+    var pub = d.publie ? (d.publie.items || []) : null, ids = function (l) { return l.map(function (x) { return x.id; }).join(","); };
+    if (!pub) return { etat: ret.length ? "brouillon" : "vide" };
+    return { etat: ids(pub) === ids(ret) ? "publie" : "modifie", le: d.publie.le, n: pub.length };
+  }
+  function barrePublication(cle, dec) {
+    if (!peutSuivi) return "";
+    var e = etatPublication(cle), bouton = function (t) { return dec ? '<button type="button" class="btn small primary" data-prog-publier="' + esc(cle) + '">' + t + "</button>" : ""; };
+    if (e.etat === "brouillon") return '<div class="prog-pub brouillon"><span>🔒 <b>Brouillon</b> : seul le Conservatoire le voit.' + (dec ? "" : " Le dieuwrigne le publiera.") + "</span>" + bouton("Publier à tous les membres") + "</div>";
+    if (e.etat === "modifie") return '<div class="prog-pub brouillon"><span>✏️ <b>Modifié</b> : les membres voient encore la version publiée' + (e.le ? " le " + esc(dateCourte(e.le)) : "") + ".</span>" + bouton("Publier les changements") + "</div>";
+    if (e.etat === "publie" && e.le) return '<div class="prog-pub ok">✓ Publié aux membres le ' + esc(dateCourte(e.le)) + "</div>";
+    return "";
+  }
+  /* Dans le résumé d'une carte repliée (Conservatoire) : le programme pas encore publié se voit sans ouvrir. */
+  function resumePublication(cles) {
+    if (!peutSuivi) return "";
+    return cles.some(function (c) { var e = etatPublication(c).etat; return e === "brouillon" || e === "modifie"; }) ? '<span class="ev-a-faire">à publier</span>' : "";
+  }
   function carteRepetition(x) {
     var p = x.p, dw = nomsDieuwrignes(x.k), pliable = !!x.pliable && !p.annulee, ouvert = !pliable || !!x.ouvert;
     var Ev = x.dansEv ? null : evenementDe(x.date, p.evenement);
@@ -4931,7 +4960,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (!ouvert) {
       var nRet = itemsCle(x.cle, "retenu").length, nProp = peutSuivi && decideurCle(x.cle) ? itemsCle(x.cle, "propose").length : 0;
       resume = '<small class="ev-resume">' + [nRet ? pluriel(nRet, "khassida") + " au programme" : "Programme à venir",
-        nProp ? '<span class="ev-a-faire">' + pluriel(nProp, "proposition") + " à voir</span>" : ""].concat(x.resumePlus || []).filter(Boolean).join(" · ") + "</small>";
+        nProp ? '<span class="ev-a-faire">' + pluriel(nProp, "proposition") + " à voir</span>" : "", resumePublication([x.cle])].concat(x.resumePlus || []).filter(Boolean).join(" · ") + "</small>";
     }
     var txt = '<b>' + (x.k === "rg" ? "Répétition générale" : esc(TYPES[x.k] || "")) + "</b>" + (pliable ? "" : evLien) +
       '<span class="muted">' + esc(jourLong(x.date).replace(/ \d{4}$/, "")) + (p.horaire ? " · " + esc(p.horaire) : "") + "</span>" + lieu + resume +
@@ -5033,6 +5062,12 @@ a.ev-pour:hover { text-decoration: underline; }
         progForm = null; afficher();
         toast(r && r.message === "propose" ? "Proposition envoyée : le dieuwrigne décidera." : "Ajouté au programme.");
       }, function (e) { b.disabled = false; toast(e && e.message ? e.message : "Ajout impossible."); });
+      return true;
+    }
+    if (d.progPublier && programmeApi) {
+      b.disabled = true;
+      programmeApi.publier(d.progPublier).then(function () { toast("Publié : les membres voient maintenant ce programme."); },
+        function (e) { b.disabled = false; toast(e && e.message ? e.message : "Publication impossible."); });
       return true;
     }
     ref = d.progRetenir || d.progRetirer || d.progHaut || d.progBas;
