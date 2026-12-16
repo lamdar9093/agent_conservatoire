@@ -1263,8 +1263,8 @@ h3.group.seances-mois { margin-top: 6px; }
 .mo-gtitre { display: flex; align-items: center; gap: 8px; margin: 0 4px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
 .mo-gnb { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: #fff; font-size: 11.5px; letter-spacing: 0; }
 .mo-pile { display: grid; gap: 10px; }
-.mo-liste { display: grid; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--surface); }
-.mo-liste > * + * { border-top: 1px solid var(--rule); }
+.mo-liste { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.mo-liste > :not(:first-child) { border-top: 1px solid var(--rule); }
 .mo-ligne { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 12px 14px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 div.mo-ligne { cursor: default; }
 a.mo-ligne:hover, button.mo-ligne:hover, .mo-ligne-lien:hover { background: var(--paper); }
@@ -1295,13 +1295,19 @@ a.mo-ligne:hover, button.mo-ligne:hover, .mo-ligne-lien:hover { background: var(
 .mo-ajour .mo-txt > b { color: var(--good); }
 .mo-ajour .mo-txt > small { color: var(--ink); opacity: 0.8; }
 /* À venir : mes répétitions (avec « Je préviens ») et les dahiras, dans l'ordre des dates */
-.mo-rdv { display: grid; gap: 10px; padding: 12px 14px; }
+.mo-rdv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
 .mo-rdv-tete { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .mo-rdv .dz-date, .mo-rdv-dz .dz-date { width: 52px; }
 .mo-rdv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mo-rdv-btns .btn { padding: 9px 6px; }
 .mo-rdv.retard { box-shadow: inset 3px 0 0 var(--warn); }
 .mo-rdv.absence { box-shadow: inset 3px 0 0 var(--bad); }
+.mo-rdv.annulee .dz-date { background: var(--paper); color: var(--ink-soft); }
+.mo-rdv.annulee .mo-txt > b { color: var(--ink-soft); }
+.mo-prog { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 13.5px; text-decoration: none; }
+.mo-prog > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-prog b { font-weight: 600; }
+.mo-prog:hover { background: var(--accent-soft); }
 .mo-etat { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.4; }
 .mo-etat.ok { color: var(--good); }
 .mo-etat.wait { color: var(--warn); }
@@ -3511,14 +3517,29 @@ a.ev-pour:hover { text-decoration: underline; }
       fin: '<button type="button" class="btn small primary mo-activer" data-notifs="oui"' + (notifsEtat.occupe ? " disabled" : "") + ">" + (notifsEtat.occupe ? "…" : "Activer") + "</button>" });
   }
 
-  /* ----- À venir : mes répétitions des 7 prochains jours et les dahiras, dans l'ordre des dates ----- */
+  /* ----- À venir : mes répétitions et les dahiras, dans l'ordre des dates -----
+     (demande de l'utilisateur, 16 décembre 2026 : « ajoute aussi la prochaine répétition, comme ça on aura dahira et répétition ».)
+     Toujours la prochaine répétition de chaque kourel, même au-delà de 7 jours (quand celle de la semaine est annulée), et les autres
+     de la semaine ; une répétition annulée cette semaine reste en gris, pour que personne ne se déplace pour rien. */
   function aVenirMoi(moi) {
     if (!moi || statutMembre(moi) !== "actif") return [];
-    var l = [];
-    if (moi.k1 || moi.k2) prochainesRepetitions().filter(function (r) { return r.date <= isoPlus(today(), 7) && (r.type === "rg" ? (moi.k1 || moi.k2) : moi[r.type]) && !progDe(r.id).annulee; }).slice(0, 3)
-      .forEach(function (r) { l.push({ d: r.date, o: 0, h: ligneRepMoi(r) }); });
+    var l = [], semaine = isoPlus(today(), 7), vus = {};
+    if (moi.k1 || moi.k2) prochainesRepetitions().forEach(function (r) {
+      if (!(r.type === "rg" ? (moi.k1 || moi.k2) : moi[r.type])) return;
+      var p = progDe(r.id);
+      if (p.annulee) { if (r.date <= semaine) l.push({ d: r.date, o: 0, h: ligneRepAnnuleeMoi(r, p) }); return; }
+      if (vus[r.type] && r.date > semaine) return;
+      vus[r.type] = true;
+      l.push({ d: r.date, o: 0, h: ligneRepMoi(r) });
+    });
     dahirasMoi(moi).forEach(function (x) { l.push({ d: x.date, o: 1, h: ligneDahiraMoi(x) }); });
     return l.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.o - b.o; }).map(function (x) { return x.h; });
+  }
+  function ligneRepAnnuleeMoi(r, p) {
+    var dep = p.deplaceeVers ? p.deplaceeVers.slice(0, 10) : "";
+    return '<div class="mo-rdv annulee"><div class="mo-rdv-tete">' + dateBloc(r.date) + '<span class="mo-txt"><b>' + esc(r.type === "rg" ? "Répétition générale" : "Répétition du " + TYPES[r.type]) +
+      ' <span class="pill n mo-pill">' + (dep ? "Déplacée" : "Annulée") + "</span></b><small>" +
+      esc(dep ? "Elle a lieu le " + jourSansAn(dep).toLowerCase() + "." : quandRdv(r.date) + (p.motifAnnulation ? " · " + p.motifAnnulation : "")) + "</small></span></div></div>";
   }
   function quandRdv(iso) { var n = joursEntre(today(), iso); return n <= 0 ? "Aujourd’hui" : n === 1 ? "Demain" : "Dans " + n + " jours"; }
   /* Les deux prochains dahiras et ma situation, d'après les chartes : Tari maîtrisé pour entrer, Kourel général réservé à ceux
@@ -3806,6 +3827,8 @@ a.ev-pour:hover { text-decoration: underline; }
   app.addEventListener("click", function (e) {
     var a = e.target.closest("[data-moi-dz]");
     if (a) dzOuverts[a.getAttribute("data-moi-dz")] = true;
+    var r = e.target.closest("[data-moi-rep]");
+    if (r) { repOuverts[r.getAttribute("data-moi-rep")] = true; repOnglet = "avenir"; }
   });
   function vueRepertoire() {
     var tous = Object.keys(khassidas).map(function (k) { return khassidas[k]; });
@@ -6547,8 +6570,10 @@ a.ev-pour:hover { text-decoration: underline; }
   /* Mon espace › À venir : une répétition des 7 prochains jours, avec « Je serai en retard » / « Je ne serai pas dispo ». */
   function ligneRepMoi(r) {
     var p = progDe(r.id), x = maPrevenance(r.id), f = prevForm && prevForm.rep === r.id ? prevForm : null;
+    var ret = itemsCle("rep-" + r.id, "retenu");
     var h = '<div class="mo-rdv' + (x ? " " + x.statut : "") + '"><div class="mo-rdv-tete">' + dateBloc(r.date) + '<span class="mo-txt"><b>' + esc(r.type === "rg" ? "Répétition générale" : "Répétition du " + TYPES[r.type]) + "</b><small>" +
-      esc(quandRdv(r.date)) + (p.horaire ? " · " + esc(p.horaire) : "") + "</small></span></div>";
+      esc(quandRdv(r.date)) + (p.horaire ? " · " + esc(p.horaire) : "") + "</small>" + (lieuInhabituel(p) ? '<small class="mo-alerte-txt">⚠️ Exceptionnellement : ' + esc(p.lieu) + "</small>" : "") + "</span></div>" +
+      (ret.length ? '<a class="mo-prog" href="#seances" data-moi-rep="' + esc(r.id) + '"><span><b>Au programme :</b> ' + esc(ret.map(titreItem).join(", ")) + '</span><span class="mo-go" aria-hidden="true">›</span></a>' : "");
     if (f) {
       var motifs = f.statut === "retard" ? MOTIFS_RETARD : MOTIFS;
       h += '<div class="jp-form"><b class="jp-q">' + (f.statut === "retard" ? "Vous serez en retard : pourquoi ?" : "Vous ne pourrez pas venir : pourquoi ?") + '</b><div class="jp-motifs">' +
