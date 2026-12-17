@@ -3753,7 +3753,7 @@ a.ev-pour:hover { text-decoration: underline; }
         var t = tariTexte(x.s.tariDetail || {}), depasse = x.ech < today();
         return '<div class="item attente"><div class="ligne"><span>' + (t || "Le Conservatoire vous précisera quoi envoyer") + '</span><span class="pill ' + (x.et === "recu" ? "e" : "r") + '">' + (x.et === "recu" ? "À retravailler" : "À envoyer") + "</span></div>" +
           '<span class="muted">Demandé à ' + quandTari(x) +
-          (depasse ? " · échéance dépassée : pas de dahira ni de prestation tant qu’il n’est pas maîtrisé"
+          (depasse ? " · échéance dépassée : conformément aux chartes, vous ne pouvez pas prester au prochain dahira tant qu’il n’est pas corrigé par le Conservatoire et marqué « maîtrisé »"
             : " · à maîtriser avant la répétition du " + esc(jourEcheance(x.ech)) + (x.et === "recu" ? " : renvoyez-le jusqu’à maîtrise" : "")) + "</span></div>";
       }).join("") + "</div>" : "") +
       (faits.length ? '<h3 class="group">Déjà maîtrisés</h3><ul class="taris-faits">' + faits.map(function (x) {
@@ -7622,7 +7622,7 @@ a.ev-pour:hover { text-decoration: underline; }
       '<span class="tc-etat ' + etat[1] + '">' + etat[0] + "</span></a>";
     if (x.etat === "retravailler" && e && e.verdict === "retravailler" && (e.mot || e.vocal)) h += motHTML(e, true);
     if (aFaire) h += depasse
-      ? '<p class="tc-ech depasse">' + ICO_TC.alerte + "<span><b>Échéance dépassée.</b> Pas de dahira ni de prestation tant qu’il n’est pas maîtrisé.</span></p>"
+      ? '<p class="tc-ech depasse">' + ICO_TC.alerte + "<span><b>Échéance dépassée.</b> Conformément aux chartes, vous ne pouvez pas prester au prochain dahira tant que ce Tari n’est pas corrigé par le Conservatoire et marqué « maîtrisé ».</span></p>"
       : x.ech ? '<p class="tc-ech">' + ICO_TC.cal + "<span>À maîtriser avant la répétition du <b>" + esc(jourEcheance(x.ech)) + "</b></span></p>" : "";
     else if (att) h += '<p class="tc-ech">' + ICO_TC.casque + "<span>" + esc(p ? nomPar(p.par, p.nom) + " du Conservatoire l’écoute en ce moment." : "Envoyé " + ilYa(att.le) + ", en attente d’écoute.") + "</span></p>";
     h += '<a class="tc-go' + (aFaire ? "" : " doux") + '" href="' + lien + '">' + (aFaire ? '<span class="tc-rond" aria-hidden="true"></span>' : "") +
