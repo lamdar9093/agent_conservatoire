@@ -1000,6 +1000,69 @@ a.dk-reduire { text-decoration: none; }
 .dk-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; font-size: 12.5px; color: var(--ink-soft); }
 .dk-pied .linkish { font-size: 12.5px; color: var(--accent); font-weight: 600; text-decoration: none; padding: 5px 0; }
 /* Mes Taris (Mon espace) */
+/* La carte d'un Tari à enregistrer (refaite le 16 décembre 2026) : un rouge d'enregistrement lisible en clair et en sombre. */
+:root { --rec: #c62828; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --rec: #d13438; } }
+:root[data-theme="dark"] { --rec: #d13438; }
+.tc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); }
+.tc-tete { display: flex; align-items: flex-start; gap: 12px; min-width: 0; color: var(--ink); text-decoration: none; }
+.tc-ico { flex: none; width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--bad-soft); color: var(--bad); }
+.tc-ico svg { width: 22px; height: 22px; }
+.tc:not(.a-faire) .tc-ico { background: var(--accent-soft); color: var(--accent); }
+.tc-titre { flex: 1; min-width: 0; display: grid; gap: 3px; padding-top: 1px; }
+.tc-titre b { font-size: 16.5px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.tc-titre small { font-size: 13.5px; color: var(--ink-soft); line-height: 1.4; }
+.tc-etat { flex: none; margin-top: 2px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tc-etat.r { background: var(--warn-soft); color: var(--warn); }
+.tc-etat.e { background: var(--info-soft); color: var(--info); }
+.tc-etat.p { background: var(--good-soft); color: var(--good); }
+.tc-ech { display: flex; align-items: flex-start; gap: 9px; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); }
+.tc-ech svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.tc-ech b { color: var(--ink); font-weight: 600; }
+.tc-ech.depasse { padding: 10px 12px; border-radius: 12px; background: var(--bad-soft); color: var(--bad); }
+.tc-ech.depasse b { color: inherit; }
+.tc .dk-mot { font-size: 14px; }
+.tc-go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 12px 18px; border-radius: 14px; background: var(--rec); color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; transition: transform 0.12s ease, filter 0.12s ease; }
+.tc-go:hover { filter: brightness(1.06); }
+.tc-go:active { transform: scale(0.99); }
+.tc-rond { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28); }
+.tc-go.doux { background: var(--accent-soft); color: var(--accent); }
+@media (min-width: 600px) { .tc-go { justify-self: start; min-width: 280px; } }
+.tc-kourel { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.tc-k-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14.5px; }
+.tc-k-tete span { font-size: 13px; color: var(--ink-soft); }
+.tc-barre { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--rule); }
+.tc-barre i { display: block; height: 100%; }
+.tc-barre i.m, .tc-legende i.m, .tc-noms i.m { background: var(--good); }
+.tc-barre i.e, .tc-legende i.e, .tc-noms i.e { background: var(--accent); }
+.tc-barre i.r, .tc-legende i.r, .tc-noms i.r { background: var(--warn); }
+.tc-legende i.n { background: var(--rule); }
+.tc-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-soft); }
+.tc-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.tc-legende i, .tc-noms i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.tc-k-pied { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.tc-visages { display: flex; flex: none; }
+.tc-av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink); font-size: 11px; font-weight: 700; border: 2px solid var(--good); box-shadow: 0 0 0 2px var(--surface); }
+.tc-av + .tc-av { margin-left: -8px; }
+.tc-av.e { border-color: var(--accent); }
+.tc-av.r { border-color: var(--warn); }
+.tc-av.plus { border-color: var(--rule); color: var(--ink-soft); }
+.tc-motiv { min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--bad); }
+.tc-voir { margin-left: auto; flex: none; border: 0; background: none; padding: 6px 2px; color: var(--accent); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.tc-noms { list-style: none; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--paper); display: grid; gap: 8px; font-size: 13.5px; }
+.tc-noms li { display: grid; gap: 2px; }
+.tc-noms b { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+/* Tari libre : une ligne nette ; le choix du khassida s'ouvre dessous */
+.tl-carte { border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.tl-ligne { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+button.tl-ligne { cursor: pointer; }
+button.tl-ligne:hover { background: var(--paper); }
+.tl-ico { flex: none; width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.tl-ico svg { width: 22px; height: 22px; }
+.tl-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.tl-txt b { font-size: 15.5px; font-weight: 600; }
+.tl-txt small { font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
+.tl-carte .tl-entree { margin: 0; padding: 0 16px 16px; border: 0; }
 .mt-liste { display: grid; gap: 10px; margin-top: 12px; }
 .mt-carte { display: flex; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
 .mt-carte:hover { border-color: var(--accent); }
@@ -3657,10 +3720,10 @@ a.ev-pour:hover { text-decoration: underline; }
   function pageMesTaris(moi) {
     if (!tarisApi) return introMoi("Mes Taris", "À envoyer sur WhatsApp ou à un membre du Conservatoire.") + blocTarisSansPlateforme(moi);
     var aFaire = tarisAFaireDe(moi.id), envois = mesEnvois(moi.id), nb = aFaire.length;
-    var h = introMoi("Mes Taris", nb ? (nb > 1 ? nb + " Taris" : "Un Tari") + " à enregistrer. Chantez-le ici : le Conservatoire l’écoute et vous répond."
+    var h = introMoi("Mes Taris", nb ? (nb > 1 ? nb + " Taris à enregistrer. Chantez-les ici : le Conservatoire les écoute et vous répond." : "Un Tari à enregistrer. Chantez-le ici : le Conservatoire l’écoute et vous répond.")
       : envois.length ? "Rien à enregistrer pour le moment. Vos envois et les réponses du Conservatoire sont ici." : "Aucun Tari à enregistrer pour le moment.");
     if (nb) h += '<section class="mo-groupe" aria-label="À enregistrer"><h2 class="mo-gtitre">À enregistrer</h2><div class="mt-liste">' +
-      aFaire.map(function (x) { return '<div class="mt-bloc">' + carteMonTari(x) + ligneKourelTari(x) + "</div>"; }).join("") + "</div></section>";
+      aFaire.map(function (x) { return carteMonTari(x, { kourel: true }); }).join("") + "</div></section>";
     /* Rien de demandé ni d'envoyé : on explique où et quand le bouton d'enregistrement apparaîtra. */
     else if (!envois.length) h += '<div class="mt-vide"><span class="mt-ico" aria-hidden="true"><span></span></span><span>Quand le Conservatoire vous demande un Tari (après une absence, ou pour une partie à retravailler), il apparaît ici avec un bouton rouge <b>«&nbsp;Enregistrer mon Tari&nbsp;»</b>. Vous chantez en lisant le texte du khassida, vous vous réécoutez, puis vous l’envoyez.</span></div>';
     if (envois.length) {
@@ -3669,7 +3732,7 @@ a.ev-pour:hover { text-decoration: underline; }
         (envois.length > 5 ? '<button type="button" class="linkish mt-envois-plus" data-mes-envois>' + (mesEnvoisTout ? "Voir moins" : "Voir tous mes envois (" + envois.length + ")") + "</button>" : "") + "</section>";
     }
     var tl = entreeTariLibre();
-    return h + (tl ? '<section class="panel tl-panel">' + tl + "</section>" : "");
+    return h + (tl ? '<section class="tl-carte" aria-label="Tari libre">' + tl + "</section>" : "");
   }
   /* Sans enregistrement sur la plateforme (prototype claude.ai) : les Taris à envoyer sur WhatsApp, et ceux maîtrisés ces 30 derniers jours. */
   function tarisSansPlateforme(moi) {
@@ -3847,6 +3910,8 @@ a.ev-pour:hover { text-decoration: underline; }
   app.addEventListener("click", function (e) {
     var a = e.target.closest("[data-moi-dz]");
     if (a) dzOuverts[a.getAttribute("data-moi-dz")] = true;
+    var tv = e.target.closest("[data-tc-voir]");
+    if (tv) { tcVoir[tv.getAttribute("data-tc-voir")] = !tcVoir[tv.getAttribute("data-tc-voir")]; afficher(); return; }
     var r = e.target.closest("[data-moi-rep]");
     if (r) { repOuverts[r.getAttribute("data-moi-rep")] = true; repOnglet = "avenir"; }
   });
@@ -7469,11 +7534,14 @@ a.ev-pour:hover { text-decoration: underline; }
      d'enregistrement (les beuyites, un mot facultatif, le bouton rouge). Au plus 2 en attente d'écoute (règle du serveur). */
   function entreeTariLibre() {
     if (!tarisApi || !moiCourant) return "";
-    if (mesLibresEnAttente() >= 2) return '<div class="tl-entree"><p class="msg-note">🎙️ Vous avez 2 Taris libres en attente d’écoute : le Conservatoire vous répond, puis vous pourrez en envoyer un autre.</p></div>';
-    if (!libreForm) return '<div class="tl-entree"><button type="button" class="btn tl-btn" data-tl-ouvrir>🎙️ Envoyer un Tari libre</button>' +
-      "<small>Chantez ce que vous voulez, même un khassida qui n’est pas dans la liste : le Conservatoire vous corrige.</small></div>";
+    var tete = function (sous, tag) {
+      return "<" + (tag || "div") + ' class="tl-ligne"' + (tag === "button" ? ' type="button" data-tl-ouvrir' : "") + '><span class="tl-ico" aria-hidden="true">' + ICO_MOI.taris + "</span>" +
+        '<span class="tl-txt"><b>Envoyer un Tari libre</b><small>' + sous + "</small></span>" + (tag === "button" ? '<span class="mo-go" aria-hidden="true">›</span>' : "") + "</" + (tag || "div") + ">";
+    };
+    if (mesLibresEnAttente() >= 2) return tete("Vous avez 2 Taris libres en attente d’écoute : le Conservatoire vous répond, puis vous pourrez en envoyer un autre.");
+    if (!libreForm) return tete("Chantez ce que vous voulez, même hors répertoire : le Conservatoire vous corrige.", "button");
     var kl = Object.keys(khassidas).map(function (k) { return khassidas[k]; }).sort(function (a, b) { return (a.titre || "").localeCompare(b.titre || "", "fr"); });
-    return '<div class="tl-entree"><div class="tl-form"><label class="field">Que voulez-vous chanter ?<select id="tl-kh"><option value="">Choisir un khassida…</option>' +
+    return tete("Choisissez ce que vous allez chanter.") + '<div class="tl-entree"><div class="tl-form"><label class="field">Que voulez-vous chanter ?<select id="tl-kh"><option value="">Choisir un khassida…</option>' +
       kl.map(function (k) { return '<option value="' + esc(k.id) + '"' + (libreForm.kh === k.id ? " selected" : "") + ">" + esc(k.titre) + "</option>"; }).join("") +
       '<option value="__autre"' + (libreForm.kh === "__autre" ? " selected" : "") + ">Un autre khassida (pas dans la liste)</option></select></label>" +
       (libreForm.kh === "__autre" ? '<label class="field">Son titre<input id="tl-titre" maxlength="80" value="' + esc(libreForm.titre || "") + '" placeholder="Ex. : Matlabul Fawzayni"></label>' : "") +
@@ -7531,38 +7599,65 @@ a.ev-pour:hover { text-decoration: underline; }
       '<span class="mt-envoi-l3"><span class="mt-envoi-apercu">' + esc(apercu) + "</span>" +
       (x.nonLus ? '<span class="mt-envoi-nonlu" aria-label="' + x.nonLus + " nouveau" + (x.nonLus > 1 ? "x" : "") + '">' + x.nonLus + "</span>" : "") + "</span></span></a>";
   }
-  /* Sous un Tari demandé : où en est le reste du kourel (qui a envoyé, maîtrisé, à retravailler), pour motiver.
-     Ceux qui n'ont pas encore envoyé ne sont jamais nommés : seulement leur nombre. */
-  function ligneKourelTari(x) {
+  /* ----- La carte d'un Tari à enregistrer (Mon espace › À faire, et Mes Taris) -----
+     Refaite le 16 décembre 2026 (demande de l'utilisateur : « redesign ici, sois user experience et beau ») : le khassida et ce
+     qu'il faut chanter, l'échéance en une ligne (en rouge seulement si elle est dépassée), un seul bouton rouge ; dans Mes Taris,
+     où en est le kourel : une barre, les chiffres, les visages de ceux qui l'ont envoyé, et les noms d'un toucher (« Voir qui »).
+     Ceux qui ne l'ont pas encore envoyé ne sont jamais nommés : seulement leur nombre. */
+  var tcVoir = {};
+  var ICO_TC = {
+    alerte: icoMoi('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.4v.1"/>'),
+    cal: icoMoi('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>'),
+    casque: icoMoi('<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>')
+  };
+  function carteMonTari(x, o) {
+    o = o || {};
+    var d = x.d, e = dernierEnvoi(d), att = enAttente(d), p = priseActive(att), td = x.td, kh = khassidas[td.khassida];
+    var aFaire = x.etat === "attendu" || x.etat === "retravailler", depasse = aFaire && x.ech && x.ech < today(), lien = lienTari(x.s.id);
+    var sous = [plageTari(td), kh && kh.ere ? "ère " + kh.ere : "", td.consigne].filter(Boolean).join(" · ");
+    var etat = ETATS_AFF[x.etat] || ETATS_AFF.attendu;
+    var h = '<article class="tc' + (aFaire ? " a-faire" : "") + (depasse ? " depasse" : "") + '">' +
+      '<a class="tc-tete" href="' + lien + '"><span class="tc-ico" aria-hidden="true">' + (aFaire ? ICO_MOI.taris : ICO_TC.casque) + "</span>" +
+      '<span class="tc-titre"><b>' + esc(titreTari(td, d, x.s)) + "</b>" + (sous ? "<small>" + esc(majusculeMoi(sous)) + "</small>" : "") + "</span>" +
+      '<span class="tc-etat ' + etat[1] + '">' + etat[0] + "</span></a>";
+    if (x.etat === "retravailler" && e && e.verdict === "retravailler" && (e.mot || e.vocal)) h += motHTML(e, true);
+    if (aFaire) h += depasse
+      ? '<p class="tc-ech depasse">' + ICO_TC.alerte + "<span><b>Échéance dépassée.</b> Pas de dahira ni de prestation tant qu’il n’est pas maîtrisé.</span></p>"
+      : x.ech ? '<p class="tc-ech">' + ICO_TC.cal + "<span>À maîtriser avant la répétition du <b>" + esc(jourEcheance(x.ech)) + "</b></span></p>" : "";
+    else if (att) h += '<p class="tc-ech">' + ICO_TC.casque + "<span>" + esc(p ? nomPar(p.par, p.nom) + " du Conservatoire l’écoute en ce moment." : "Envoyé " + ilYa(att.le) + ", en attente d’écoute.") + "</span></p>";
+    h += '<a class="tc-go' + (aFaire ? "" : " doux") + '" href="' + lien + '">' + (aFaire ? '<span class="tc-rond" aria-hidden="true"></span>' : "") +
+      (x.etat === "attendu" ? "Enregistrer mon Tari" : x.etat === "retravailler" ? "Réenregistrer mon Tari" : "Écouter mon envoi") + "</a>";
+    if (o.kourel) h += blocKourelTari(x);
+    return h + "</article>";
+  }
+  /* Où en est le kourel sur ce Tari, pour motiver : la barre (maîtrisés, envoyés, à retravailler, pas encore), puis les visages. */
+  function blocKourelTari(x) {
     var autres = tarisDemandes().filter(function (y) { return y.s.id === x.s.id && y.mid !== x.mid; });
     if (!autres.length) return "";
-    var noms = function (etats) { return autres.filter(function (y) { return etats.indexOf(y.etat) > -1; }).map(function (y) { return y.m.nom; }).sort(function (a, b) { return a.localeCompare(b, "fr"); }); };
-    var mait = noms(["maitrise"]), retr = noms(["retravailler"]), env = noms(["envoye", "ecoute"]);
-    var moiEnv = x.etat !== "attendu" ? 1 : 0, total = autres.length + 1, nbEnv = mait.length + retr.length + env.length + moiEnv;
-    var lignes = [];
-    if (mait.length) lignes.push('<span class="mk-l"><span class="pill p">✓ Maîtrisé</span> ' + esc(mait.join(", ")) + "</span>");
-    if (env.length) lignes.push('<span class="mk-l"><span class="pill e">Envoyé</span> ' + esc(env.join(", ")) + "</span>");
-    if (retr.length) lignes.push('<span class="mk-l"><span class="pill r">↻ À retravailler</span> ' + esc(retr.join(", ")) + "</span>");
-    var tete = nbEnv - moiEnv === 0
-      ? "Personne d’autre ne l’a encore envoyé" + (moiEnv ? " : vous êtes le premier, bravo !" : " : soyez le premier !")
-      : nbEnv + " sur " + total + " l’ont déjà envoyé" + (moiEnv ? ", vous compris." : (x.etat === "attendu" ? " : à vous !" : "."));
-    return '<div class="mt-kourel"><b>👥 Votre kourel · ' + esc(tete) + "</b>" + lignes.join("") + "</div>";
-  }
-  function carteMonTari(x) {
-    var d = x.d, e = dernierEnvoi(d), att = enAttente(d), p = priseActive(att), td = x.td, kh = khassidas[td.khassida];
-    var aFaire = x.etat === "attendu" || x.etat === "retravailler", depasse = x.ech < today();
-    var sous = [plageTari(td), kh && kh.ere ? "ère " + kh.ere : "", td.consigne].filter(Boolean).join(" · ");
-    var quand = aFaire ? (depasse ? "Échéance dépassée : pas de dahira ni de prestation tant qu’il n’est pas maîtrisé" : "À maîtriser avant la répétition du " + jourEcheance(x.ech))
-      : p ? nomPar(p.par, p.nom) + " du Conservatoire l’écoute en ce moment"
-      : "Envoyé " + ilYa(att.le) + " · en attente d’écoute";
-    var mot = x.etat === "retravailler" && e && e.verdict === "retravailler" && (e.mot || e.vocal) ? motHTML(e, true) : "";
-    var go = x.etat === "attendu" ? "Enregistrer mon Tari" : x.etat === "retravailler" ? "Réenregistrer" : "Écouter mon envoi";
-    return '<a class="mt-carte' + (aFaire ? " a-faire" : "") + '" href="' + lienTari(x.s.id) + '">' +
-      '<span class="mt-ico" aria-hidden="true">' + (aFaire ? "<span></span>" : p ? "🎧" : "✓") + "</span>" +
-      '<span class="mt-corps"><span class="mt-ligne"><b>' + esc(titreTari(td, d, x.s)) + "</b>" + pillEtat(x.etat) + "</span>" +
-      (sous ? '<span class="mt-sous">' + esc(sous) + "</span>" : "") +
-      '<span class="mt-quand' + (aFaire && depasse ? " depasse" : "") + '">' + esc(quand) + "</span>" + mot +
-      '<span class="mt-go' + (aFaire ? "" : " doux") + '">' + (aFaire ? '<span class="mt-go-rond" aria-hidden="true"></span>' : "") + go + "</span></span></a>";
+    var tous = autres.concat([x]), total = tous.length;
+    var tri = function (l) { return l.sort(function (a, b) { return (a.mid === moiCourant ? -1 : 0) || (b.mid === moiCourant ? 1 : 0) || a.m.nom.localeCompare(b.m.nom, "fr"); }); };
+    var grp = function (etats) { return tri(tous.filter(function (y) { return etats.indexOf(y.etat) > -1; })); };
+    var mait = grp(["maitrise"]), env = grp(["envoye", "ecoute"]), retr = grp(["retravailler"]);
+    var nbEnv = mait.length + env.length + retr.length, pas = total - nbEnv, moiEnv = x.etat !== "attendu";
+    var pct = function (n) { return (100 * n / total).toFixed(2) + "%"; };
+    var groupes = [["m", mait, mait.length > 1 ? "maîtrisés" : "maîtrisé"], ["e", env, env.length > 1 ? "envoyés, en attente d’écoute" : "envoyé, en attente d’écoute"], ["r", retr, "à retravailler"]];
+    var motiv = nbEnv - (moiEnv ? 1 : 0) === 0 ? (moiEnv ? "Vous êtes le premier, bravo !" : "Personne ne l’a encore envoyé : soyez le premier !") : moiEnv ? "" : "À vous !";
+    var visages = [];
+    groupes.forEach(function (g) { g[1].forEach(function (y) { visages.push({ cls: g[0], nom: y.m.nom, moi: y.mid === moiCourant }); }); });
+    var ouvert = !!tcVoir[x.s.id];
+    var h = '<div class="tc-kourel"><div class="tc-k-tete"><b>Votre kourel</b><span>' + nbEnv + " sur " + total + " l’ont envoyé</span></div>" +
+      '<div class="tc-barre" role="img" aria-label="' + esc(groupes.filter(function (g) { return g[1].length; }).map(function (g) { return g[1].length + " " + g[2]; }).concat(pas ? [pas + " pas encore"] : []).join(", ")) + '">' +
+        groupes.map(function (g) { return g[1].length ? '<i class="' + g[0] + '" style="width:' + pct(g[1].length) + '"></i>' : ""; }).join("") + "</div>" +
+      '<div class="tc-legende">' + groupes.filter(function (g) { return g[1].length; }).map(function (g) { return '<span><i class="' + g[0] + '"></i>' + g[1].length + " " + (g[0] === "e" ? (g[1].length > 1 ? "envoyés" : "envoyé") : g[2]) + "</span>"; }).join("") +
+        (pas ? '<span><i class="n"></i>' + pas + " pas encore</span>" : "") + "</div>" +
+      '<div class="tc-k-pied"><span class="tc-visages" aria-hidden="true">' + visages.slice(0, 5).map(function (v) { return '<span class="tc-av ' + v.cls + '">' + esc(initiales(v.nom)) + "</span>"; }).join("") +
+        (visages.length > 5 ? '<span class="tc-av plus">+' + (visages.length - 5) + "</span>" : "") + "</span>" +
+        (motiv ? '<span class="tc-motiv">' + esc(motiv) + "</span>" : "") +
+        (visages.length ? '<button type="button" class="tc-voir" data-tc-voir="' + esc(x.s.id) + '" aria-expanded="' + ouvert + '">' + (ouvert ? "Masquer" : "Voir qui") + "</button>" : "") + "</div>";
+    if (ouvert) h += '<ul class="tc-noms">' + groupes.filter(function (g) { return g[1].length; }).map(function (g) {
+      return '<li><b><i class="' + g[0] + '"></i>' + esc(majusculeMoi(g[2])) + "</b><span>" + esc(g[1].map(function (y) { return y.mid === moiCourant ? "vous" : y.m.nom; }).join(", ")) + "</span></li>";
+    }).join("") + "</ul>";
+    return h + "</div>";
   }
   /* Réponse du correcteur : son mot écrit et/ou son vocal (sansLecteur : dans une carte cliquable, on l'annonce seulement). */
   function motHTML(e, sansLecteur) {
