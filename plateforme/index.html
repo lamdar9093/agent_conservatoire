@@ -7184,8 +7184,7 @@ a.ev-pour:hover { text-decoration: underline; }
         html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>';
       } else {
         /* Dernière modification, visible par tous (demande de l'utilisateur, 18 décembre 2026). */
-        if (d.majLe) html += '<p class="dp-maj"><span aria-hidden="true">✎</span> Dernière modification par <b>' + esc(nomPar(d.majPar, d.majParNom) || "le dieuwrigne") + "</b>, le " +
-          esc(new Date(d.majLe).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + " à " + esc(new Date(d.majLe).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ")) + "</p>";
+        if (d.majLe) html += '<p class="dp-maj">Dernière modification : <b>' + esc(nomPar(d.majPar, d.majParNom) || "le dieuwrigne") + "</b>, " + esc(dateCourte(d.majLe)) + "</p>";
         if (!large && ordre.length > 3) html += '<button type="button" class="linkish dp-tous-noms" data-dp-noms>' + (dispoTousNoms ? "Voir moins de noms" : "Voir tous les noms sur le cercle") + "</button>";
         var mp = maPlace(k);
         if (mp) html += '<div class="dp-ma-place"><span class="dp-ma-num">' + (mp.i + 1) + "</span><span><b>Votre place" + (mp.i === 0 ? " · responsable" : "") + "</b><small>" + esc(voisinsTxt(mp).replace(/^./, function (c) { return c.toUpperCase(); })) + "</small></span></div>";
