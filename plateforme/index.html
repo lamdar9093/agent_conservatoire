@@ -6849,6 +6849,36 @@ a.ev-pour:hover { text-decoration: underline; }
       .filter(function (y) { return y.gens.length && (y.aFaire || y.s.date >= depuis); })
       .sort(function (a, b) { return a.s.date < b.s.date ? -1 : a.s.date > b.s.date ? 1 : a.s.type < b.s.type ? -1 : 1; });
   }
+  /* Kourel général (demande de l'utilisateur, 18 décembre 2026 : « pas la peine de mettre Kourel 1, Kourel 2, mets juste la fusion
+     des deux ») : une seule liste de personnes, tous kourels confondus. Chacun est rangé selon son Tari le moins avancé (pas encore
+     envoyé, puis à retravailler, puis envoyé) : « Maîtrisé » veut dire tous ses Taris maîtrisés. Les Taris qu'il doit encore sont
+     nommés à côté de son nom. Comme ailleurs : Taris encore à faire, ou demandés ces 30 derniers jours. */
+  function fusionTarisWa(L, retardSeul, etats, choisis, seul) {
+    var t = today(), depuis = isoPlus(t, -30), rang = { attendu: 0, retravailler: 1, envoye: 2, maitrise: 3 }, gens = {};
+    tarisDemandes().forEach(function (x) {
+      if (statutMembre(x.m) !== "actif") return;
+      var e = etatWa(x.etat), af = e === "attendu" || e === "retravailler";
+      if (!af && x.s.date < depuis) return;
+      if (retardSeul && echeanceTari(x.s) >= t) return;
+      var g = gens[x.mid] || (gens[x.mid] = { m: x.m, pire: "maitrise", dus: [] });
+      if (rang[e] < rang[g.pire]) g.pire = e;
+      if (e !== "maitrise") g.dus.push({ e: e, titre: titreTari(x.td, x.d, x.s) });
+    });
+    var l = Object.keys(gens).map(function (id) { return gens[id]; }).filter(function (g) { return etats[g.pire]; }).sort(function (a, b) { return triNom(a.m, b.m); });
+    if (!l.length) { L.push("Personne pour l’instant."); return; }
+    var SUFFIXE = { retravailler: " à retravailler", envoye: " envoyé" };
+    var ligne = function (g) {
+      var d = g.dus.map(function (x) { return x.titre + (x.e !== g.pire ? SUFFIXE[x.e] || "" : ""); });
+      return g.m.nom + (g.pire !== "maitrise" && d.length ? " (" + d.join(", ") + ")" : "");
+    };
+    choisis.forEach(function (e) {
+      var noms = l.filter(function (g) { return g.pire === e[0]; }).map(ligne);
+      if (!noms.length) return;
+      if (!seul) L.push("_" + e[2] + " " + e[1] + " (" + noms.length + ")_");
+      puces(L, noms); L.push("");
+    });
+    if ((etats.attendu || etats.retravailler) && l.some(function (g) { return g.pire === "attendu" || g.pire === "retravailler"; })) ligneLienTari(L);
+  }
   function texteTarisWa(k, retardSeul, etats) {
     etats = etats || { attendu: true, retravailler: true };
     var l = tarisARelancer(k, retardSeul, etats), L = [], t = today();
@@ -6859,6 +6889,7 @@ a.ev-pour:hover { text-decoration: underline; }
     L.push("_Point du " + jourLong(t).replace(/ \d{4}$/, "").toLowerCase() + "_");
     L.push("");
     if (!choisis.length) L.push("Choisissez au moins un état à afficher.");
+    else if (k === "gen") fusionTarisWa(L, retardSeul, etats, choisis, seul);
     else if (!l.length) {
       L.push(relance ? (retardSeul ? "Aucun Tari en retard. Merci à tous !" : "Tous les Taris demandés sont envoyés. Merci à tous !") : "Personne pour l’instant.");
     } else {
