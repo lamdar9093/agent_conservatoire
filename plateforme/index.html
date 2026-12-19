@@ -563,7 +563,8 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-liste li.resp .dp-li-num { background: var(--or); color: var(--surface); }
 .dp-li-nom { flex: 1; min-width: 0; }
 .dp-liste .pill { font-size: 11.5px; }
-.dp-maj { margin: 10px 0 0; font-size: 12.5px; }
+.dp-maj { margin: 0; text-align: center; font-size: 13px; color: var(--ink-soft); }
+.dp-maj b { color: var(--ink); font-weight: 600; }
 @media (min-width: 700px) { .dp-cercle { max-width: 620px; } .dp-liste { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 10px; } }
 /* Mon espace : ma place, avec un petit cercle */
 .dp-mini { flex: none; display: block; width: 44px; height: 44px; }
@@ -7182,6 +7183,9 @@ a.ev-pour:hover { text-decoration: underline; }
         if (dispoEdit.photo) html += '<div class="dp-import">' + esc(dispoEdit.photo) + "</div>";
         html += '<div class="dp-barre"><button type="button" class="btn primary" data-dp-enregistrer>Enregistrer la disposition</button><button type="button" class="btn ghost" data-dp-annuler>Annuler</button></div>';
       } else {
+        /* Dernière modification, visible par tous (demande de l'utilisateur, 18 décembre 2026). */
+        if (d.majLe) html += '<p class="dp-maj"><span aria-hidden="true">✎</span> Dernière modification par <b>' + esc(nomPar(d.majPar, d.majParNom) || "le dieuwrigne") + "</b>, le " +
+          esc(new Date(d.majLe).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + " à " + esc(new Date(d.majLe).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ")) + "</p>";
         if (!large && ordre.length > 3) html += '<button type="button" class="linkish dp-tous-noms" data-dp-noms>' + (dispoTousNoms ? "Voir moins de noms" : "Voir tous les noms sur le cercle") + "</button>";
         var mp = maPlace(k);
         if (mp) html += '<div class="dp-ma-place"><span class="dp-ma-num">' + (mp.i + 1) + "</span><span><b>Votre place" + (mp.i === 0 ? " · responsable" : "") + "</b><small>" + esc(voisinsTxt(mp).replace(/^./, function (c) { return c.toUpperCase(); })) + "</small></span></div>";
@@ -7197,7 +7201,7 @@ a.ev-pour:hover { text-decoration: underline; }
           (i === 0 ? '<span class="pill e">Responsable</span>' : "") + (id === moiCourant ? '<span class="pill p">Vous</span>' : "") +
           (vide ? '<span class="pill r">À choisir</span>' : statutMembre(m) !== "actif" ? '<span class="pill n">En pause</span>' : "") +
           (ed ? '<button type="button" class="dp-li-x" data-dp-retirer-id="' + esc(id) + '" aria-label="Retirer ' + esc(nomPlace(id)) + ' du cercle" title="Retirer du cercle">✕</button>' : "") + "</li>";
-      }).join("") + "</ol>" + (d.majLe && !ed ? '<p class="muted dp-maj">Mise à jour par ' + esc(nomPar(d.majPar, d.majParNom) || "le dieuwrigne") + ", " + esc(ilYa(d.majLe)) + ".</p>" : "") + "</section>";
+      }).join("") + "</ol></section>";
     }
     app.innerHTML = html;
     if (!ed) marquerDispoVue(k);
