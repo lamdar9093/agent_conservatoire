@@ -6822,58 +6822,81 @@ a.ev-pour:hover { text-decoration: underline; }
      un Tari envoyé et pas encore écouté n'y est pas (c'est au Conservatoire de l'écouter). */
   var waTarisK = (function () { try { var v = localStorage.getItem("wa-taris-k"); return /^(k1|k2|gen)$/.test(v || "") ? v : "tout"; } catch (e) { return "tout"; } })();
   var waTarisRetard = (function () { try { return localStorage.getItem("wa-taris-retard") === "1"; } catch (e) { return false; } })();
+  /* Point de situation des Taris (demande de l'utilisateur, 18 décembre 2026) : on choisit les états à montrer. Par défaut, ceux à
+     relancer (pas encore envoyé, à retravailler) ; « Maîtrisé » seul donne la liste de ceux qui vont prester. */
+  var ETATS_WA = [["attendu", "Pas encore envoyé", "⏳"], ["retravailler", "À retravailler", "↻"], ["envoye", "Envoyé, en attente d’écoute", "🎧"], ["maitrise", "Maîtrisé", "✅"]];
+  var waTarisEtats = (function () { var d = { attendu: true, retravailler: true, envoye: false, maitrise: false };
+    try { var v = localStorage.getItem("wa-taris-etats"); if (v != null) { d = {}; v.split(",").forEach(function (e) { if (e) d[e] = true; }); } } catch (e) { /* stockage indisponible */ }
+    return d; })();
   function voitTarisWa() { return peutSuivi || peutModifier || estDiscipline; }
-  function tarisARelancer(k, retardSeul) {
-    var t = today(), par = {};
+  /* Les Taris demandés, chacun avec ses membres des états choisis. Kourel général : la somme des deux kourels (Taris du Kourel 1,
+     du Kourel 2 et de la générale). Un Tari que tout le monde a fini reste 30 jours. */
+  function etatWa(e) { return e === "ecoute" ? "envoye" : e; }
+  function tarisARelancer(k, retardSeul, etats) {
+    var t = today(), par = {}, depuis = isoPlus(t, -30);
+    etats = etats || { attendu: true, retravailler: true };
     tarisDemandes().forEach(function (x) {
-      if ((x.etat !== "attendu" && x.etat !== "retravailler") || statutMembre(x.m) !== "actif") return;
+      if (statutMembre(x.m) !== "actif") return;
       var g = groupeK(x.s.type);
-      if (k !== "tout" && g !== k) return;
+      if (k !== "tout" && k !== "gen" && g !== k) return;
       var ech = echeanceTari(x.s), retard = ech < t;
       if (retardSeul && !retard) return;
-      if (!par[x.s.id]) par[x.s.id] = { s: x.s, ech: ech, retard: retard, g: g, gens: [] };
-      par[x.s.id].gens.push({ m: x.m, etat: x.etat });
+      if (!par[x.s.id]) par[x.s.id] = { s: x.s, ech: ech, retard: retard, g: g, gens: [], aFaire: 0 };
+      if (x.etat === "attendu" || x.etat === "retravailler") par[x.s.id].aFaire++;
+      if (etats[etatWa(x.etat)]) par[x.s.id].gens.push({ m: x.m, etat: etatWa(x.etat) });
     });
     return Object.keys(par).map(function (id) { var y = par[id]; y.gens.sort(function (a, b) { return triNom(a.m, b.m); }); return y; })
+      .filter(function (y) { return y.gens.length && (y.aFaire || y.s.date >= depuis); })
       .sort(function (a, b) { return a.s.date < b.s.date ? -1 : a.s.date > b.s.date ? 1 : a.s.type < b.s.type ? -1 : 1; });
   }
-  function texteTarisWa(k, retardSeul) {
-    var l = tarisARelancer(k, retardSeul), L = [], t = today();
+  function texteTarisWa(k, retardSeul, etats) {
+    etats = etats || { attendu: true, retravailler: true };
+    var l = tarisARelancer(k, retardSeul, etats), L = [], t = today();
+    var choisis = ETATS_WA.filter(function (e) { return etats[e[0]]; }), seul = choisis.length === 1 ? choisis[0] : null;
+    var relance = choisis.length === 2 && etats.attendu && etats.retravailler;
     var nomK = { k1: "Kourel 1", k2: "Kourel 2", gen: "Kourel général" };
-    L.push("⏳ *TARIS EN ATTENTE" + (nomK[k] ? " · " + nomK[k].toUpperCase() : "") + "*");
+    L.push((relance ? "⏳ *TARIS EN ATTENTE" : seul && seul[0] === "maitrise" ? "✅ *TARIS MAÎTRISÉS" : "📋 *POINT DE SITUATION DES TARIS") + (nomK[k] ? " · " + nomK[k].toUpperCase() : "") + "*");
     L.push("_Point du " + jourLong(t).replace(/ \d{4}$/, "").toLowerCase() + "_");
     L.push("");
-    if (!l.length) {
-      L.push(retardSeul ? "Aucun Tari en retard. Merci à tous !" : "Tous les Taris demandés sont envoyés. Merci à tous !");
+    if (!choisis.length) L.push("Choisissez au moins un état à afficher.");
+    else if (!l.length) {
+      L.push(relance ? (retardSeul ? "Aucun Tari en retard. Merci à tous !" : "Tous les Taris demandés sont envoyés. Merci à tous !") : "Personne pour l’instant.");
     } else {
-      var groupes = k === "tout" ? GROUPES_K.map(function (g) { return g[0]; }).filter(function (g) { return l.some(function (y) { return y.g === g; }); }) : [k];
+      var groupes = k === "tout" || k === "gen" ? GROUPES_K.map(function (g) { return g[0]; }).filter(function (g) { return l.some(function (y) { return y.g === g; }); }) : [k];
       groupes.forEach(function (g) {
         if (groupes.length > 1) { L.push("*" + nomK[g] + "*"); L.push(""); }
         l.filter(function (y) { return y.g === g; }).forEach(function (y) {
           var tdy = y.s.tariDetail || {}, khy = khassidas[tdy.khassida], ty = tariPlain(tdy);
           L.push("📖 " + (khy && ty.indexOf(khy.titre) === 0 ? "*" + khy.titre + "*" + ty.slice(khy.titre.length) : ty));
-          L.push("Demandé le " + jourEcheance(y.s.date) + (y.retard ? " · ⚠️ en retard depuis le " + jourEcheance(y.ech) : " · à maîtriser avant le " + jourEcheance(y.ech)));
-          puces(L, y.gens.map(function (x) { return x.m.nom + (x.etat === "retravailler" ? " (à retravailler)" : " (pas encore envoyé)"); }));
+          var aRelancer = etats.attendu || etats.retravailler;
+          L.push("Demandé le " + jourEcheance(y.s.date) + (!y.aFaire ? " · ✅ tout le monde l’a maîtrisé" : !aRelancer ? "" : y.retard ? " · ⚠️ en retard depuis le " + jourEcheance(y.ech) : " · à maîtriser avant le " + jourEcheance(y.ech)));
+          if (seul) puces(L, y.gens.map(function (x) { return x.m.nom; }));
+          else if (relance) puces(L, y.gens.map(function (x) { return x.m.nom + (x.etat === "retravailler" ? " (à retravailler)" : " (pas encore envoyé)"); }));
+          else choisis.forEach(function (e) {
+            var noms = y.gens.filter(function (x) { return x.etat === e[0]; }).map(function (x) { return x.m.nom; });
+            if (noms.length) { L.push("_" + e[2] + " " + e[1] + " (" + noms.length + ")_"); puces(L, noms); }
+          });
           L.push("");
         });
       });
-      if (l.some(function (y) { return y.retard; })) { L.push("⚠️ _Rappel des chartes : les Taris non maîtrisés avant la répétition suivante empêchent de prester aux dahiras et aux événements du kourel (Magal, Gamou, Kazu Rajab…) jusqu’à leur maîtrise._"); L.push(""); }
-      ligneLienTari(L);
+      if ((etats.attendu || etats.retravailler) && l.some(function (y) { return y.retard && y.aFaire; })) { L.push("⚠️ _Rappel des chartes : les Taris non maîtrisés avant la répétition suivante empêchent de prester aux dahiras et aux événements du kourel (Magal, Gamou, Kazu Rajab…) jusqu’à leur maîtrise._"); L.push(""); }
+      if (etats.attendu || etats.retravailler) ligneLienTari(L);
     }
     L.push((estDiscipline && !peutSuivi ? "Commission de discipline" : "Cellule Conservatoire") + " · Dahira Mafatihul Bichri Touba Estrie");
     return L.join("\n");
   }
   function sectionTarisWa() {
-    var l = tarisARelancer(waTarisK, waTarisRetard), ids = {};
+    var l = tarisARelancer(waTarisK, waTarisRetard, waTarisEtats), ids = {};
     l.forEach(function (y) { y.gens.forEach(function (x) { ids[x.m.id] = true; }); });
     var nbM = Object.keys(ids).length;
-    return '<section class="panel wa-section"><h2>Taris en attente</h2><p class="muted">Ceux qui n’ont pas encore envoyé leur Tari, et ceux à retravailler qui ne l’ont pas renvoyé : chaque Tari avec sa date et son échéance, prêt à coller dans le groupe.</p>' +
+    return '<section class="panel wa-section"><h2>Point de situation des Taris</h2><p class="muted">Chaque Tari avec sa date et son échéance, prêt à coller dans le groupe. Choisissez qui apparaît : pour relancer, « Pas encore envoyé » et « À retravailler » ; pour la liste de ceux qui vont prester, seulement « Maîtrisé ».</p>' +
       '<div class="wa-liste-k"><span class="seg seg-full kh-filtre" role="group" aria-label="Kourel">' +
       [["tout", "Tous"]].concat(GROUPES_K).map(function (g) { return '<button type="button" data-wa-taris-k="' + g[0] + '" aria-pressed="' + (waTarisK === g[0]) + '">' + g[1] + "</button>"; }).join("") + "</span>" +
-      '<div class="wa-opts" role="group" aria-label="À inclure"><span class="dp-lbl">Inclure</span>' +
-        '<button type="button" class="toggle" data-wa-taris-retard aria-pressed="' + waTarisRetard + '">' + (waTarisRetard ? "✓ " : "") + "Seulement les Taris en retard</button></div>" +
-      '<p class="msg-note">' + (l.length ? pluriel(nbM, "membre") + " · " + pluriel(l.length, "Tari") : "Personne à relancer.") + "</p>" +
-      '<div class="wa-bulle">' + waHtml(texteTarisWa(waTarisK, waTarisRetard)) + "</div>" +
+      '<div class="wa-opts" role="group" aria-label="Qui afficher"><span class="dp-lbl">Afficher</span>' +
+        ETATS_WA.map(function (e) { var on = !!waTarisEtats[e[0]]; return '<button type="button" class="toggle" data-wa-taris-etat="' + e[0] + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + e[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="wa-opts" role="group" aria-label="Filtre"><button type="button" class="toggle" data-wa-taris-retard aria-pressed="' + waTarisRetard + '">' + (waTarisRetard ? "✓ " : "") + "Seulement les Taris en retard</button></div>" +
+      '<p class="msg-note">' + (l.length ? pluriel(nbM, "membre") + " · " + pluriel(l.length, "Tari") : "Personne pour l’instant.") + "</p>" +
+      '<div class="wa-bulle">' + waHtml(texteTarisWa(waTarisK, waTarisRetard, waTarisEtats)) + "</div>" +
       '<div class="row"><button type="button" class="btn primary" data-wa-taris-copier>Copier le message</button></div>' +
       '<textarea class="copy" id="wa-taris-texte" readonly hidden aria-label="Message à copier"></textarea></div></section>';
   }
@@ -6883,7 +6906,7 @@ a.ev-pour:hover { text-decoration: underline; }
     var l = messagesWa();
     if (!l.length && !peutModifier && !voitListeWa() && !voitTarisWa()) return "";
     var n = nbMessagesWa();
-    return ligneMoi({ href: "#messages-wa", ico: ICO_MOI.wa, icoCls: "wa", titre: "Messages WhatsApp", sous: "Rappels, dahira, Taris en attente, liste du kourel : prêts à copier",
+    return ligneMoi({ href: "#messages-wa", ico: ICO_MOI.wa, icoCls: "wa", titre: "Messages WhatsApp", sous: "Rappels, dahira, point des Taris, liste du kourel : prêts à copier",
       fin: n ? '<span class="pill p mo-pill">' + n + " à envoyer</span>" : "" });
   }
   function vueMessagesWa() {
@@ -6918,9 +6941,10 @@ a.ev-pour:hover { text-decoration: underline; }
     var d = b.dataset;
     if (d.dzOpt) { dzOpts[d.dzOpt] = !dzOpts[d.dzOpt]; try { localStorage.setItem("wa-dahira-opts", JSON.stringify(dzOpts)); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
     if (d.waTarisK) { waTarisK = d.waTarisK; try { localStorage.setItem("wa-taris-k", waTarisK); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
+    if (d.waTarisEtat) { waTarisEtats[d.waTarisEtat] = !waTarisEtats[d.waTarisEtat]; try { localStorage.setItem("wa-taris-etats", Object.keys(waTarisEtats).filter(function (e) { return waTarisEtats[e]; }).join(",")); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
     if (d.waTarisRetard !== undefined) { waTarisRetard = !waTarisRetard; try { localStorage.setItem("wa-taris-retard", waTarisRetard ? "1" : "0"); } catch (e) { /* stockage indisponible */ } afficher(); return true; }
     if (d.waTarisCopier !== undefined) {
-      var tt = texteTarisWa(waTarisK, waTarisRetard), tta = document.getElementById("wa-taris-texte");
+      var tt = texteTarisWa(waTarisK, waTarisRetard, waTarisEtats), tta = document.getElementById("wa-taris-texte");
       try { navigator.clipboard.writeText(tt).then(function () { toast("Message copié : collez-le dans le groupe WhatsApp."); }, function () { montrer(tta, tt); }); } catch (e) { montrer(tta, tt); }
       return true;
     }
