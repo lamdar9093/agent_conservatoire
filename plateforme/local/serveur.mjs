@@ -217,9 +217,40 @@ function lireCorps(req) {
   });
 }
 function json(res, code, obj, entetes) {
-  res.writeHead(code, Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, entetes || {}));
-  res.end(JSON.stringify(obj));
+  const corps = Buffer.from(JSON.stringify(obj));
+  const h = Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, entetes || {});
+  const enc = corps.length > 2048 ? encodageAccepte(res.req) : "";
+  if (enc) { h["Content-Encoding"] = enc; h.Vary = "Accept-Encoding"; res.writeHead(code, h); return res.end(enc === "br" ? zlib.brotliCompressSync(corps, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) : zlib.gzipSync(corps, { level: 6 })); }
+  res.writeHead(code, h);
+  res.end(corps);
 }
+/* Lenteur ressentie (16-18 décembre 2026) : le serveur et Neon répondent en 10 ms, mais la page de l'appli (près de 800 Ko) partait
+   sans compression ni cache à chaque ouverture. Les textes (page, scripts, styles, données) partent maintenant compressés
+   (brotli, sinon gzip), et la page porte une empreinte (ETag) : le téléphone la garde et ne la retélécharge que si elle a changé. */
+function encodageAccepte(req) {
+  const a = (req && req.headers["accept-encoding"]) || "";
+  return /\bbr\b/.test(a) ? "br" : /\bgzip\b/.test(a) ? "gzip" : "";
+}
+const textesCompresses = new Map(); // clé -> { etag, brut, br, gzip }
+function envoyerTexte(req, res, cle, fabriquer, type, cache) {
+  let t = textesCompresses.get(cle);
+  if (!t) {
+    const brut = Buffer.from(fabriquer());
+    t = { etag: '"' + crypto.createHash("sha1").update(brut).digest("base64url").slice(0, 20) + '"', brut };
+    for (const k of textesCompresses.keys()) if (k.split("|")[0] === cle.split("|")[0]) textesCompresses.delete(k);
+    textesCompresses.set(cle, t);
+  }
+  const h = { "Content-Type": type, "Cache-Control": cache, ETag: t.etag, Vary: "Accept-Encoding" };
+  if (req.headers["if-none-match"] === t.etag) { res.writeHead(304, h); return res.end(); }
+  const enc = encodageAccepte(req);
+  if (enc && !t[enc]) t[enc] = enc === "br" ? zlib.brotliCompressSync(t.brut, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : zlib.gzipSync(t.brut, { level: 9 });
+  if (enc) h["Content-Encoding"] = enc;
+  const corps = enc ? t[enc] : t.brut;
+  h["Content-Length"] = corps.length;
+  res.writeHead(200, h);
+  res.end(req.method === "HEAD" ? undefined : corps);
+}
+const TYPES_TEXTE = /^(text\/|application\/(javascript|json|manifest\+json|xml)|image\/svg)/;
 function lireCookie(req, nom) {
   const m = new RegExp("(?:^|;\\s*)" + nom + "=([^;]+)").exec(req.headers.cookie || "");
   return m ? decodeURIComponent(m[1]) : "";
@@ -2026,11 +2057,14 @@ async function fichier(req, res, urlPath, sess) {
   const type = TYPES[path.extname(cible).toLowerCase()] || "application/octet-stream";
   // Page principale : on ajoute l'adaptateur avant tout le reste.
   if (cible === path.join(PLATEFORME, "index.html")) {
-    const html = await fsp.readFile(cible, "utf8");
-    res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store" });
-    return res.end('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' + ICONES + '<script src="/local/claude-local.js"></script></head><body>' + html + "</body></html>");
+    return envoyerTexte(req, res, cible + "|" + st.mtimeMs + "|" + st.size, () => '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' + ICONES + '<script src="/local/claude-local.js"></script></head><body>' + fs.readFileSync(cible, "utf8") + "</body></html>", type, "private, no-cache");
   }
-  return envoyerFichier(req, res, cible, type, rel.startsWith("/marque/") ? "public, max-age=604800" : "no-cache");
+  const cache = rel.startsWith("/marque/") ? "public, max-age=604800" : "no-cache";
+  /* Textes (pages des khassidas, scripts, styles) : compressés et revalidés ; audios et images : tels quels, avec les plages. */
+  if (TYPES_TEXTE.test(type) && !req.headers.range && st.size < 8 * 1024 * 1024) {
+    return envoyerTexte(req, res, cible + "|" + st.mtimeMs + "|" + st.size, () => fs.readFileSync(cible), type, cache);
+  }
+  return envoyerFichier(req, res, cible, type, cache);
 }
 
 http.createServer(async (req, res) => {
