@@ -521,6 +521,7 @@ dialog.refus .btn { width: 100%; justify-content: center; margin-top: 6px; }
 .dp-num { fill: var(--ink); font-weight: 700; text-anchor: middle; pointer-events: none; font-family: inherit; }
 .dp-place.resp .dp-num, .dp-place.moi .dp-num { fill: var(--or); }
 .dp-resp { fill: var(--or); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-anchor: middle; }
+.dp-resp2 { fill: var(--or); font-size: 0.7em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .dp-nom { fill: var(--ink); font-size: 13px; font-family: inherit; pointer-events: none; }
 .dp-nom.moi { fill: var(--or); font-weight: 700; }
 .dp-nom2 { font-size: 17px; font-weight: 500; }
@@ -7075,7 +7076,8 @@ a.ev-pour:hover { text-decoration: underline; }
     var minX = DP_C - DP_R - r - 10, maxX = DP_C + DP_R + r + 10, minY = minX, maxY = maxX;
     etiq.forEach(function (e) {
       var s2 = Math.sin(e.a), c2 = Math.cos(e.a), mots = nomPlace(e.id).split(" "), l1 = mots[0] || "", l2 = mots.slice(1).join(" ");
-      var w = Math.max(l1.length, l2.length) * cw, hh = l2 ? 2 * lh : lh;
+      /* Le n° 1 : « Responsable » sous son nom, sur téléphone aussi (demande de l'utilisateur, 18 décembre 2026). */
+      var resp = e.i === 0, w = Math.max(l1.length * cw, l2.length * cw, resp ? 11 * cw * 0.8 : 0), hh = (l2 ? 2 * lh : lh) + (resp ? lh * 0.9 : 0);
       var anc = s2 > 0.15 ? "start" : s2 < -0.15 ? "end" : "middle", vert = c2 > 0.6 ? "bas" : c2 < -0.6 ? "haut" : "milieu";
       var boite = function (d) {
         var x = DP_C + d * s2, y = DP_C + d * c2;
@@ -7091,7 +7093,8 @@ a.ev-pour:hover { text-decoration: underline; }
       var base1 = bx.y0 + fs * 0.86;
       out += '<text class="dp-nom dp-nom2' + (n > 20 ? " serre" : "") + (e.id === moiCourant ? " moi" : "") + (e.i === 0 ? " resp" : "") + (estPlaceVide(e.id) ? " vide" : "") + '" text-anchor="' + anc + '">' +
         '<tspan x="' + bx.x.toFixed(1) + '" y="' + base1.toFixed(1) + '">' + esc(l1) + "</tspan>" +
-        (l2 ? '<tspan x="' + bx.x.toFixed(1) + '" y="' + (base1 + lh).toFixed(1) + '">' + esc(l2) + "</tspan>" : "") + "</text>";
+        (l2 ? '<tspan x="' + bx.x.toFixed(1) + '" y="' + (base1 + lh).toFixed(1) + '">' + esc(l2) + "</tspan>" : "") +
+        (resp ? '<tspan class="dp-resp2" x="' + bx.x.toFixed(1) + '" y="' + (base1 + (l2 ? 2 : 1) * lh - lh * 0.12).toFixed(1) + '">Responsable</tspan>' : "") + "</text>";
     });
     var demi = Math.max(DP_C - minX, maxX - DP_C) + 4, haut = DP_C - minY + 4, bas = maxY - DP_C + 4;
     dpCadre = (DP_C - demi).toFixed(0) + " " + (DP_C - haut).toFixed(0) + " " + (2 * demi).toFixed(0) + " " + (haut + bas).toFixed(0);
