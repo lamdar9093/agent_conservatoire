@@ -1120,6 +1120,25 @@ a.tq-item:hover { border-color: var(--accent); }
 .tq-item > .pill { flex: none; font-size: 12px; }
 @media (max-width: 560px) { .tq-item.ecouter { flex-wrap: wrap; } .tq-item.ecouter > .btn { flex: 1 1 100%; padding: 10px; } }
 .chip-filtre { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
+.dt-bloc { display: grid; gap: 10px; margin-top: 12px; }
+.dt-ouvrir { justify-self: start; }
+.dt-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; border-radius: 14px; background: var(--paper); border: 1px solid var(--rule); }
+.dt-form .muted { margin: 0; font-size: 13px; }
+.dt-form .field { margin: 0; }
+.dt-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15.5px; }
+.dt-champ { display: grid; gap: 6px; }
+.dt-lbl { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
+.dt-vers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dt-champ .seg { display: flex !important; flex-wrap: nowrap !important; width: 100%; }
+.dt-champ .seg button { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 9px 6px; }
+.dt-ech { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+.dt-form .btn.primary { justify-self: start; }
+.dt-liste { display: grid; gap: 0; }
+.dt-liste .dt-lbl { margin-bottom: 4px; }
+.dt-ligne { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.dt-txt { flex: 1; min-width: 0; display: grid; font-size: 14px; }
+.dt-txt small { font-size: 12.5px; color: var(--ink-soft); }
+.dt-conf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: flex-end; }
 .tq-moi-aussi { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 13.5px; }
 .tq-moi-aussi a { color: var(--accent); font-weight: 600; }
 .tq-item > .btn { justify-content: center; text-align: center; }
@@ -1716,7 +1735,7 @@ a.ev-pour:hover { text-decoration: underline; }
     conservatoire: "Fait l’appel, note les retards et motifs d’absence, suit les Taris, évalue les membres et voit le bilan. Les sanctions (tenue, coiffure) : seulement avec la casquette Commission de discipline, ou comme dieuwrigne. Ne voit pas les numéros WhatsApp ni les réglages.",
     admin: "Tous les droits : accès des membres, numéros WhatsApp, membres, rappels, dahira, khassidas et réglages."
   };
-  var membres = {}, seances = [], charge = { m: false, s: false, r: false };
+  var membres = {}, seances = [], tarisHors = [], charge = { m: false, s: false, r: false };
   var utilisateur = null, monCompte = null, comptesApi = null, comptesEtat = null, accesOuvert = null;
   var toutesRep = false;
   var vue = "seances", seanceOuverte = null, confirmerSuppression = false, filtreAppel = "tous", formSeance = false, toutesSeances = false, seanceAttendue = null;
@@ -1727,6 +1746,8 @@ a.ev-pour:hover { text-decoration: underline; }
   var bilanMode = "presences", evalOuvert = null, promoOuvert = null, evaluations = {};
   var apercu = false;
   var formOuvert = null, voirPartis = false, ajusterListe = false, tariEdition = false, confirmerTari = false;
+  /* Séances + Taris demandés hors répétition : pour tout ce qui concerne les Taris (jamais pour les présences). */
+  function seancesTari() { return tarisHors.length ? seances.concat(tarisHors) : seances; }
   function statutMembre(m) { return m.statut || (m.actif === false ? "pause" : "actif"); }
   /* « Certains » : l'administrateur ou le Conservatoire choisit les membres un par un (champ tariChoisis). */
   var TARI = { aucun: "Pas de Tari", absents: "Les absents", choisis: "Certains", tous: "Tout le monde" };
@@ -1756,7 +1777,15 @@ a.ev-pour:hover { text-decoration: underline; }
       if (pr.extra && !pr.annulee && pd > d && (ty === "rg" || pt === ty)) cands.push(pd);
     });
     var def = ty === "rg" ? isoPlus(d, ((4 - asDate(d).getDay() + 7) % 7) || 7) : isoPlus(d, 7), pdef = (programmes || {})[def + "-" + (ty === "rg" ? typeDuJour(def) : ty)];
-    if (!(pdef && pdef.annulee)) cands.push(def);
+    if (s.tariSeul) {
+      /* Tari demandé hors répétition : la prochaine répétition habituelle du kourel qui a lieu (général : de n'importe quel kourel). */
+      for (var i = 1; i <= 45; i++) {
+        var dj = isoPlus(d, i), wj = asDate(dj).getDay();
+        var tj = wj === 4 ? "k1" : wj === 5 ? "k2" : (wj === 0 && dernierDimancheDuMois(dj)) ? "rg" : null, pj = (programmes || {})[dj + "-" + tj] || {};
+        if (!tj || (ty !== "rg" && tj !== ty) || pj.masquee || pj.annulee || estRemplacee(dj + "-" + tj)) continue;
+        cands.push(dj); break;
+      }
+    } else if (!(pdef && pdef.annulee)) cands.push(def);
     cands.sort();
     return cands[0] || def;
   }
@@ -2411,7 +2440,7 @@ a.ev-pour:hover { text-decoration: underline; }
       .sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0] || null;
   }
   function etatDahira(dz) {
-    var sd = seances.filter(function (s) { return s.tari && s.tari !== "aucun" && s.date < dz && echeanceTari(s) < dz; });
+    var sd = seancesTari().filter(function (s) { return s.tari && s.tari !== "aucun" && s.date < dz && echeanceTari(s) < dz; });
     var attente = {}, recus = {};
     sd.forEach(function (s) {
       (s.participants || []).forEach(function (id) {
@@ -2466,7 +2495,7 @@ a.ev-pour:hover { text-decoration: underline; }
     return { mode: mode, fusion: fusion, rg: rg, recus: recus, groupes: groupes, tariBloques: tariBloques, tariSeances: tariSeances, horsRG: horsRG, raisons: raisons, tariDemandes: Object.keys(attente).length };
   }
   function dimancheLong(iso) { return "dimanche " + asDate(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); }
-  function seanceCourte(s) { return (TYPES[s.type] || "") + " du " + asDate(s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
+  function seanceCourte(s) { if (s.tariSeul) return "demandé le " + asDate(s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return (TYPES[s.type] || "") + " du " + asDate(s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
   /* ---------- Activités : les dahiras du samedi et les événements ----------
      (demande de l'utilisateur, 16 décembre 2026 : « L'onglet Événements, on va le changer en Activités. Dans Activités il y aura
      Dahiras et Événements. ») Deux onglets en haut, soulignés comme des onglets et non des filtres : Dahiras (#dahira) et
@@ -2597,7 +2626,7 @@ a.ev-pour:hover { text-decoration: underline; }
             x.seances.map(function (s) {
               var t = tariTexte(s.tariDetail || {});
               var et2 = etatTari(s, x.m.id);
-              return '<div class="wait-row"><span class="what">' + (t || "Contenu à préciser") + "<br>Demandé à la " + (s.type === "rg" ? "répétition générale du " + esc(dimancheLong(s.date)) : "répétition du " + esc(seanceCourte(s))) +
+              return '<div class="wait-row"><span class="what">' + (t || "Contenu à préciser") + "<br>Demandé " + (s.tariSeul ? esc(quandDemande(s)) : "à la ") + (s.tariSeul ? "" : s.type === "rg" ? "répétition générale du " + esc(dimancheLong(s.date)) : "répétition du " + esc(seanceCourte(s))) +
                 ' · <span class="pill ' + (et2 === "recu" ? "e" : "r") + '">' + ETATS_TARI[et2] + "</span>" + (peutSuivi && lienEcoute(s, x.m.id) ? "<br>" + lienEcoute(s, x.m.id) : "") + "</span>" +
                 (peutSuivi ? (et2 === "attendu" ? '<button type="button" class="btn small" data-tetat="' + esc(s.id) + "|" + esc(x.m.id) + '|recu">Reçu, à retravailler</button>' : "") +
                   '<button type="button" class="btn small primary" data-tetat="' + esc(s.id) + "|" + esc(x.m.id) + '|maitrise">Maîtrisé ✓</button>' : "") + "</div>";
@@ -2736,7 +2765,7 @@ a.ev-pour:hover { text-decoration: underline; }
   /* Taris pas encore maîtrisés, demandés avant cette répétition, pour les membres de ce kourel (échéance : cette répétition, ou dépassée). */
   function tarisPourRappel(date, type) {
     var out = [];
-    seances.filter(function (s) { return s.tari && s.tari !== "aucun" && s.date < date && (type === "rg" || s.type === type); })
+    seancesTari().filter(function (s) { return s.tari && s.tari !== "aucun" && s.date < date && (type === "rg" || s.type === type); })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; })
       .forEach(function (s) {
         var noms = nomsTari(s, tariCompte(s).manquants);
@@ -3739,7 +3768,7 @@ a.ev-pour:hover { text-decoration: underline; }
   /* Sans enregistrement sur la plateforme (prototype claude.ai) : les Taris à envoyer sur WhatsApp, et ceux maîtrisés ces 30 derniers jours. */
   function tarisSansPlateforme(moi) {
     var items = [];
-    seances.forEach(function (s) {
+    seancesTari().forEach(function (s) {
       if (!s.tari || s.tari === "aucun" || (s.participants || []).indexOf(moi.id) < 0 || !tariConcerne(s, moi.id)) return;
       var et = etatTari(s, moi.id), recu = et === "maitrise", ech = echeanceTari(s);
       if (recu && ech < isoPlus(today(), -30)) return;
@@ -4180,7 +4209,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function sansId(o) { var c = {}; Object.keys(o).forEach(function (k) { if (k !== "id") c[k] = o[k]; }); return c; }
   function donneesCompletes() {
     var col = function (obj) { var r = {}; Object.keys(obj).forEach(function (k) { r[k] = sansId(obj[k]); }); return r; };
-    var se = {}; seances.forEach(function (x) { se[x.id] = sansId(x); });
+    var se = {}; seancesTari().forEach(function (x) { se[x.id] = sansId(x); });
     return {
       application: "Présences du Conservatoire · Dahira Mafatihul Bichri Touba Estrie",
       format: 1, exporteLe: new Date().toISOString(),
@@ -7494,12 +7523,12 @@ a.ev-pour:hover { text-decoration: underline; }
   function nomPar(id, nom) { return (id && membres[id] && membres[id].nom) || nom || ""; }
   function lienTari(sid, mid) { return "#tari/" + encodeURIComponent(sid) + (mid ? "/" + encodeURIComponent(mid) : ""); }
   function audioUrl(e) { return tarisApi && tarisApi.audio ? tarisApi.audio(e.fichier) : "/api/taris/audio/" + encodeURIComponent(e.fichier); }
-  function quandDemande(s) { return (s.type === "rg" ? "à la répétition générale" : "à la répétition du " + (TYPES[s.type] || "kourel")) + " du " + asDate(s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
+  function quandDemande(s) { if (s.tariSeul) return "hors répétition le " + asDate(s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return (s.type === "rg" ? "à la répétition générale" : "à la répétition du " + (TYPES[s.type] || "kourel")) + " du " + asDate(s.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
 
   /* Les Taris demandés (séance × membre concerné), avec leur état. */
   function tarisDemandes(mid) {
     var out = [];
-    seances.forEach(function (s) {
+    seancesTari().forEach(function (s) {
       if (!s.tari || s.tari === "aucun") return;
       (s.participants || []).forEach(function (id) {
         if ((mid && id !== mid) || !membres[id] || !requis(s, id) || !tariConcerne(s, id)) return;
@@ -7622,7 +7651,7 @@ a.ev-pour:hover { text-decoration: underline; }
   function mesEnvois(mid) {
     var vus = tarisVus(), out = [];
     Object.keys(tarisDocs).forEach(function (id) {
-      var d = tarisDocs[id], s = d && d.membre === mid && envoisDe(d).length ? (d.libre ? seanceLibre(d) : seances.filter(function (x) { return x.id === d.seance; })[0]) : null;
+      var d = tarisDocs[id], s = d && d.membre === mid && envoisDe(d).length ? (d.libre ? seanceLibre(d) : seancesTari().filter(function (x) { return x.id === d.seance; })[0]) : null;
       if (!s) return;
       var e = dernierEnvoi(d), acts = [{ le: e.le, par: mid, type: "envoi" }];
       if (e.verdict) acts.push({ le: e.corrigeLe || e.le, par: e.par, type: "verdict" });
@@ -7737,7 +7766,7 @@ a.ev-pour:hover { text-decoration: underline; }
       var sL = dL ? seanceLibre(dL) : libreBrouillon && libreBrouillon.id === tariVue.sid && midL === moiCourant ? seanceLibre(docBrouillonLibre()) : null;
       return sL && midL ? { s: sL, mid: midL, td: sL.tariDetail } : null;
     }
-    var s = seances.filter(function (x) { return x.id === tariVue.sid; })[0], mid = tariVue.mid || moiCourant;
+    var s = seancesTari().filter(function (x) { return x.id === tariVue.sid; })[0], mid = tariVue.mid || moiCourant;
     return s && mid ? { s: s, mid: mid, td: s.tariDetail || {} } : null;
   }
   function tariAvecPage() { var t = tariCourant(), kh = t && khassidas[t.td.khassida]; return !!(kh && kh.page); }
@@ -8433,6 +8462,101 @@ a.ev-pour:hover { text-decoration: underline; }
     return ordre.map(function (k) { return { kh: k, items: g[k] }; });
   }
   function titreGroupe(k, titre) { return khassidas[k] ? khassidas[k].titre : titre || (k ? "Khassida" : "Khassida pas encore précisé"); }
+  /* ----- Demander un Tari sans répétition (Conservatoire et admin ; demande de l'utilisateur, 20 décembre 2026) -----
+     Enregistré comme une séance « tariSeul » (même échéance, mêmes règles de dahira, même notification), sans appel ni présences. */
+  var demandeTari = null, dtAnnuler = null, dtEnvoi = false;
+  var NOMS_K_TARI = { k1: "Kourel 1", k2: "Kourel 2", rg: "Kourel général" };
+  function membresKourelTari(k) {
+    return Object.keys(membres).map(function (id) { return membres[id]; })
+      .filter(function (m) { return statutMembre(m) === "actif" && (k === "rg" ? (m.k1 || m.k2) : m[k]); }).sort(triNom);
+  }
+  function versDemandeTari(d) {
+    var kh = khassidas[d.kh], n = kh ? kh.vers || 0 : 0, debuts = kh ? kh.versDebut || [] : [];
+    if (!n) return "";
+    var opts = function (from, sel) {
+      var o = "";
+      for (var i = from; i <= n; i++) o += '<option value="' + i + '"' + (Number(sel) === i ? " selected" : "") + ">" + i + (debuts[i - 1] ? " · " + esc(debuts[i - 1]) : "") + "</option>";
+      return o;
+    };
+    return '<label class="check"><input type="checkbox" id="dt-tout"' + (d.tout ? " checked" : "") + "> Tout le khassida (" + n + " beuyites)</label>" +
+      (d.tout ? "" : '<div class="dt-vers"><label class="field">Du beuyite<select id="dt-de" class="vers-select">' + opts(1, d.de || 1) + "</select></label>" +
+        '<label class="field">Au beuyite<select id="dt-a" class="vers-select">' + opts(Number(d.de) || 1, d.a || n) + "</select></label></div>");
+  }
+  function formDemandeTari() {
+    var d = demandeTari, ms = membresKourelTari(d.k), nCh = ms.filter(function (m) { return d.choisis[m.id]; }).length;
+    var kl = Object.keys(khassidas).map(function (k) { return khassidas[k]; }).sort(function (a, b) { return (a.titre || "").localeCompare(b.titre || "", "fr"); });
+    var seg = function (attr, val, opts) {
+      return '<span class="seg seg-full" role="group">' + opts.map(function (o) { return '<button type="button" data-' + attr + '="' + o[0] + '" aria-pressed="' + (val === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</span>";
+    };
+    return '<div class="dt-form"><div class="dt-tete"><b>Demander un Tari</b><button type="button" class="linkish" data-dt-fermer>Annuler</button></div>' +
+      '<p class="muted">Sans attendre une répétition. Les membres choisis sont prévenus et l’enregistrent depuis Mon espace, comme un Tari demandé en répétition.</p>' +
+      '<div class="dt-champ"><span class="dt-lbl">Kourel</span>' + seg("dt-k", d.k, [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["rg", "Général"]]) + "</div>" +
+      '<div class="dt-champ"><span class="dt-lbl">À qui</span>' + seg("dt-qui", d.qui, [["tous", "Tout le kourel · " + ms.length], ["choisis", "Certains" + (nCh ? " · " + nCh : "")]]) + "</div>" +
+      (d.qui === "choisis" ? '<div class="tari-choix-liste">' + ms.map(function (m) {
+        return '<button type="button" class="toggle" data-dt-membre="' + esc(m.id) + '" aria-pressed="' + !!d.choisis[m.id] + '">' + (d.choisis[m.id] ? "✓ " : "") + esc(m.nom) + "</button>";
+      }).join("") + "</div>" : "") +
+      '<label class="field">Khassida<select id="dt-kh"><option value="">Choisir…</option>' +
+      kl.map(function (k) { return '<option value="' + esc(k.id) + '"' + (d.kh === k.id ? " selected" : "") + ">" + esc(k.titre) + "</option>"; }).join("") + "</select></label>" +
+      versDemandeTari(d) +
+      '<label class="field">Consigne (facultatif)<input type="text" id="dt-cons" value="' + esc(d.consigne || "") + '" placeholder="Xàjj du dieuwrigne, chaque beuyite deux fois…"></label>' +
+      '<p class="dt-ech">À maîtriser avant la répétition du ' + esc(jourEcheance(echeanceTari({ date: today(), type: d.k, tariSeul: true }))) + ", comme pour un Tari de répétition.</p>" +
+      '<button type="button" class="btn primary" data-dt-envoyer' + (dtEnvoi ? " disabled" : "") + ">" + (dtEnvoi ? "Envoi…" : "Demander le Tari") + "</button></div>";
+  }
+  /* Les demandes pas encore maîtrisées par tout le monde ; « Annuler » tant que personne n'a rien envoyé. */
+  function demandesHorsHTML() {
+    var l = tarisHors.filter(function (s) { var c = tariCompte(s); return c.dus && c.recus < c.dus; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    if (!l.length) return "";
+    return '<div class="dt-liste"><span class="dt-lbl">Demandés hors répétition</span>' + l.map(function (s) {
+      var c = tariCompte(s), td = s.tariDetail || {}, kh = khassidas[td.khassida];
+      var envoi = Object.keys(tarisDocs).some(function (id) { var d = tarisDocs[id]; return d && d.seance === s.id && envoisDe(d).length; });
+      return '<div class="dt-ligne"><span class="dt-txt"><b>' + esc(kh ? kh.titre : td.consigne || "Tari") + "</b><small>" +
+        esc([NOMS_K_TARI[s.type], plageTari(td), c.recus + " sur " + c.dus + " maîtrisé" + (c.recus > 1 ? "s" : ""), "demandé le " + jourCourt(s.date)].filter(Boolean).join(" · ")) + "</small></span>" +
+        (envoi ? "" : dtAnnuler === s.id ? '<span class="dt-conf"><button type="button" class="btn small danger" data-dt-annuler-ok="' + esc(s.id) + '">Annuler la demande</button><button type="button" class="linkish" data-dt-annuler="">Garder</button></span>'
+          : '<button type="button" class="linkish" data-dt-annuler="' + esc(s.id) + '">Annuler</button>') + "</div>";
+    }).join("") + "</div>";
+  }
+  function blocDemandeTari() {
+    return '<div class="dt-bloc">' + (demandeTari ? formDemandeTari()
+      : '<button type="button" class="btn small ghost dt-ouvrir" data-dt-ouvrir>＋ Demander un Tari</button>') + demandesHorsHTML() + "</div>";
+  }
+  function envoyerDemandeTari() {
+    var d = demandeTari, kh = khassidas[d.kh];
+    if (!kh) { toast("Choisissez le khassida."); return; }
+    var ms = membresKourelTari(d.k), ids = ms.map(function (m) { return m.id; });
+    var choisis = {}; ids.forEach(function (id) { if (d.choisis[id]) choisis[id] = true; });
+    if (d.qui === "choisis" && !Object.keys(choisis).length) { toast("Touchez les membres concernés."); return; }
+    if (!ids.length) { toast("Aucun membre actif dans ce kourel."); return; }
+    var n = kh.vers || 0, tout = !!d.tout || !n, de = tout ? null : Number(d.de) || 1, a = tout ? null : Math.max(Number(d.a) || n, de);
+    var td = { khassida: kh.id, tout: tout, de: de, a: a, consigne: (d.consigne || "").trim() };
+    var date = today(), id = date + "-" + d.k + "-t" + Math.random().toString(36).slice(2, 8);
+    var doc = { date: date, type: d.k, tariSeul: true, participants: ids, statuts: {}, tari: d.qui === "choisis" ? "choisis" : "tous", tariDetail: td,
+      creeLe: new Date().toISOString(), creePar: moiCourant || "" };
+    if (d.qui === "choisis") doc.tariChoisis = choisis;
+    dtEnvoi = true; afficher();
+    db.doc("seances/" + id).set(doc).then(function () {
+      var nb = d.qui === "choisis" ? Object.keys(choisis).length : ids.length;
+      dtEnvoi = false; demandeTari = null; afficher();
+      toast("Tari demandé à " + nb + " membre" + (nb > 1 ? "s" : "") + ". Ils sont prévenus dans un instant.");
+    }, function (er) { dtEnvoi = false; afficher(); echec(er); });
+  }
+  function clicDemandeTari(b) {
+    var d = b.dataset;
+    if (d.dtOuvrir !== undefined) { demandeTari = { k: "k1", qui: "tous", choisis: {}, kh: "", tout: true, de: 1, a: 1, consigne: "" }; afficher(); return true; }
+    if (!demandeTari && d.dtAnnuler === undefined && d.dtAnnulerOk === undefined) return false;
+    if (d.dtFermer !== undefined) { demandeTari = null; afficher(); return true; }
+    if (d.dtK) { demandeTari.k = d.dtK; demandeTari.choisis = {}; afficher(); return true; }
+    if (d.dtQui) { demandeTari.qui = d.dtQui; afficher(); return true; }
+    if (d.dtMembre) { var c = demandeTari.choisis; if (c[d.dtMembre]) delete c[d.dtMembre]; else c[d.dtMembre] = true; afficher(); return true; }
+    if (d.dtEnvoyer !== undefined && !dtEnvoi) { envoyerDemandeTari(); return true; }
+    if (d.dtAnnuler !== undefined) { dtAnnuler = d.dtAnnuler || null; afficher(); return true; }
+    if (d.dtAnnulerOk) {
+      dtAnnuler = null;
+      db.doc("seances/" + d.dtAnnulerOk).delete().then(function () { toast("Demande de Tari annulée."); }, echec);
+      return true;
+    }
+    return false;
+  }
   function vueTarisListe() {
     var filtre = function (k) { return !tarisFiltreKh || (k || "") === tarisFiltreKh; };
     var ae = tarisAEcouter().filter(function (x) { return filtre(x.td.khassida); });
@@ -8449,6 +8573,7 @@ a.ev-pour:hover { text-decoration: underline; }
     var html = '<section class="panel"><h2>Taris</h2><p class="muted">' + (lecture
       ? "Où en est chaque Tari : qui l’a envoyé, qui ne l’a pas encore fait, ce que le Conservatoire a répondu. L’écoute et la correction sont faites par le Conservatoire."
       : "Les Taris enregistrés par les membres. Prenez-en un pour l’écouter : les autres membres du Conservatoire voient qu’il est pris, pour ne pas corriger à deux.") + "</p>" +
+      (peutSuivi ? blocDemandeTari() : "") +
       (tarisFiltreKh ? '<a class="chip-filtre" href="#taris" aria-label="Voir tous les khassidas">' + esc(titreGroupe(tarisFiltreKh)) + ' <span aria-hidden="true">✕</span></a>' : "") +
       '<span class="seg seg-full kh-filtre" role="group" aria-label="Taris">' + [["ecouter", (lecture ? "Envoyés" : "À écouter") + (nLibres ? " · " + nLibres : "")], ["envoyer", "À envoyer" + (aEnv.length ? " · " + aEnv.length : "")], ["historique", "Historique"]].map(function (o) {
         return '<button type="button" data-taris-onglet="' + o[0] + '" aria-pressed="' + (tarisOnglet === o[0]) + '">' + o[1] + "</button>";
@@ -8537,6 +8662,7 @@ a.ev-pour:hover { text-decoration: underline; }
   });
   function clicTaris(b) {
     var d = b.dataset;
+    if (peutSuivi && clicDemandeTari(b)) return true;
     if (d.reacOuvrir !== undefined) { reacOuvert = reacOuvert === d.reacOuvrir ? null : d.reacOuvrir; afficher(); return true; }
     if (d.tlOuvrir !== undefined) { libreForm = { kh: "", titre: "" }; afficher(); var sk = document.getElementById("tl-kh"); if (sk) sk.focus(); return true; }
     if (d.tlFermer !== undefined) { libreForm = null; afficher(); return true; }
@@ -8677,11 +8803,20 @@ a.ev-pour:hover { text-decoration: underline; }
     g.el.classList.remove("glisse");
     if (placer) jouer(g.el, g.frac); else majLecteurs();
   }
+  app.addEventListener("input", function (e) { if (demandeTari && e.target.id === "dt-cons") demandeTari.consigne = e.target.value; });
   app.addEventListener("pointerup", function (e) { finGlisse(e, true); });
   app.addEventListener("pointercancel", function (e) { finGlisse(e, false); });
   /* Tari libre : choix du khassida (Mon espace), puis les beuyites et le mot dans le volet. */
   app.addEventListener("change", function (e) {
     var id = e.target.id;
+    if (demandeTari && /^dt-(kh|tout|de|a)$/.test(id)) {
+      var dq = demandeTari;
+      if (id === "dt-kh") { dq.kh = e.target.value; dq.tout = true; dq.de = 1; dq.a = 1; }
+      if (id === "dt-tout") { dq.tout = e.target.checked; if (!dq.tout) { var khv = khassidas[dq.kh]; dq.de = 1; dq.a = khv ? khv.vers || 1 : 1; } }
+      if (id === "dt-de") { dq.de = Number(e.target.value) || 1; if (!dq.a || dq.a < dq.de) dq.a = dq.de; }
+      if (id === "dt-a") dq.a = Math.max(Number(e.target.value) || 1, dq.de || 1);
+      afficher(); return;
+    }
     if (id === "tl-kh" && libreForm) { libreForm.kh = e.target.value; afficher(); if (libreForm.kh === "__autre") { var ct = document.getElementById("tl-titre"); if (ct) ct.focus(); } return; }
     if (!libreBrouillon || (id !== "tl-tout" && id !== "tl-de" && id !== "tl-a")) return;
     var b = libreBrouillon;
@@ -9179,8 +9314,11 @@ a.ev-pour:hover { text-decoration: underline; }
       afficher();
     }, function () { toast("La liste des khassidas n’a pas pu être chargée."); });
     db.collection("seances").onSnapshot(function (snap) {
-      seances = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+      var toutes = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
         .sort(function (a, b) { return a.date === b.date ? (a.type < b.type ? -1 : 1) : (a.date < b.date ? 1 : -1); });
+      /* Les Taris demandés hors répétition (tariSeul) vivent avec les séances mais n'en sont pas : ni appel, ni présences. */
+      seances = toutes.filter(function (x) { return !x.tariSeul; });
+      tarisHors = toutes.filter(function (x) { return x.tariSeul; });
       charge.s = true; afficher();
     }, function () { toast("Les séances n’ont pas pu être chargées. Rechargez la page."); });
   });

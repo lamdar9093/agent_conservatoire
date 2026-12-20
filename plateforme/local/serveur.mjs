@@ -1982,7 +1982,10 @@ async function api(req, res, parts, sess) {
     const avant = id ? await stock.lireDoc("seances", id) : null;
     const PROTEGES = ["date", "type", "horaire", "creeLe"];
     const different = (k) => JSON.stringify(corps[k]) !== JSON.stringify(avant[k]);
-    const refuse = req.method === "DELETE"
+    // Tari demandé hors répétition (tariSeul) : le Conservatoire peut l'annuler tant que personne n'a rien envoyé.
+    const tariSeulVide = req.method === "DELETE" && avant && avant.tariSeul
+      && !(await stock.lireCollection("taris")).some((t) => t.data.seance === id && (t.data.envois || []).length);
+    const refuse = (req.method === "DELETE" && !tariSeulVide)
       || (avant && req.method === "PUT" && PROTEGES.some(different))
       || (avant && req.method === "PATCH" && PROTEGES.some((k) => k in corps && different(k)));
     if (refuse) return json(res, 403, { code: "admin_seance", message: "Seul l’administrateur peut modifier ou supprimer une séance. Contactez-le si c’est une erreur." });
