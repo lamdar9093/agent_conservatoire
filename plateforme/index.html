@@ -1130,7 +1130,7 @@ a.tq-item:hover { border-color: var(--accent); }
 .dt-lbl { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
 .dt-vers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dt-champ .seg { display: flex !important; flex-wrap: nowrap !important; width: 100%; }
-.dt-champ .seg button { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 9px 6px; }
+.dt-champ .seg button { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 9px 8px; }
 .dt-ech { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
 .dt-form .btn.primary { justify-self: start; }
 .dt-liste { display: grid; gap: 0; }
@@ -2105,7 +2105,7 @@ a.ev-pour:hover { text-decoration: underline; }
           /* Remplacer par une répétition générale : une confirmation, et un événement à préparer si on veut (facultatif). */
           var evsR = evenementsAVenirListe().filter(function (E) { return !E.annule; });
           h += '<div class="inline-form rempl-form"><p style="margin:0;flex:1 1 100%"><b>Répétition générale à la place du ' + esc(TYPES[r.type]) + "</b><br>" +
-            '<span class="muted">' + esc(jourLong(r.date).replace(/ \d{4}$/, "")) + (prog.horaire ? " · " + esc(prog.horaire) : "") + " : les Kourels 1 et 2 répètent ensemble, dirigés par le dieuwrigne du Kourel 1. Les deux kourels seront prévenus.</span></p>" +
+            '<span class="muted">' + esc(jourLong(r.date).replace(/ \d{4}$/, "")) + (prog.horaire ? " · " + esc(prog.horaire) : "") + " : répétition du Kourel général, dirigée par le dieuwrigne du Kourel 1. Les membres seront prévenus.</span></p>" +
             (evsR.length ? '<label class="field" style="flex:1 1 100%">Pour préparer un événement (facultatif)<select id="r-ev"><option value="">Aucun</option>' +
               evsR.map(function (E) { return '<option value="' + esc(E.id) + '"' + (prog.evenement === E.id ? " selected" : "") + ">" + esc(E.titre) + " · " + esc(jourSansAn(E.date)) + "</option>"; }).join("") + "</select></label>" : "") +
             '<div class="row" style="flex:1 1 100%"><button type="button" class="btn primary small" data-action="rep-rempl-ok" data-id="' + esc(r.id) + '">Confirmer</button>' +
@@ -2426,7 +2426,7 @@ a.ev-pour:hover { text-decoration: underline; }
     k2k1: "1er passage : Kourel 2, puis 2e passage : Kourel 1.",
     k1: "La prestation sera effectuée par le Kourel 1.",
     k2: "La prestation sera effectuée par le Kourel 2.",
-    general: "Kourel général : les Kourels 1 et 2 prestent ensemble."
+    general: "La prestation sera effectuée par le Kourel général."
   };
   function modeDahira(dz) {
     var c = dahirasCfg[dz] || {};
@@ -2546,7 +2546,7 @@ a.ev-pour:hover { text-decoration: underline; }
   /* Un samedi de dahira, en une carte : qui preste (et dans quel ordre), le passage de chaque kourel avec son dieuwrigne et son
      programme, puis « Qui va prester ? ». Repliée : une ligne avec la date, qui preste et le programme en bref. */
   var dzOuverts = {}, dzModeOuvert = null;
-  var MODE_COURT = { k2k1: "Kourel 2, puis Kourel 1", k1: "Kourel 1 seul", k2: "Kourel 2 seul", general: "Kourel général, les deux ensemble" };
+  var MODE_COURT = { k2k1: "Kourel 2, puis Kourel 1", k1: "Kourel 1 seul", k2: "Kourel 2 seul", general: "Kourel général" };
   function quandSamedi(dz) {
     var n = joursEntre(today(), dz);
     return n <= 0 ? "Aujourd’hui" : n <= 6 ? "Ce samedi" : n <= 13 ? "Samedi prochain" : "Dans " + n + " jours";
@@ -2793,8 +2793,8 @@ a.ev-pour:hover { text-decoration: underline; }
     if (p.lieu) L.push(lieuInhabituel(p) ? "⚠️ *Attention, exceptionnellement :* " + p.lieu : "📍 " + p.lieu);
     L.push("");
     if (p.exceptionnelle) { L.push("⚠️ _Date exceptionnelle : attention au changement de jour._"); L.push(""); }
-    if (ty === "rg" && p.remplace) { L.push("🔁 _Exceptionnellement, pas de répétition du " + TYPES[p.remplace] + " : c’est une répétition générale, Kourels 1 et 2 ensemble._"); L.push(""); }
-    else if (ty === "rg") { L.push("_Kourels 1 et 2 ensemble, pour préparer la prestation du Kourel général._"); L.push(""); }
+    if (ty === "rg" && p.remplace) { L.push("🔁 _Exceptionnellement, pas de répétition du " + TYPES[p.remplace] + " : c’est une répétition du Kourel général._"); L.push(""); }
+    else if (ty === "rg") { L.push("_Pour préparer la prestation du Kourel général._"); L.push(""); }
     var evR = p.evenement && evenementParId(p.evenement);
     if (evR && !evR.annule) { L.push("🎯 *Pour préparer : " + evR.titre + "* (" + jourSansAn(evR.date).toLowerCase() + ")"); L.push(""); }
     var progR = itemsCle("rep-" + id, "retenu");
@@ -3688,7 +3688,7 @@ a.ev-pour:hover { text-decoration: underline; }
     var kn = khassidasNouveaux();
     if (kn.length) {
       var k0 = kn[0], un = kn.length === 1, lien = un ? (pageKhassida(k0) || "#khassida/" + encodeURIComponent(k0.id)) : "#khassidas";
-      var sous = un ? ["Nouveau khassida", k0.vers ? k0.vers + " beuyites" : "", ({ k1: "Kourel 1", k2: "Kourel 2", k1k2: "Kourels 1 et 2" })[k0.kourel] || ""].filter(Boolean).join(" · ")
+      var sous = un ? ["Nouveau khassida", k0.vers ? k0.vers + " beuyites" : "", ({ k1: "Kourel 1", k2: "Kourel 2", k1k2: "Kourel général" })[k0.kourel] || ""].filter(Boolean).join(" · ")
         : kn.map(function (k) { return k.titre; }).join(", ");
       l.push('<div class="mo-ligne mo-avec-x"><a class="mo-ligne-lien" href="' + esc(lien) + '"' + (un ? ' data-kh-vu="' + esc(k0.id) + '"' + (k0.page || !k0.lien ? "" : ' target="_blank" rel="noopener"') : "") + ">" +
         '<span class="mo-ico" aria-hidden="true">' + ICO_MOI.livre + '</span><span class="mo-txt"><b>' + (un ? esc(k0.titre) : kn.length + " nouveaux khassidas") + "</b><small>" + esc(sous) + "</small></span>" +
@@ -3892,7 +3892,7 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   /* Répertoire : un groupe par kourel ; dans chaque groupe, le khassida en répétition passe en premier.
      Un membre des deux kourels (et le Conservatoire) peut filtrer : Tous, Kourel 1, Kourel 2. */
-  var GROUPES_KH = [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["tous", "Les deux kourels"]];
+  var GROUPES_KH = [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["tous", "Kourel général"]];
   function groupeKh(k) { return k.kourel === "k1" ? "k1" : k.kourel === "k2" ? "k2" : "tous"; }
   var filtreKh = (function () { try { return localStorage.getItem("kh-filtre") || "tout"; } catch (e) { return "tout"; } })();
   /* Nouveaux khassidas (ajoutés il y a moins de 3 semaines) que ce membre n'a pas encore ouverts : bandeau et pastille « Nouveau ».
@@ -3914,7 +3914,7 @@ a.ev-pour:hover { text-decoration: underline; }
       l.slice(0, 4).map(function (k) {
         var lienK = pageKhassida(k) || "#khassida/" + encodeURIComponent(k.id);
         return '<a class="kh-neuf-ligne" data-kh-vu="' + esc(k.id) + '" href="' + esc(lienK) + '"' + (k.page || !k.lien ? "" : ' target="_blank" rel="noopener"') + ">" + (k.arabe ? '<span class="kh-neuf-ar" lang="ar" dir="rtl">' + esc(k.arabe) + "</span>" : "") +
-          "<span><b>" + esc(k.titre) + "</b><small>" + esc([k.vers ? k.vers + " beuyites" : "", k.ere ? "ère " + k.ere : "", ({ k1: "Kourel 1", k2: "Kourel 2", k1k2: "Kourels 1 et 2" })[k.kourel] || ""].filter(Boolean).join(" · ")) + "</small></span>" +
+          "<span><b>" + esc(k.titre) + "</b><small>" + esc([k.vers ? k.vers + " beuyites" : "", k.ere ? "ère " + k.ere : "", ({ k1: "Kourel 1", k2: "Kourel 2", k1k2: "Kourel général" })[k.kourel] || ""].filter(Boolean).join(" · ")) + "</small></span>" +
           '<span class="kh-neuf-go" aria-hidden="true">' + (k.page || k.lien ? "Ouvrir ›" : "Page à venir ›") + "</span></a>";
       }).join("") + "</section>";
   }
@@ -4100,7 +4100,7 @@ a.ev-pour:hover { text-decoration: underline; }
           '<div class="ligne"><span><b>' + esc(k.titre) + "</b>" + (k.vers ? " · " + k.vers + " beuyites" : "") + "</span>" +
           (peutModifier ? '<label class="field kh-kourel-choix">Ère<input type="text" list="eres-connues" data-kh-ere="' + esc(k.id) + '" value="' + esc(k.ere || "") + '" placeholder="Serigne Cissé" style="width:170px"></label>' : "") +
           (peutModifier ? '<label class="field kh-kourel-choix">Kourel<select data-kh-kourel="' + esc(k.id) + '">' +
-            [["", "Tous les membres"], ["k1", "Kourel 1"], ["k2", "Kourel 2"], ["k1k2", "Kourels 1 et 2"]].map(function (o) { return '<option value="' + o[0] + '"' + ((k.kourel || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
+            [["", "Tous les membres"], ["k1", "Kourel 1"], ["k2", "Kourel 2"], ["k1k2", "Kourel général"]].map(function (o) { return '<option value="' + o[0] + '"' + ((k.kourel || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
             "</select></label>" : "") +
           ((k.page || k.lien) ? '<a href="' + esc(pageKhassida(k)) + '"' + (k.page ? "" : ' target="_blank" rel="noopener"') + ">Ouvrir la page d’étude</a>" : "") + "</div></div>";
       }).join("") : '<div class="empty">Aucun khassida pour l’instant.</div>') + "</div>";
@@ -4110,7 +4110,7 @@ a.ev-pour:hover { text-decoration: underline; }
         '<label class="field" style="flex:1 1 160px">Titre en arabe (facultatif)<input type="text" id="k-ar" dir="rtl" lang="ar"></label>' +
         '<label class="field">Nombre de beuyites<input type="number" id="k-vers" min="1" style="width:100px"></label>' +
         champEre("k-ere", "", "") +
-        '<label class="field">Kourel<select id="k-kourel"><option value="">Tous les membres</option><option value="k1">Kourel 1</option><option value="k2">Kourel 2</option><option value="k1k2">Kourels 1 et 2</option></select></label>' +
+        '<label class="field">Kourel<select id="k-kourel"><option value="">Tous les membres</option><option value="k1">Kourel 1</option><option value="k2">Kourel 2</option><option value="k1k2">Kourel général</option></select></label>' +
         '<label class="field" style="flex:1 1 220px">Lien de la page (facultatif)<input type="url" id="k-lien" placeholder="https://claude.ai/artifact/…"></label>' +
         '<button class="btn primary" type="submit">Ajouter le khassida</button></form>';
     }
@@ -4539,7 +4539,7 @@ a.ev-pour:hover { text-decoration: underline; }
           .then(function (r) { return r.ok ? r.json() : r.json().then(function (j) { return Promise.reject(j); }); })
           .then(function () {
             remplForm = null; editRep = null;
-            toast(gen ? "C’est fait : répétition générale " + jourSansAn(rid.slice(0, 10)).toLowerCase() + ". Les deux kourels seront prévenus." : "C’est revenu au " + TYPES[rid.slice(11)] + ".");
+            toast(gen ? "C’est fait : répétition générale " + jourSansAn(rid.slice(0, 10)).toLowerCase() + ". Les membres seront prévenus." : "C’est revenu au " + TYPES[rid.slice(11)] + ".");
           }, function (e) { b.disabled = false; toast(e && e.message ? e.message : "Impossible pour le moment. Réessayez."); });
         return;
       }
@@ -8490,7 +8490,7 @@ a.ev-pour:hover { text-decoration: underline; }
     };
     return '<div class="dt-form"><div class="dt-tete"><b>Demander un Tari</b><button type="button" class="linkish" data-dt-fermer>Annuler</button></div>' +
       '<p class="muted">Sans attendre une répétition. Les membres choisis sont prévenus et l’enregistrent depuis Mon espace, comme un Tari demandé en répétition.</p>' +
-      '<div class="dt-champ"><span class="dt-lbl">Kourel</span>' + seg("dt-k", d.k, [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["rg", "Général"]]) + "</div>" +
+      '<div class="dt-champ"><span class="dt-lbl">Kourel</span>' + seg("dt-k", d.k, [["k1", "Kourel 1"], ["k2", "Kourel 2"], ["rg", "Kourel général"]]) + "</div>" +
       '<div class="dt-champ"><span class="dt-lbl">À qui</span>' + seg("dt-qui", d.qui, [["tous", "Tout le kourel · " + ms.length], ["choisis", "Certains" + (nCh ? " · " + nCh : "")]]) + "</div>" +
       (d.qui === "choisis" ? '<div class="tari-choix-liste">' + ms.map(function (m) {
         return '<button type="button" class="toggle" data-dt-membre="' + esc(m.id) + '" aria-pressed="' + !!d.choisis[m.id] + '">' + (d.choisis[m.id] ? "✓ " : "") + esc(m.nom) + "</button>";

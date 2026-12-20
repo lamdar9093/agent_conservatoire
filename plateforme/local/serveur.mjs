@@ -777,7 +777,7 @@ function annoncerRemplacement(kid, sorte, auteur) {
       const jour = new Date(date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
       const evt = sorte === "general" && pg.evenement ? await stock.lireDoc("evenementsDahira", pg.evenement) : null;
       const msg = sorte === "general"
-        ? { titre: "🔁 Kourel général à la place du " + NOMS_SEANCES[k], texte: jour + (pg.horaire ? ", " + pg.horaire : "") + " : les deux kourels répètent ensemble." + (evt && !evt.annule ? " Pour préparer : " + evt.titre + "." : "") }
+        ? { titre: "🔁 Kourel général à la place du " + NOMS_SEANCES[k], texte: jour + (pg.horaire ? ", " + pg.horaire : "") + " : répétition du Kourel général." + (evt && !evt.annule ? " Pour préparer : " + evt.titre + "." : "") }
         : { titre: "↩️ " + NOMS_SEANCES[k] + " comme prévu", texte: jour + " : finalement, c’est la répétition du " + NOMS_SEANCES[k] + " (pas le Kourel général)." };
       await notifs.notifier(dest, { ...msg, texte: msg.texte.slice(0, 180), url: "/#seances" });
     } catch (e) { console.error(e); }
