@@ -319,6 +319,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --or: #f5d787; --or-soft: #2f2814; } }
 :root[data-theme="dark"] { --or: #f5d787; --or-soft: #2f2814; }
 .prg-intro { padding: 4px 2px 0; }
+.rep-tete { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
 .prg-intro h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em; }
 .prg-intro p { margin: 4px 0 0; color: var(--ink-soft); font-size: 14.5px; max-width: 70ch; }
 .rep-prog { margin-top: 6px; }
@@ -2077,7 +2078,8 @@ a.ev-pour:hover { text-decoration: underline; }
     var repsTous = reps.filter(function (r) { return actif === "tout" || kS(r) === actif; });
     /* Les répétitions annulées ne prennent plus la place des prochaines : elles vont dans « Annulées », en bas. */
     var repsK = repsTous.filter(function (r) { return !progDe(r.id).annulee; }), repsAnn = repsTous.filter(function (r) { return progDe(r.id).annulee; });
-    html += '<section class="prg-intro"><h1>Répétitions</h1></section>' + aFaire +
+    /* « Demander un Tari » sans répétition : aussi ici, là où le Conservatoire pense au Tari (demande de l'utilisateur, 20 décembre 2026). */
+    html += '<section class="prg-intro rep-tete"><h1>Répétitions</h1>' + (peutSuivi && tarisApi ? '<a class="btn small ghost" href="#taris/demande">🎙️ Demander un Tari</a>' : "") + "</section>" + aFaire +
       '<span class="seg seg-full rep-onglets" role="group" aria-label="Répétitions">' +
         '<button type="button" data-rep-onglet="avenir" aria-pressed="' + (repOnglet === "avenir") + '">À venir' + (repsK.length ? " · " + repsK.length : "") + "</button>" +
         '<button type="button" data-rep-onglet="passees" aria-pressed="' + (repOnglet === "passees") + '">Séances passées</button></span>' +
@@ -4334,6 +4336,7 @@ a.ev-pour:hover { text-decoration: underline; }
     if (me) { vue = "evenements"; evVue = me[1] ? decodeURIComponent(me[1]) : null; return; }
     var ml = /^lectures(?:\/([^\/]+))?$/.exec(h);
     if (ml) { vue = "lectures"; lectureVue = ml[1] ? decodeURIComponent(ml[1]) : null; return; }
+    if (h === "taris/demande") { vue = "taris"; tarisFiltreKh = null; if (!demandeTari) demandeTari = nouvelleDemandeTari(); return; }
     var mq = /^taris(?:\/([^\/]+))?$/.exec(h);
     if (mq) { vue = "taris"; tarisFiltreKh = mq[1] ? decodeURIComponent(mq[1]) : null; return; }
     vue = ["seances", "bilan", "reglages", "moi", "khassidas", "dahira", "chartes", "messages"].indexOf(h) > -1 ? h : "seances";
@@ -8466,6 +8469,7 @@ a.ev-pour:hover { text-decoration: underline; }
      Enregistré comme une séance « tariSeul » (même échéance, mêmes règles de dahira, même notification), sans appel ni présences. */
   var demandeTari = null, dtAnnuler = null, dtEnvoi = false;
   var NOMS_K_TARI = { k1: "Kourel 1", k2: "Kourel 2", rg: "Kourel général" };
+  function nouvelleDemandeTari() { return { k: "k1", qui: "tous", choisis: {}, kh: "", tout: true, de: 1, a: 1, consigne: "" }; }
   function membresKourelTari(k) {
     return Object.keys(membres).map(function (id) { return membres[id]; })
       .filter(function (m) { return statutMembre(m) === "actif" && (k === "rg" ? (m.k1 || m.k2) : m[k]); }).sort(triNom);
@@ -8542,7 +8546,7 @@ a.ev-pour:hover { text-decoration: underline; }
   }
   function clicDemandeTari(b) {
     var d = b.dataset;
-    if (d.dtOuvrir !== undefined) { demandeTari = { k: "k1", qui: "tous", choisis: {}, kh: "", tout: true, de: 1, a: 1, consigne: "" }; afficher(); return true; }
+    if (d.dtOuvrir !== undefined) { demandeTari = nouvelleDemandeTari(); afficher(); return true; }
     if (!demandeTari && d.dtAnnuler === undefined && d.dtAnnulerOk === undefined) return false;
     if (d.dtFermer !== undefined) { demandeTari = null; afficher(); return true; }
     if (d.dtK) { demandeTari.k = d.dtK; demandeTari.choisis = {}; afficher(); return true; }
