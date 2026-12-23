@@ -1,0 +1,1663 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden] { display: none !important; } html, body { margin: 0; }#calage-status { display: none; } body.calage-ouvert #calage-status, body.en-calage #calage-status { display: block; } .calage-ouvrir { margin-top: 10px; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 12.5px; color: inherit; opacity: 0.6; text-decoration: underline; cursor: pointer; } .calage-ouvrir:hover { opacity: 1; }body.calage-admin-seul [data-action="calage"], body.calage-admin-seul [data-action="publier"], body.calage-admin-seul [data-action="copier"] { display: none !important; }
+</style>
+<title>Houqal boukâou (Huqqal-bukâ’u)</title>
+<link rel="icon" href="/marque/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/marque/favicon-96.png" sizes="96x96">
+<link rel="apple-touch-icon" href="/marque/apple-touch-icon.png">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;1,400&family=Harmattan:wght@500;700&display=swap">
+<style>
+/* Mise en page : une colonne de lecture. La frise des beuyites reste en haut, le lecteur audio en bas. */
+:root {
+  --paper: #f7f8f5;
+  --surface: #ffffff;
+  --ink: #151a18;
+  --ink-soft: #59615d;
+  --rule: #dfe2dc;
+  --accent: #0c5d60;
+  --accent-ink: #ffffff;
+  --accent-soft: #def0ee;
+  --warn: #8a5200;
+  --warn-soft: #fbf0dc;
+  --scan: #ffffff;
+  --scrim: rgba(14, 20, 18, 0.55);
+  --shadow: 0 1px 2px rgba(18, 28, 24, 0.06), 0 8px 28px rgba(18, 28, 24, 0.10);
+  --font-ar: "Harmattan", "Noto Naskh Arabic", "Geeza Pro", sans-serif;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-text: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --player-h: 140px;
+  --strip-h: 54px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1312;
+    --surface: #161b19;
+    --ink: #eaece7;
+    --ink-soft: #a2aaa6;
+    --rule: #29302d;
+    --accent: #6cc4bd;
+    --accent-ink: #0b1a14;
+    --accent-soft: #132f2f;
+    --warn: #efb65e;
+    --warn-soft: #33260f;
+    --scrim: rgba(0, 0, 0, 0.62);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.42);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1312;
+  --surface: #161b19;
+  --ink: #eaece7;
+  --ink-soft: #a2aaa6;
+  --rule: #29302d;
+  --accent: #6cc4bd;
+  --accent-ink: #0b1a14;
+  --accent-soft: #132f2f;
+  --warn: #efb65e;
+  --warn-soft: #33260f;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.42);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--strip-h) + 20px); }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 40;
+  background: var(--paper);
+}
+.wrap {
+  width: 100%;
+  max-width: 860px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--ink-soft); }
+[lang="ar"] { font-family: var(--font-ar); }
+.note [lang="ar"], .consignes [lang="ar"], .now-label [lang="ar"], .context [lang="ar"], .calage-next [lang="ar"] {
+  font-size: 1.32em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Frise de l'acrostiche */
+.strip {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 30;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.strip .wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--strip-h);
+  padding-block: 9px;
+}
+.strip-label {
+  font-size: 11.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.chips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  direction: rtl;
+  gap: 10px;
+}
+.chip-word {
+  display: flex;
+  gap: 3px;
+  flex: var(--n) 1 0;
+  min-width: 0;
+}
+.chip {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ar);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s, transform 0.25s;
+}
+.chip.chip-num { font-family: var(--font-ui, system-ui, sans-serif); font-size: 15px; font-weight: 600; }
+.chip.is-past { background: var(--accent-soft); border-color: transparent; }
+.chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  transform: translateY(-2px);
+}
+@media (max-width: 560px) {
+  .strip-label { display: none; }
+  .chips { gap: 6px; }
+  .chip-word { gap: 2px; }
+  .chip { height: 32px; font-size: 18px; border-radius: 5px; }
+}
+
+/* En-tête */
+.hero { padding-block: 26px 4px; display: grid; gap: 4px; }
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.ar-title {
+  margin: 2px 0 0;
+  font-family: var(--font-ar);
+  font-weight: 700;
+  font-size: clamp(42px, 9.5vw, 66px);
+  line-height: 1.55;
+  text-align: right;
+  text-wrap: balance;
+}
+.title-latin { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.title-fr { margin: 0; font-family: var(--font-text); font-style: italic; font-size: 17px; color: var(--ink-soft); }
+.facts {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.facts li + li::before { content: "·"; padding-inline: 10px; }
+.verify {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  font-size: 14px;
+}
+.verify strong { color: var(--warn); }
+.context {
+  margin-top: 18px;
+  padding-block: 14px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.section-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.context p { margin: 0; max-width: 65ch; font-family: var(--font-text); font-size: 16px; line-height: 1.7; }
+
+/* Réglages */
+.controls {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.seg-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.seg-group button {
+  border: 0;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.seg-group button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.toggles { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.toggle {
+  border: 1px solid var(--rule);
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.consignes {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.consignes ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.consignes .small { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+
+.calage {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  display: grid;
+  gap: 10px;
+}
+.calage p { margin: 0; font-size: 14px; max-width: 65ch; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 9px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: transparent; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.copy-box { display: grid; gap: 8px; }
+.copy-box textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Le poème */
+.poeme { display: grid; gap: 14px; padding-block: 22px 28px; }
+.card {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.card.is-active { border-color: var(--accent); box-shadow: var(--shadow); }
+.card.is-next { border-color: var(--accent); border-style: dashed; }
+.card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.letter {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-ar);
+  font-size: 21px;
+  line-height: 1;
+  transition: background-color 0.3s, color 0.3s;
+}
+.card.is-active .letter { background: var(--accent); color: var(--accent-ink); }
+.num { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.tag-doubt {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.head-actions { margin-left: auto; display: flex; gap: 6px; }
+.mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.mini svg { width: 13px; height: 13px; }
+/* Écouter, Boucle, Manuscrit : des icônes rondes (le nom est dans l'info-bulle et pour les lecteurs d'écran). */
+.head-actions .mini { width: 38px; height: 38px; padding: 0; justify-content: center; }
+.head-actions .mini svg { width: 17px; height: 17px; }
+/* Pause et flèches « 5 s » : sur le beuyite en cours seulement. Les flèches sont avant le bouton de lecture, qui ne bouge donc jamais sous le doigt. */
+.head-actions .play-seg.joue { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.card-head { min-height: 38px; }
+.head-actions .saut-seg { display: none; }
+.card.is-active .saut-seg { display: inline-flex; }
+.head-actions .saut-seg svg { width: 22px; height: 22px; }
+.saut-seg text, .saut text { font-family: var(--font-ui); }
+@media (max-width: 679px) {
+  .card.is-active .card-head { flex-wrap: nowrap; }
+  .card.is-active .num { min-width: 0; font-size: 11px; letter-spacing: 0.02em; line-height: 1.25; }
+  .head-actions { flex: none; gap: 4px; }
+  .head-actions .mini { width: 35px; height: 35px; }
+}
+body.no-calage .play-seg, body.no-calage .boucle-seg { display: none; }
+/* Houqal boukâou : une frise de 78 beuyites qui défile */
+.muted-note { font-size: 13.5px; color: var(--ink-soft); }
+.chips { overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip-word { flex: none; }
+.chip-word .chip { flex: none; min-width: 34px; padding: 0 5px; font-variant-numeric: tabular-nums; }
+/* Signaler une erreur dans un beuyite (plateforme du Conservatoire seulement) */
+.signal-lien { display: block; margin: 8px 0 0 auto; padding: 4px 2px; border: 0; background: transparent; color: var(--ink-soft); font: 500 12.5px var(--font-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+body.sans-signal .signal-lien { display: none; }
+.signal-form { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); font-family: var(--font-ui); }
+.signal-form b { font-size: 14px; }
+.signal-quoi { display: flex; flex-wrap: wrap; gap: 6px; }
+.signal-quoi .mini[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.signal-form textarea { width: 100%; min-height: 70px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: 15px var(--font-ui); box-sizing: border-box; resize: vertical; }
+.signal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.signal-actions .envoyer { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+/* Boucle d'un beuyite : bouton à côté de « Écouter », allumé tant que le beuyite se répète. */
+.mini.boucle-seg[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.card.en-boucle { border-color: var(--accent); }
+.ar {
+  margin-top: 10px;
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-ar);
+  font-size: clamp(27px, 6.2vw, 38px);
+  font-weight: 500;
+  line-height: 2.05;
+}
+.ar p { margin: 0; }
+.card[data-type="prose"] .ar { font-size: clamp(24px, 5.4vw, 31px); line-height: 2; }
+.card[data-type="prose"] .ar p + p { margin-top: 6px; }
+.card[data-type="vers"] .ar { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(12px, 4vw, 32px); }
+.card[data-type="vers"] .ar p { white-space: nowrap; min-width: 0; }
+.card[data-type="vers"] .ar p.wrap { white-space: normal; }
+.card[data-type="vers"] .ar.pile { grid-template-columns: 1fr; }
+.card[data-type="vers"] .ar p:last-child { text-align: left; }
+@media (max-width: 679px) {
+  .card { padding-inline: 10px; }
+  .card[data-type="vers"] .ar { font-size: clamp(30px, 8.6vw, 36px); line-height: 2; column-gap: 10px; }
+  .card[data-type="prose"] .ar { font-size: clamp(26px, 7vw, 31px); }
+}
+.ph { margin-top: 6px; font-size: 15px; font-weight: 500; line-height: 1.6; }
+.ph p { margin: 0; }
+.card[data-type="vers"] .ph p:last-child { padding-left: 1.4em; }
+.fr { margin: 10px 0 0; max-width: 65ch; font-family: var(--font-text); font-size: 15.5px; line-height: 1.65; color: var(--ink-soft); }
+.note {
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 13.5px;
+  line-height: 1.55;
+  max-width: 70ch;
+}
+.note b { font-weight: 600; }
+.note-doubt { background: var(--warn-soft); }
+.note-doubt b { color: var(--warn); }
+body.k1 .note-k2, body.k2 .note-k1 { display: none; }
+body.hide-ar .ar, body.hide-ph .ph, body.hide-fr .fr { display: none; }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+.progress span { display: block; width: 0; height: 100%; background: var(--accent); }
+.ar p, .ph p, .scene-ar p, .scene-ph p { transition: opacity 0.3s; }
+body.ecoute .card:not(.is-active) .ar p, body.ecoute .card:not(.is-active) .ph p { opacity: 0.38; }
+.card.is-active.h1 .ar p:nth-child(2), .card.is-active.h1 .ph p:nth-child(2),
+.card.is-active.h2 .ar p:nth-child(1), .card.is-active.h2 .ph p:nth-child(1),
+#scene-body.h1 .scene-ar p:nth-child(2), #scene-body.h1 .scene-ph p:nth-child(2),
+#scene-body.h2 .scene-ar p:nth-child(1), #scene-body.h2 .scene-ph p:nth-child(1) { opacity: 0.38; }
+
+.foot {
+  padding-block: 18px calc(var(--player-h) + 28px);
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.foot p { margin: 0 0 6px; max-width: 70ch; }
+
+/* Lecteur */
+.player {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--surface);
+  border-top: 1px solid var(--rule);
+  box-shadow: var(--shadow);
+}
+.player .wrap { padding-block: 10px 12px; display: grid; gap: 8px; }
+.player-row { display: flex; align-items: center; gap: 12px; }
+.play {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.play svg { width: 20px; height: 20px; }
+.saut { width: 38px; height: 38px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+.saut svg { width: 27px; height: 27px; }
+body.en-calage .saut, body.en-calage .saut-seg { display: none !important; }
+.now { flex: 1; min-width: 0; display: grid; }
+.now-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
+.now-time { font-size: 12.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.tools { display: flex; gap: 6px; }
+.tool {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tool svg { width: 18px; height: 18px; }
+.tool[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+#seek { width: 100%; margin: 0; accent-color: var(--accent); }
+@media (max-width: 430px) {
+  .player-row { gap: 8px; }
+  .tools { gap: 4px; }
+  .tool { min-width: 34px; height: 34px; padding: 0 6px; }
+  .play { width: 42px; height: 42px; }
+}
+/* Téléphone : le titre et le temps passent au-dessus des boutons. */
+@media (max-width: 520px) {
+  .player-row { flex-wrap: wrap; row-gap: 4px; }
+  .now { order: -1; flex: 1 0 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .now-label { min-width: 0; }
+  .now-time { flex: none; }
+  .tools { margin-left: auto; }
+}
+.calage-panel {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.calage-kicker { font-size: 11.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); }
+.calage-next { font-size: 14px; }
+.calage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.calage-actions .btn.primary { flex: 1 1 180px; }
+
+/* Mode scène */
+.scene {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--player-h);
+  z-index: 34;
+  overflow-y: auto;
+  background: var(--paper);
+  padding: calc(env(safe-area-inset-top, 0px) + 60px) max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.scene-close { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(16px, env(safe-area-inset-right, 0px)); }
+.scene-body { display: grid; justify-items: center; gap: 14px; max-width: 900px; animation: rise 0.45s ease both; }
+.scene-label { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); }
+.scene-letter { font-family: var(--font-ar); font-size: 60px; line-height: 1.1; color: var(--accent); }
+.scene-ar { direction: rtl; font-family: var(--font-ar); font-size: clamp(30px, 6.4vw, 60px); line-height: 1.9; }
+.scene-ar.prose { font-size: clamp(22px, 4vw, 34px); }
+.scene-ar p { margin: 0; }
+.scene-ph { font-size: clamp(16px, 2.6vw, 22px); font-weight: 500; }
+.scene-ph p { margin: 0; }
+.scene-fr { margin: 0; max-width: 52ch; font-family: var(--font-text); font-style: italic; font-size: clamp(15px, 2.2vw, 19px); color: var(--ink-soft); }
+@keyframes rise { from { opacity: 0.35; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Manuscrit */
+dialog.ms {
+  width: min(94vw, 720px);
+  max-width: 94vw;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+dialog.ms::backdrop { background: var(--scrim); }
+.ms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+.ms-head p { margin: 0; font-weight: 600; font-size: 14px; }
+.ms-body { max-height: 76vh; overflow: auto; background: var(--scan); }
+.ms-body img { display: block; width: 100%; height: auto; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--player-h) + 12px);
+  z-index: 50;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(92vw, 520px);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+
+<nav class="strip" aria-label="Frise : un bouton par beuyite">
+  <div class="wrap">
+    <span class="strip-label">Beuyites</span>
+    <div class="chips" id="chips"></div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <p class="eyebrow">Khassida de Cheikh Ahmadou Bamba · Conservatoire du Dahira MBTE</p>
+  <h1 class="ar-title" lang="ar" dir="rtl">حُقَّ الْبُكَاءُ</h1>
+  <p class="title-latin">Houqal boukâou · Huqqal-bukâ’u</p>
+  <p class="title-fr">« Il est juste de pleurer… »</p>
+  <ul class="facts">
+    <li>78 beuyites</li>
+    <li>mètre basît</li>
+    <li>rime en -âti</li>
+    <li>audio 16 min 53</li>
+    <li>ère Serigne Gassama</li>
+  </ul>
+  <section class="context" aria-labelledby="ctx-title">
+    <h2 class="section-title" id="ctx-title">Contexte</h2>
+    <p>Le Cheikh pleure la disparition des maîtres de la voie : leurs veilles, leur renoncement, leur amour de Dieu. Il décrit ensuite leur chemin : les quatre piliers (le silence, la faim, la veille, la retraite), les dix exigences de la voie et les qualités des maîtres qui éduquent les disciples. Il termine par une longue prière sur le Prophète, sa Famille et ses Compagnons.</p>
+    <p class="muted-note">Texte transcrit d’après une édition vocalisée, comparée au manuscrit du Conservatoire (16 pages).</p>
+  </section>
+  <section class="controls" aria-label="Réglages d’affichage">
+    <div class="seg-group" role="group" aria-label="Consignes du Kourel" hidden>
+      <button type="button" id="btn-k1" aria-pressed="true">Kourel 1</button>
+      <button type="button" id="btn-k2" aria-pressed="false">Kourel 2</button>
+    </div>
+    <div class="toggles" role="group" aria-label="Afficher">
+      <button type="button" class="toggle" id="t-ar" aria-pressed="true">Arabe</button>
+      <button type="button" class="toggle" id="t-ph" aria-pressed="true">Phonétique</button>
+      <button type="button" class="toggle" id="t-fr" aria-pressed="true">Traduction</button>
+    </div>
+  </section>
+  <section class="consignes" id="consignes" aria-live="polite"></section>
+  <section class="calage" id="calage-status"></section>
+</header>
+
+<main class="poeme wrap" id="poeme" aria-label="Texte du khassida"></main>
+
+<footer class="foot wrap">
+  <p>Cellule Conservatoire du Dahira Mafatihul Bichri Touba Estrie.</p>
+  <button type="button" class="calage-ouvrir" id="calage-ouvrir" hidden>Réglage du calage texte et audio</button>
+</footer>
+
+<div class="scene" id="scene-view" hidden>
+  <button type="button" class="btn scene-close" id="scene-close">Fermer</button>
+  <div id="scene-body"></div>
+</div>
+
+<dialog class="ms" id="ms" aria-labelledby="ms-cap">
+  <div class="ms-head">
+    <p id="ms-cap">Manuscrit</p>
+    <button type="button" class="btn" id="ms-close">Fermer</button>
+  </div>
+  <div class="ms-body"><img id="ms-img" alt=""></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<div class="player" id="player">
+  <div class="wrap">
+    <div class="calage-panel" id="calage-panel" hidden>
+      <span class="calage-kicker">Calage en cours</span>
+      <span class="calage-next" id="calage-next"></span>
+      <div class="calage-actions">
+        <button type="button" class="btn primary" id="mark">Le passage commence</button>
+        <button type="button" class="btn" id="skip">Pas chanté</button>
+        <button type="button" class="btn" id="undo">Annuler</button>
+        <button type="button" class="btn ghost" id="stop">Terminer ici</button>
+      </div>
+    </div>
+    <div class="player-row">
+      <button type="button" class="saut" data-saut="-5" aria-label="Reculer de 5 secondes" title="Reculer de 5 secondes"></button>
+      <button type="button" class="play" id="play" aria-label="Lire"></button>
+      <button type="button" class="saut" data-saut="5" aria-label="Avancer de 5 secondes" title="Avancer de 5 secondes"></button>
+      <div class="now">
+        <span class="now-label" id="now-label">Audio de référence</span>
+        <span class="now-time" id="now-time">0:00 / 16:53</span>
+      </div>
+      <div class="tools">
+        <button type="button" class="tool" id="speed" aria-label="Vitesse de lecture">1×</button>
+        <button type="button" class="tool" id="loop" aria-pressed="false" aria-label="Répéter le beuyite en cours"></button>
+        <button type="button" class="tool" id="follow" aria-pressed="true" aria-label="Faire défiler le texte avec l’audio"></button>
+        <button type="button" class="tool" id="scene" aria-pressed="false" aria-label="Mode plein écran pour la répétition"></button>
+      </div>
+    </div>
+    <input type="range" id="seek" min="0" max="1013.41" step="0.1" value="0" aria-label="Position dans l’audio">
+  </div>
+  <audio id="audio" src="audio/houqal.m4a" preload="metadata"></audio>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var DUREE = 1013.41;
+  /* Durée d'une reprise d'un beuyite (deux hémistiches d'environ 6 s). */
+  var REP_S = 12;
+  /* Respirations du chant repérées dans l'enregistrement (une par hémistiche, toutes les 6 s environ). */
+  var CYCLES = [0, 5.95, 12.15, 18.5, 24.5, 30.65, 36.8, 43.35, 49.35, 55.75, 61.85, 68.45, 74.25, 80.65, 86.55, 92.75, 98.7, 104.85, 110.9, 116.9, 122.9, 128.9, 134.95, 140.95, 146.9, 153.2, 159.1, 165.4, 171.45, 177.9, 183.75, 190, 195.9, 202.1, 207.95, 213.85, 219.75, 225.8, 231.7, 237.65, 243.6, 249.65, 255.4, 261.4, 267.25, 273.15, 279.1, 285.05, 291, 297.1, 302.75, 308.75, 314.65, 320.7, 326.6, 332.5, 338.45, 344.7, 350.55, 356.85, 362.55, 368.8, 374.6, 380.8, 386.5, 392.4, 398.2, 404.05, 409.95, 415.8, 421.45, 427.55, 432.95, 438.85, 444.7, 450.65, 456.6, 462.8, 468.55, 474.8, 480.6, 486.9, 492.5, 498.3, 504.05, 509.85, 515.6, 521.55, 527.4, 533.3, 539.25, 545.75, 551.9, 558.15, 563.9, 570.15, 575.95, 582, 587.75, 593.9, 599.6, 605.95, 611.35, 617.2, 623.05, 628.9, 634.75, 640.65, 646.5, 652.4, 658.3, 664.1, 670, 675.8, 681.65, 687.55, 693.5, 699.6, 705.35, 711.45, 717.3, 723.45, 729.1, 735, 740.95, 747.05, 752.75, 758.6, 764.3, 770.15, 775.85, 781.6, 787.3, 793, 798.7, 804.45, 810.2, 816, 821.7, 827.4, 833.1, 838.9, 844.6, 850.35, 856.1, 861.1, 867.65, 873.35, 879.1, 884.9, 890.7, 897.35, 903.15, 909.25, 914.95, 920.95, 926.65, 932.75, 938.35, 944.35, 950.05, 956.1, 961.7, 967.6, 973.2, 979, 984.65, 990.45, 996.2, 1002, 1013.41];
+  var AR = function (s) { return '<span lang="ar" dir="rtl">' + s + "</span>"; };
+
+  var SEGMENTS = [
+    {"id":"ouverture","type":"prose","titre":"Ouverture","page":1,"ar":["بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ وَصَلَّى اللَّهُ عَلَى سَيِّدِنَا مُحَمَّدٍ وَآلِهِ وَصَحْبِهِ وَسَلَّمَ تَسْلِيمًا","إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ وَنِيَّتِي التَّبَرُّكُ بِالسَّادَاتِ"],"ph":["Bismillâhir-rahmânir-rahîm, wa sallallâhou ’alâ sayyidinâ Mouhammadin wa âlihî wa sahbihî wa sallama taslîmâ","Innamal-a’mâlou bin-niyyâti, wa niyyatit-tabarroukou bis-sâdâti"],"fr":"Au nom de Dieu, le Tout Miséricordieux, le Très Miséricordieux. Que Dieu prie sur notre maître Mouhammad, sa Famille et ses Compagnons, et leur accorde un salut parfait. « Les actes ne valent que par les intentions » : mon intention est de rechercher la bénédiction des maîtres.","deroule":"non chantée ; le kourel commence directement par le beuyite 1."},
+    {"id":"v1","type":"vers","n":1,"page":1,"ar":["حُقَّ الْبُكَاءُ عَلَى سَادَاتٍ اَمْوَاتِ","تَبْكِي الْأَرَاضِي عَلَيْهِمْ كَالسَّمَاوَاتِ"],"ph":["Houqqal-boukâ’ou ’alâ sâdâtin amwâti","Tabkil-arâdî ’alayhim kas-samâwâti"],"fr":"Il est juste de pleurer des maîtres disparus : la terre les pleure, tout comme les cieux.","deroule":"chanté trois fois : le dieuwrigne lance seul le premier hémistiche, le kourel répond avec le second, puis tout le kourel reprend le beuyite deux fois."},
+    {"id":"v2","type":"vers","n":2,"page":1,"ar":["أَبْكِي عَلَيْهِمْ وَأَرْجُو فِي الْبُكَاءِ غَدًا","رِضْوَانَ مَنْ فِيهِ غَابُوا بِالْحَلَاوَاتِ"],"ph":["Abkî ’alayhim wa’ardjoû fil-boukâ’i ghadan","Ridwâna man fîhi ghâboû bil-halâwâti"],"fr":"Je les pleure, et par ces larmes j’espère obtenir demain l’agrément de Celui en qui ils se sont effacés, goûtant Ses douceurs."},
+    {"id":"v3","type":"vers","n":3,"page":2,"ar":["يَا لَهْفَ نَفْسِي عَلَى فَقْدِ الْأَكَابِرِ مَنْ","غَابُوا لِرَبٍّ دَعَاهُمْ لِلْعُلُوَّاتِ"],"ph":["Yâ lahfa nafsî ’alâ faqdil-akâbiri man","Ghâboû lirabbin da’âhoum lil-’oulouwwâti"],"fr":"Quelle peine pour mon âme d’avoir perdu les grands, partis vers un Seigneur qui les a appelés aux hauteurs."},
+    {"id":"v4","type":"vers","n":4,"page":2,"ar":["تَبْكِي اللَّيَالِي عَلَيْهِمْ وَالشُّهُورُ مَعًا","مِثْلَ الْعَشِيِّ بِوَجْدٍ وَالْغُدُوَّاتِ"],"ph":["Tabkil-layâlî ’alayhim wach-chouhoûrou ma’an","Mithlal-’achiyyi biwadjdin wal-ghoudouwwâti"],"fr":"Les nuits les pleurent, et les mois avec elles, comme les soirs, pleins d’émotion, et les matins."},
+    {"id":"v5","type":"vers","n":5,"page":2,"ar":["كَانُوا عِبَادًا بِطَاعَاتٍ لِرَبِّهِمُ","وَكَانَ جَلَّ لَهُمْ رَبًّا بِمِنَّاتِ"],"ph":["Kânoû ’ibâdan bitâ’âtin lirabbihimou","Wakâna djalla lahoum rabban biminnâti"],"fr":"Ils étaient des serviteurs obéissants envers leur Seigneur, et Lui, le Majestueux, était pour eux un Seigneur aux bienfaits nombreux."},
+    {"id":"v6","type":"vers","n":6,"page":2,"ar":["كَانُوا يَعُدُّونَ تَرْكَ الْوِرْدِ مَعْ شِبَعٍ","مِنَ الْحَلَالِ مِنَ اَسْبَابِ الْمُصِيبَاتِ"],"ph":["Kânoû ya’ouddoûna tarkal-wirdi ma’ chiba’in","Minal-halâli mina asbâbil-mousîbâti"],"fr":"Ils comptaient parmi les causes de malheur l’abandon de leur wird, et le fait de se rassasier, même de licite."},
+    {"id":"v7","type":"vers","n":7,"page":2,"ar":["كَانُوا إِذَا اللَّيْلُ أَرْخَى السِّتْرَ ذَا حَلَكٍ","قَامُوا سِرَاعًا لِإِحْيَاءِ الدُّجُنَّاتِ"],"ph":["Kânoû idhal-laylou arkhas-sitra dhâ halakin","Qâmoû sirâ’an li’ihyâ’id-doudjounnâti"],"fr":"Quand la nuit laissait tomber son voile épais et sombre, ils se levaient vite pour veiller dans les ténèbres."},
+    {"id":"v8","type":"vers","n":8,"page":3,"ar":["بَاعُوا فُضُولًا بِذِكْرِ اللَّهِ خَالِقِهِمْ","فَالنَّوْمَ فِي اللَّيْلِ بَاعُوا بِالْمُنَاجَاةِ"],"ph":["Bâ’oû foudoûlan bidhikrillâhi khâliqihim","Fan-nawma fil-layli bâ’oû bil-mounâdjâti"],"fr":"Ils ont échangé le superflu contre le rappel de Dieu, leur Créateur, et le sommeil de la nuit contre l’entretien intime avec Lui."},
+    {"id":"v9","type":"vers","n":9,"page":3,"ar":["تَجْفُو الْمَضَاجِعَ فِي لَيْلٍ جُنُوبُهُمُ","نَاسِينَ سَلْمَى وَلَيْلَى بِالْبُشَارَاتِ"],"ph":["Tadjfoul-madâdji’a fî laylin djounoûbouhoumou","Nâsîna salmâ walaylâ bil-bouchârâti"],"fr":"La nuit, leurs flancs se détachent de leurs couches ; ils oublient Salmâ et Laylâ, comblés par les bonnes nouvelles divines."},
+    {"id":"v10","type":"vers","n":10,"page":3,"ar":["فَحَيْثُمَا بَرَزَتْ لَيْلَى بِبَهْجَتِهَا","عَنْهَا تَوَلَّوْا إِلَى الْمَوْلَى بِطَاعَاتِ"],"ph":["Fahaythoumâ barazat laylâ bibahdjatihâ","’Anhâ tawallaw ilal-mawlâ bitâ’âti"],"fr":"Partout où Laylâ paraissait dans son éclat, ils s’en détournaient vers le Maître, par l’obéissance."},
+    {"id":"v11","type":"vers","n":11,"page":3,"ar":["يَنْسَوْنَ لَيْلَى وَسُعْدَى فِي قِيَامِهِمُ","مُسْتَأْنِسِينَ بِأَذْكَارٍ وَآيَاتِ"],"ph":["Yansawna laylâ wasou’dâ fî qiyâmihimou","Mousta’nisîna bi’adhkârin wa’âyâti"],"fr":"Ils oublient Laylâ et Sou’dâ pendant leurs veilles de prière, et trouvent leur intimité dans les invocations et les versets."},
+    {"id":"v12","type":"vers","n":12,"page":3,"ar":["حَدِيثُهُمْ ذِكْرُ مُغْنٍ نَافِعٍ صَمَدٍ","لَا ذِكْرُ هِنْدٍ وَلُبْنَى فِي الْمَقَالَاتِ"],"ph":["Hadîthouhoum dhikrou moughnin nâfi’in samadin","Lâ dhikrou hindin waloubnâ fil-maqâlâti"],"fr":"Leur conversation : le rappel de Celui qui enrichit, l’Utile, l’Absolu ; non l’évocation de Hind ou de Loubnâ dans leurs propos."},
+    {"id":"v13","type":"vers","n":13,"page":4,"ar":["قَوْمٌ بِأَسْلِحَةٍ أَعْدَاءَهُمْ قَهَرُوا","حَتَّى عَلَوْا بِالْمَزَايَا وَالْكَرَامَاتِ"],"ph":["Qawmoun bi’aslihatin a’dâ’ahoum qaharoû","Hattâ ’alaw bil-mazâyâ wal-karâmâti"],"fr":"Des gens qui ont vaincu leurs ennemis avec leurs armes, jusqu’à s’élever par les mérites et les prodiges."},
+    {"id":"v14","type":"vers","n":14,"page":4,"ar":["أَرْكَانُ بَيْتِ جَمِيعِ الْقَوْمِ أَرْبَعَةٌ","بِهَا يُؤَسَّسُ بُنْيَانُ الْوِلَايَاتِ"],"ph":["Arkânou bayti djamî’il-qawmi arba’atoun","Bihâ you’assasou bounyânoul-wilâyâti"],"fr":"La demeure de tous ces gens repose sur quatre piliers ; sur eux s’édifie la sainteté."},
+    {"id":"v15","type":"vers","n":15,"page":4,"ar":["صُمْتٌ وَجُوعٌ طَوِيلٌ بَعْدَهُ سَهَرٌ","وَعُزْلَةٌ عَنْ شُيُوخٍ بِالْإِشَارَاتِ"],"ph":["Soumtoun wadjoû’oun tawîloun ba’dahou saharoun","Wa’ouzlatoun ’an chouyoûkhin bil-ichârâti"],"fr":"Le silence, la faim, puis une longue veille, et la retraite, selon les indications des maîtres."},
+    {"id":"v16","type":"vers","n":16,"page":4,"ar":["قَوْمٌ طَرِيقَتُهُمْ تَكْفِي الْمُرِيدَ أَذًى","مِنَ الْمَرِيدِ وَأَنْوَاعَ الْغُرُورَاتِ"],"ph":["Qawmoun tarîqatouhoum takfil-mourîda adhan","Minal-marîdi wa’anwâ’al-ghouroûrâti"],"fr":"Des gens dont la voie protège le disciple du mal que fait le rebelle, et de toutes sortes d’illusions."},
+    {"id":"v17","type":"vers","n":17,"page":4,"ar":["طَرِيقُهُمْ قَصْدُ وَجْهِ اللَّهِ دُونَ هَوًى","مَعَ الْأُصُولِ الَّتِي تَنْفِي الرُّعُونَاتِ"],"ph":["Tarîqouhoum qasdou wadjhillâhi doûna hawan","Ma’al-ousoûlillatî tanfir-rou’oûnâti"],"fr":"Leur voie : rechercher la Face de Dieu, sans passion, avec les principes qui chassent les frivolités de l’âme."},
+    {"id":"v18","type":"vers","n":18,"page":5,"ar":["مِنْ تَوْبَةٍ قُدِّمَتْ خَوْفٍ رَجَا مَعَهُ","إِكْثَارُ حُزْنٍ دَوَامًا بِالْقَنَاعَاتِ"],"ph":["Min tawbatin qouddimat khawfin radjâ ma’ahou","Ikthârou houznin dawâman bil-qanâ’âti"],"fr":"À savoir : un repentir placé en premier, la crainte, et avec elle l’espérance, une tristesse pieuse abondante, et toujours le contentement."},
+    {"id":"v19","type":"vers","n":19,"page":5,"ar":["وَالزُّهْدُ فِي كُلِّ فَانٍ بَعْدَهُ وَرَعٌ","مَعَ التَّوَكُّلِ صَبْرٌ كُلَّ سَاعَاتِ"],"ph":["Waz-zouhdou fî koulli fânin ba’dahou wara’oun","Ma’at-tawakkouli sabroun koulla sâ’âti"],"fr":"Le renoncement à tout ce qui passe, puis le scrupule, avec la confiance en Dieu, et la patience à toute heure."},
+    {"id":"v20","type":"vers","n":20,"page":5,"ar":["جِهَادُ نَفْسٍ وَشُكْرٌ بِالْقَضَاءِ رِضًى","تَرْكُ الْتِفَاتٍ إِلَى حَالِ الْبَرِيَّاتِ"],"ph":["Djihâdou nafsin wachoukroun bil-qadâ’i ridan","Tarkoul-tifâtin ilâ hâlil-bariyyâti"],"fr":"La lutte contre l’âme, la gratitude, l’agrément du décret divin, et ne plus se tourner vers l’état des créatures."},
+    {"id":"v21","type":"vers","n":21,"page":5,"ar":["طَرِيقُهُمْ عَشْرَةً جَاءَتْ لَوَازِمُهَا","لَا بُدَّ مِنْهَا لِأَرْبَابِ الْإِرَادَاتِ"],"ph":["Tarîqouhoum ’achratan djâ’at lawâzimouhâ","Lâ boudda minhâ li’arbâbil-irâdâti"],"fr":"Leur voie a dix exigences, indispensables à ceux qui aspirent à Dieu."},
+    {"id":"v22","type":"vers","n":22,"page":5,"ar":["فَمَقْصَدٌ وَهْوَ مَا يُفْضِي إِلَى سَفَرٍ","مِنْهَا دَلِيلٌ كَشَيْخٍ ذِي فُتُوحَاتِ"],"ph":["Famaqsadoun wahwa mâ youfdî ilâ safarin","Minhâ dalîloun kachaykhin dhî foutoûhâti"],"fr":"Le but : c’est ce qui mène au voyage. Parmi elles, le guide : un maître qui a reçu les ouvertures spirituelles."},
+    {"id":"v23","type":"vers","n":23,"page":6,"ar":["وَالزَّادُ وَهْوَ التُّقَى مِنْهَا سِلَاحُهُمُ","وَهْوَ الْوُضُوءُ الَّذِي يَنْفِي النَّجَاسَاتِ"],"ph":["Waz-zâdou wahwat-touqâ minhâ silâhouhoumou","Wahwal-woudoû’oulladhî yanfin-nadjâsâti"],"fr":"La provision : c’est la piété. Parmi elles, leur arme : l’ablution, qui chasse les impuretés."},
+    {"id":"v24","type":"vers","n":24,"page":6,"ar":["مِنْهَا السِّرَاجُ بِذِكْرِ اللَّهِ جَلَّ عَلَا","مِنْهَا الْمَطَايَا بِهِمَّاتٍ عَلِيَّاتِ"],"ph":["Minhas-sirâdjou bidhikrillâhi djalla ’alâ","Minhal-matâyâ bihimmâtin ’aliyyâti"],"fr":"Parmi elles, la lampe : le rappel de Dieu, Majestueux et Très-Haut. Parmi elles, les montures : les hautes aspirations."},
+    {"id":"v25","type":"vers","n":25,"page":6,"ar":["مِنْهَا الْعُكَازُ بِعَجْزٍ وَالْحِزَامُ لَدَى","أَهْلِ الطَّرِيقَةِ حَزْمٌ بِالْحَقِيقَاتِ"],"ph":["Minhal-’oukâzou bi’adjzin wal-hizâmou ladâ","Ahlit-tarîqati hazmoun bil-haqîqâti"],"fr":"Parmi elles, le bâton : la conscience de son impuissance. Et la ceinture, chez les gens de la voie, c’est la fermeté dans les vérités."},
+    {"id":"v26","type":"vers","n":26,"page":6,"ar":["وَمِنْ لَوَازِمِهَا مِنْهَاجُهَا أَبَدًا","وَهْيَ الشَّرِيعَةُ فِي بَدْءٍ وَغَايَاتِ"],"ph":["Wamin lawâzimihâ minhâdjouhâ abadan","Wahyach-charî’atou fî bad’in waghâyâti"],"fr":"Parmi ses exigences, son chemin, toujours : c’est la Charia, au début comme à la fin."},
+    {"id":"v27","type":"vers","n":27,"page":6,"ar":["وَرُفْقَةٌ وَهْيَ إِخْوَانٌ لَهُمْ هِمَمٌ","مَعَ الْوَفَاءِ بِصِدْقٍ فِي الْأُخُوَّاتِ"],"ph":["Waroufqatoun wahya ikhwânoun lahoum himamoun","Ma’al-wafâ’i bisidqin fil-oukhouwwâti"],"fr":"Et la compagnie : ce sont des frères aux hautes aspirations, fidèles et sincères dans la fraternité."},
+    {"id":"v28","type":"vers","n":28,"page":7,"ar":["وَالْكُلُّ مِنْ جُمْلَةِ السَّادَاتِ ذُو رُتَبٍ","يَكْفِي الْمُرِيدَ مَرِيدًا ذَا غَوَايَاتِ"],"ph":["Wal-koullou min djoumlatis-sâdâti dhoû routabin","Yakfil-mourîda marîdan dhâ ghawâyâti"],"fr":"Tous sont des maîtres de haut rang ; chacun protège le disciple du rebelle plein d’égarements."},
+    {"id":"v29","type":"vers","n":29,"page":7,"ar":["كُلٌّ مِنَ الْقَوْمِ شَيْخٌ عَالِمٌ وَرِعٌ","مِنْهُمْ مُرَبٍّ بِأَذْكَارٍ وَحَالَاتِ"],"ph":["Koulloun minal-qawmi chaykhoun ’âlimoun wari’oun","Minhoum mourabbin bi’adhkârin wahâlâti"],"fr":"Chacun de ces gens est un maître savant et scrupuleux. Certains éduquent par les invocations et les états spirituels."},
+    {"id":"v30","type":"vers","n":30,"page":7,"ar":["مِنْهُمْ مُرَقٍّ بِحَالٍ وَحْدَهَا أَبَدًا","مِنْهُمْ مُرَبٍّ مُرَقٍّ بِالْإِشَارَاتِ"],"ph":["Minhoum mouraqqin bihâlin wahdahâ abadan","Minhoum mourabbin mouraqqin bil-ichârâti"],"fr":"Certains élèvent par l’état spirituel seul, toujours ; d’autres éduquent et élèvent par les allusions."},
+    {"id":"v31","type":"vers","n":31,"page":7,"ar":["كُلٌّ خَبِيرٌ بِأَدْوَاءِ الْقُلُوبِ مَعًا","يَكْفِي الْمُرِيدِينَ أَنْوَاعَ الشَّقَاوَاتِ"],"ph":["Koulloun khabîroun bi’adwâ’il-qouloûbi ma’an","Yakfil-mourîdîna anwâ’ach-chaqâwâti"],"fr":"Chacun connaît toutes les maladies des cœurs, et préserve les disciples de toutes sortes de malheurs."},
+    {"id":"v32","type":"vers","n":32,"page":7,"ar":["كُلٌّ كَرِيمٌ تَقِيٌّ ذُو هُدًى وَسَخَا","يُمْضِي النَّصِيحَةَ فِي كُلِّ الْبَرِيَّاتِ"],"ph":["Koulloun karîmoun taqiyyoun dhoû houdan wasakhâ","Youmdin-nasîhata fî koullil-bariyyâti"],"fr":"Chacun est noble, pieux, guidé et généreux ; il donne le bon conseil à toutes les créatures."},
+    {"id":"v33","type":"vers","n":33,"page":8,"ar":["يَمْحُو بِتَقْوَى حُظُوظَ النَّفْسِ جُمْلَتَهَا","يَعِي عُلُومًا مِنَ الْمَوْلَى سَنِيَّاتِ"],"ph":["Yamhoû bitaqwâ houzoûzan-nafsi djoumlatahâ","Ya’î ’ouloûman minal-mawlâ saniyyâti"],"fr":"Par la piété, il efface tous les penchants de l’âme ; il reçoit du Maître de hautes sciences.","deroule":"chanté deux fois dans cet enregistrement."},
+    {"id":"v34","type":"vers","n":34,"page":8,"ar":["يُبْدِي طَرِيقَةَ أَهْلِ اللَّهِ وَاضِحَةً","لِلْمُهْتَدِينَ جَمِيعًا بِالْفُيُوضَاتِ"],"ph":["Youbdî tarîqata ahlillâhi wâdihatan","Lil-mouhtadîna djamî’an bil-fouyoûdâti"],"fr":"Il montre clairement la voie des gens de Dieu à tous ceux qui cherchent la guidance, par les grâces qui se déversent."},
+    {"id":"v35","type":"vers","n":35,"page":8,"ar":["كُلٌّ لَهُ هِمَّةٌ يَرْقَى بِهَا أَبَدًا","إِلَى عَزِيزٍ مُعِزٍّ بِالْفُتُوحَاتِ"],"ph":["Koulloun lahou himmatoun yarqâ bihâ abadan","Ilâ ’azîzin mou’izzin bil-foutoûhâti"],"fr":"Chacun a une aspiration qui le fait monter toujours vers le Puissant, qui donne la puissance par les ouvertures."},
+    {"id":"v36","type":"vers","n":36,"page":8,"ar":["يَرَى الْخَفَايَا بِعَيْنِ الْقَلْبِ ظَاهِرَةً","كَمَا يُشَاهِدُ مَا تَحْتَ الْأَكِنَّاتِ"],"ph":["Yaral-khafâyâ bi’aynil-qalbi zâhiratan","Kamâ youchâhidou mâ tahtal-akinnâti"],"fr":"Il voit les choses cachées avec l’œil du cœur, comme si elles étaient apparentes, comme on voit ce qui est sous les voiles."},
+    {"id":"v37","type":"vers","n":37,"page":8,"ar":["يَحْوِي ضِيَاءً كَضَوْءِ الشَّمْسِ حَيْثُ نَحَا","يَحْظَى بِهَا كُلُّ شَخْصٍ ذِي اسْتِنَارَاتِ"],"ph":["Yahwî diyâ’an kadaw’ich-chamsi haythou nahâ","Yahzâ bihâ koullou chakhsin dhis-tinârâti"],"fr":"Il porte une lumière comme celle du soleil, où qu’il aille ; tous ceux qui cherchent la lumière en reçoivent leur part."},
+    {"id":"v38","type":"vers","n":38,"page":9,"ar":["يَغِيبُ عَنْ كُلِّ كَوْنٍ لِلْمُكَوِّنِ ذَا","نُورٍ عَظِيمٍ وَسِرٍّ مِنْ غُيُوبَاتِ"],"ph":["Yaghîbou ’an koulli kawnin lil-moukawwini dhâ","Noûrin ’azîmin wasirrin min ghouyoûbâti"],"fr":"Il s’absente de toute créature pour le Créateur ; il a une immense lumière et un secret venu des mystères."},
+    {"id":"v39","type":"vers","n":39,"page":9,"ar":["يَمْحُو عَنِ الْقَلْبِ رَيْنًا قَدْ يُدَنِّسُهُ","مَحْوَ الْمُغَسِّلِ عَنْ ثَوْبِ النَّجَاسَاتِ"],"ph":["Yamhoû ’anil-qalbi raynan qad youdannisouhou","Mahwal-moughassili ’an thawbin-nadjâsâti"],"fr":"Il efface du cœur la rouille qui peut le salir, comme celui qui lave ôte l’impureté du vêtement."},
+    {"id":"v40","type":"vers","n":40,"page":9,"ar":["أُوْلَئِكَ الْقَوْمُ لَا يَشْقَى جَلِيسُهُمُ","إِذْ يُكْسِبُونَ الْمُرِيدِينَ السَّعَادَاتِ"],"ph":["Oulâ’ikal-qawmou lâ yachqâ djalîsouhoumou","Idh youksiboûnal-mourîdînas-sa’âdâti"],"fr":"Ces gens-là : celui qui s’assoit avec eux n’est jamais malheureux, car ils font gagner aux disciples les bonheurs."},
+    {"id":"v41","type":"vers","n":41,"page":9,"ar":["طُوبَى لِعَبْدٍ مُرِيدٍ صَادِقٍ لَهُمُ","بِخِدْمَةٍ أَوْ بِحُبٍّ أَوْ هَدِيَّاتِ"],"ph":["Toûbâ li’abdin mourîdin sâdiqin lahoumou","Bikhidmatin aw bihoubbin aw hadiyyâti"],"fr":"Heureux le serviteur, disciple sincère envers eux, par le service, l’amour ou les présents !","deroule":"chanté trois fois ; à la troisième, le kourel élève la voix."},
+    {"id":"v42","type":"vers","n":42,"page":9,"ar":["نَالُوا بِقَفْوِ الرَّسُولِ الْمُصْطَفَى رُتَبًا","صَلَّى عَلَيْهِ الَّذِي يُعْطِي الْمَزِيَّاتِ"],"ph":["Nâloû biqafwir-rasoûlil-moustafâ routaban","Sallâ ’alayhilladhî you’til-maziyyâti"],"fr":"Ils ont obtenu des rangs en suivant le Messager, l’Élu ; que prie sur lui Celui qui donne les faveurs."},
+    {"id":"v43","type":"vers","n":43,"page":10,"ar":["نَالُوا بِقَفْوِ الَّذِي جَاءَ الْأَمِينُ بِهِ","عَلَيْهِ مِنْهُ صَلَاتِي كُلَّ سَاعَاتِ"],"ph":["Nâloû biqafwilladhî djâ’al-amînou bihi","’Alayhi minhou salâtî koulla sâ’âti"],"fr":"Ils ont obtenu, en suivant celui à qui le Fidèle (Gabriel) a apporté la révélation (sur lui ma prière à toute heure),"},
+    {"id":"v44","type":"vers","n":44,"page":10,"ar":["مِنَ الْمَنَاقِبِ مَا لَا يَحْتَوِي قَلَمٌ","وَلَا لِسَانٌ بِخَطٍّ أَوْ حِكَايَاتِ"],"ph":["Minal-manâqibi mâ lâ yahtawî qalamoun","Walâ lisânoun bikhattin aw hikâyâti"],"fr":"des mérites qu’aucune plume ne peut contenir, ni aucune langue, par l’écrit ou le récit."},
+    {"id":"v45","type":"vers","n":45,"page":10,"ar":["مِنْهَا التَّبَحُّرُ فِي عِلْمِ الشَّرِيعَةِ مَعْ","عِلْمِ الْحَقِيقَةِ مِنْ قَبْلِ الرِّيَاضَاتِ"],"ph":["Minhat-tabahhourou fî ’ilmich-charî’ati ma’","’Ilmil-haqîqati min qablir-riyâdâti"],"fr":"Parmi ces qualités : la profondeur dans la science de la Charia, avec la science de la Réalité, avant les exercices spirituels."},
+    {"id":"v46","type":"vers","n":46,"page":10,"ar":["إِذِ ارْتِيَاضٌ مَعَ الْإِرْشَادِ قَبْلَهُمَا","مِنْ جَالِبَاتِ غُرُورٍ مَعْ شَقَاوَاتِ"],"ph":["Idhirtiyâdoun ma’al-irchâdi qablahoumâ","Min djâlibâti ghouroûrin ma’ chaqâwâti"],"fr":"Car les exercices spirituels et la direction des autres, avant ces deux sciences, attirent l’illusion et le malheur."},
+    {"id":"v47","type":"vers","n":47,"page":10,"ar":["مِنْهَا التَّوَقُّفُ عَنْ قَوْلٍ وَعَنْ عَمَلٍ","حَتَّى يَرَوْهُ صَحِيحًا بِالشَّهَادَاتِ"],"ph":["Minhat-tawaqqoufou ’an qawlin wa’an ’amalin","Hattâ yarawhou sahîhan bich-chahâdâti"],"fr":"Parmi elles : s’abstenir de parler et d’agir jusqu’à le voir juste, preuves à l’appui."},
+    {"id":"v48","type":"vers","n":48,"page":11,"ar":["مِنْهَا تَلَازُمُ خَوْفِ اللَّهِ مَالِكِهِمْ","حَالَ الْبِدَايَاتِ مَعْ حَالِ النِّهَايَاتِ"],"ph":["Minhâ talâzoumou khawfillâhi mâlikihim","Hâlal-bidâyâti ma’ hâlin-nihâyâti"],"fr":"Parmi elles : la crainte constante de Dieu, leur Maître, au début de la voie comme à son terme."},
+    {"id":"v49","type":"vers","n":49,"page":11,"ar":["إِذْ فِي الْبِدَايَاتِ خَوْفُ الذَّنْبِ يَزْجُرُهُمْ","وَفِي النِّهَايَاتِ إِجْلَالُ الْجَلَالَاتِ"],"ph":["Idh fil-bidâyâti khawfoudh-dhanbi yazdjourouhoum","Wafin-nihâyâti idjlâloul-djalâlâti"],"fr":"Car au début, la crainte du péché les retient ; au terme, c’est la vénération de Sa Majesté."},
+    {"id":"v50","type":"vers","n":50,"page":11,"ar":["مِنْهَا تَلَازُمُ هَضْمِ النَّفْسِ دُونَ رِيَا","مِنْ كَوْنِهَا ذَاتَ مَكْرٍ وَالْخِيَانَاتِ"],"ph":["Minhâ talâzoumou hadmin-nafsi doûna riyâ","Min kawnihâ dhâta makrin wal-khiyânâti"],"fr":"Parmi elles : rabaisser sans cesse son âme, sans ostentation, car elle est pleine de ruse et de trahisons."},
+    {"id":"v51","type":"vers","n":51,"page":11,"ar":["يَرَوْنَ أَنْفُسَهُمْ دُونَ الْوَرَى أَبَدًا","وَأَنَّهُمْ لَمْ يَلِيقُوا بِالْكَرَامَاتِ"],"ph":["Yarawna anfousahoum doûnal-warâ abadan","Wa’annahoum lam yalîqoû bil-karâmâti"],"fr":"Ils se voient toujours au-dessous de toutes les créatures, et indignes des prodiges,"},
+    {"id":"v52","type":"vers","n":52,"page":11,"ar":["وَأَنَّهُمْ أَفْسَقُ الْفُسَّاقِ كُلِّهِمُ","وَأَنَّهُمْ لَمْ يَلِيقُوا بِالْإِجَابَاتِ"],"ph":["Wa’annahoum afsaqoul-foussâqi koullihimou","Wa’annahoum lam yalîqoû bil-idjâbâti"],"fr":"et les plus pécheurs de tous les pécheurs, et indignes d’être exaucés."},
+    {"id":"v53","type":"vers","n":53,"page":12,"ar":["مِنْهَا تَلَازُمُ صَبْرٍ لِلْإِلَهِ عَلَى","جَوْرِ الْعُصَاةِ جَمِيعًا وَالْمُصِيبَاتِ"],"ph":["Minhâ talâzoumou sabrin lil-ilâhi ’alâ","Djawril-’ousâti djamî’an wal-mousîbâti"],"fr":"Parmi elles : la patience constante, pour Dieu, face à l’injustice de tous les pécheurs et face aux malheurs."},
+    {"id":"v54","type":"vers","n":54,"page":12,"ar":["كَانُوا إِذَا نَابَهُمْ مِنْ نَحْوِهِمْ ضَرَرٌ","تَابُوا إِلَى اللَّهِ مِنْ كُثْرِ الْخَطِيئَاتِ"],"ph":["Kânoû idhâ nâbahoum min nahwihim dararoun","Tâboû ilallâhi min kouthril-khatî’âti"],"fr":"Quand quelqu’un leur faisait du tort, ils se repentaient auprès de Dieu de leurs nombreuses fautes."},
+    {"id":"v55","type":"vers","n":55,"page":12,"ar":["وَمِنْ مَنَاقِبِهِمْ رِضْوَانُ رَبِّهِمُ","عَلَيْهِمُ الدَّهْرَ حُزْنٌ كُلَّ سَاعَاتِ"],"ph":["Wamin manâqibihim ridwânou rabbihimou","’Alayhimoud-dahra houznoun koulla sâ’âti"],"fr":"Parmi leurs mérites : l’agrément de leur Seigneur sur eux, et une tristesse pieuse en tout temps, à toute heure."},
+    {"id":"v56","type":"vers","n":56,"page":12,"ar":["وَمِنْ سَجَايَاهُمُ خَوْفُ النِّفَاقِ بَدَا","خَوْفَ الْفُضُوحَاتِ فِي هَوْلِ الْقِيَامَاتِ"],"ph":["Wamin sadjâyâhoumou khawfoun-nifâqi badâ","Khawfal-foudoûhâti fî hawlil-qiyâmâti"],"fr":"Parmi leurs traits : la crainte de l’hypocrisie, visible chez eux, la crainte d’être couverts de honte dans les terreurs de la Résurrection."},
+    {"id":"v57","type":"vers","n":57,"page":12,"ar":["مِنْهَا التَّوَاضُعُ لِلْقَهَّارِ مَالِكِهِمْ","وَالصِّدْقُ وَالزُّهْدُ مَعْ تَطْهِيرِ آفَاتِ"],"ph":["Minhat-tawâdou’ou lil-qahhâri mâlikihim","Was-sidqou waz-zouhdou ma’ tathîri âfâti"],"fr":"Parmi elles : l’humilité devant le Dominateur, leur Maître, la sincérité, le renoncement, et la purification des défauts."},
+    {"id":"v58","type":"vers","n":58,"page":13,"ar":["مِنْهَا الْتِجَاءٌ إِلَى الرَّحْمَانِ فِي أَبَدٍ","جَلْبًا وَدَفْعًا بِإِنْهَاءِ الشِّكَايَاتِ"],"ph":["Minhal-tidjâ’oun ilar-rahmâni fî abadin","Djalban wadaf’an bi’inhâ’ich-chikâyâti"],"fr":"Parmi elles : le recours au Tout Miséricordieux, toujours, pour obtenir un bien ou écarter un mal, en Lui confiant toutes leurs plaintes."},
+    {"id":"v59","type":"vers","n":59,"page":13,"ar":["الْعِلْمُ سِيمَتُهُمْ وَالْحِلْمُ دَيْدَنُهُمْ","دُونَ الدَّعَاوِي وَإِنْكَارِ الْمَقَامَاتِ"],"ph":["Al-’ilmou sîmatouhoum wal-hilmou daydanouhoum","Doûnad-da’âwî wa’inkâril-maqâmâti"],"fr":"La science est leur marque, la douceur leur habitude, sans prétentions, et en niant leurs propres rangs."},
+    {"id":"v60","type":"vers","n":60,"page":13,"ar":["آهِ عَلَى فَقْدِ سَادَاتٍ طَرِيقَتُهُمْ","طَرِيقَةُ الْمُصْطَفَى خَيْرِ الْبَرِيَّاتِ"],"ph":["Âhi ’alâ faqdi sâdâtin tarîqatouhoum","Tarîqatoul-moustafâ khayril-bariyyâti"],"fr":"Hélas, la perte de maîtres dont la voie est celle de l’Élu, le meilleur des créatures !"},
+    {"id":"v61","type":"vers","n":61,"page":13,"ar":["صَلَّى عَلَيْهِ مَعَ التَّسْلِيمِ مُرْسِلُهُ","بِالْآلِ وَالصَّحْبِ مَنْ فَازُوا بِجَنَّاتِ"],"ph":["Sallâ ’alayhi ma’at-taslîmi moursilouhou","Bil-âli was-sahbi man fâzoû bidjannâti"],"fr":"Que prie sur lui et le salue Celui qui l’a envoyé, ainsi que sur la Famille et les Compagnons, qui ont gagné les Jardins."},
+    {"id":"v62","type":"vers","n":62,"page":13,"ar":["صَلَّى عَلَيْهِ مَعَ التَّسْلِيمِ بَاعِثُهُ","أَزْكَى صَلَاةٍ بِهَا نُكْفَى الْغُرُورَاتِ"],"ph":["Sallâ ’alayhi ma’at-taslîmi bâ’ithouhou","Azkâ salâtin bihâ noukfal-ghouroûrâti"],"fr":"Que prie sur lui et le salue Celui qui l’a suscité, de la plus pure prière, par laquelle nous sommes préservés des illusions."},
+    {"id":"v63","type":"vers","n":63,"page":14,"ar":["صَلَّى عَلَيْهِ مَعَ التَّسْلِيمِ خَالِقُهُ","بِالْآلِ وَالصَّحْبِ مَنْ حَازُوا الْعَطِيَّاتِ"],"ph":["Sallâ ’alayhi ma’at-taslîmi khâliqouhou","Bil-âli was-sahbi man hâzoul-’atiyyâti"],"fr":"Que prie sur lui et le salue son Créateur, ainsi que sur la Famille et les Compagnons, qui ont obtenu les dons."},
+    {"id":"v64","type":"vers","n":64,"page":14,"ar":["صَلَّى عَلَيْهِ مَعَ التَّسْلِيمِ مَالِكُهُ","أَزْكَى صَلَاةٍ بِهَا نَحْوِي الْفُتُوحَاتِ"],"ph":["Sallâ ’alayhi ma’at-taslîmi mâlikouhou","Azkâ salâtin bihâ nahwil-foutoûhâti"],"fr":"Que prie sur lui et le salue son Maître, de la plus pure prière, par laquelle nous recevons les ouvertures."},
+    {"id":"v65","type":"vers","n":65,"page":14,"ar":["صَلَّى عَلَيْهِ مَعَ التَّسْلِيمِ رَازِقُهُ","بِالْآلِ وَالصَّحْبِ مَنْ دَانُوا بِطَاعَاتِ"],"ph":["Sallâ ’alayhi ma’at-taslîmi râziqouhou","Bil-âli was-sahbi man dânoû bitâ’âti"],"fr":"Que prie sur lui et le salue Celui qui le pourvoit, ainsi que sur la Famille et les Compagnons, qui ont vécu dans l’obéissance."},
+    {"id":"v66","type":"vers","n":66,"page":14,"ar":["صَلَّى عَلَيْهِ مَعَ التَّسْلِيمِ مُكْرِمُهُ","أَزْكَى صَلَاةٍ بِهَا نَحْوِي الْكَرَامَاتِ"],"ph":["Sallâ ’alayhi ma’at-taslîmi moukrimouhou","Azkâ salâtin bihâ nahwil-karâmâti"],"fr":"Que prie sur lui et le salue Celui qui l’honore, de la plus pure prière, par laquelle nous recevons les prodiges."},
+    {"id":"v67","type":"vers","n":67,"page":14,"ar":["صَلَّى عَلَيْهِ بِتَسْلِيمٍ مُسَوِّدُهُ","بِالْآلِ وَالصَّحْبِ مَنْ نَالُوا الْعِنَايَاتِ"],"ph":["Sallâ ’alayhi bitaslîmin mousawwidouhou","Bil-âli was-sahbi man nâloul-’inâyâti"],"fr":"Que prie sur lui et le salue Celui qui l’a fait seigneur, ainsi que sur la Famille et les Compagnons, qui ont reçu la sollicitude divine."},
+    {"id":"v68","type":"vers","n":68,"page":15,"ar":["صَلَّى عَلَيْهِ بِتَسْلِيمٍ مُشَرِّفُهُ","أَزْكَى صَلَاةٍ بِهَا نَحْوِي الْكُشُوفَاتِ"],"ph":["Sallâ ’alayhi bitaslîmin moucharrifouhou","Azkâ salâtin bihâ nahwil-kouchoûfâti"],"fr":"Que prie sur lui et le salue Celui qui l’a ennobli, de la plus pure prière, par laquelle nous recevons les dévoilements."},
+    {"id":"v69","type":"vers","n":69,"page":15,"ar":["صَلَّى وَسَلَّمَ مَنْ فِي الْجَهْرِ قَدَّمَهُ","عَلَيْهِ بِالْآلِ تَعْدَادَ الْخَلِيقَاتِ"],"ph":["Sallâ wasallama man fil-djahri qaddamahou","’Alayhi bil-âli ta’dâdal-khalîqâti"],"fr":"Que prie sur lui et le salue Celui qui l’a placé en tête, ouvertement, ainsi que sur la Famille, autant de fois qu’il y a de créatures."},
+    {"id":"v70","type":"vers","n":70,"page":15,"ar":["صَلَّى عَلَيْهِ مَعَ التَّسْلِيمِ رَافِعُهُ","أَزْكَى صَلَاةٍ بِهَا نَحْوِي ارْتِفَاعَاتِ"],"ph":["Sallâ ’alayhi ma’at-taslîmi râfi’ouhou","Azkâ salâtin bihâ nahwir-tifâ’âti"],"fr":"Que prie sur lui et le salue Celui qui l’a élevé, de la plus pure prière, par laquelle nous recevons des élévations."},
+    {"id":"v71","type":"vers","n":71,"page":15,"ar":["آهِ عَلَى فَقْدِ سَادَاتِي الَّذِينَ مَضَوْا","بِمَا مَضَوْا مِنْ ذَخِيرَاتٍ عَجِيبَاتِ"],"ph":["Âhi ’alâ faqdi sâdâtilladhîna madaw","Bimâ madaw min dhakhîrâtin ’adjîbâti"],"fr":"Hélas, la perte de mes maîtres qui sont partis, avec les trésors merveilleux qu’ils ont emportés !"},
+    {"id":"v72","type":"vers","n":72,"page":15,"ar":["عَلَى الْمُقَدَّمِ فِي الدَّارَيْنِ قُدْوَتِهِمْ","صَلَاةُ رَاضٍ دَعَاهُمْ لِلْمُلَاقَاةِ"],"ph":["’Alal-mouqaddami fid-dârayni qoudwatihim","Salâtou râdin da’âhoum lil-moulâqâti"],"fr":"Sur celui qui est placé en tête dans les deux demeures, leur modèle : la prière d’un Seigneur satisfait, qui les a appelés à Sa rencontre."},
+    {"id":"v73","type":"vers","n":73,"page":15,"ar":["عَلَى الْحَبِيبِ ابْنِ عَبْدِ اللَّهِ سَيِّدِنَا","صَلَاةُ كَافٍ كَفَاهُمْ كُلَّ غُمَّاتِ"],"ph":["’Alal-habîbibni ’abdillâhi sayyidinâ","Salâtou kâfin kafâhoum koulla ghoummâti"],"fr":"Sur le Bien-Aimé, fils de ’Abdallâh, notre maître : la prière de Celui qui suffit, qui les a délivrés de toute affliction."},
+    {"id":"v74","type":"vers","n":74,"page":16,"ar":["عَلَى الْمُشَفَّعِ يَوْمَ الْحَشْرِ فِي الْكُرَمَا","صَلَاةُ شَافٍ شَفَاهُمْ مِنْ دَسِيسَاتِ"],"ph":["’Alal-mouchaffa’i yawmal-hachri fil-kouramâ","Salâtou châfin chafâhoum min dasîsâti"],"fr":"Sur l’Intercesseur exaucé au jour du Rassemblement, parmi les nobles : la prière de Celui qui guérit, qui les a guéris des maux cachés."},
+    {"id":"v75","type":"vers","n":75,"page":16,"ar":["عَلَى الَّذِي فَضْلُهُ لَا يَنْتَهِي أَبَدًا","صَلَاةُ هَادٍ هَدَاهُمْ لِاسْتِقَامَاتِ"],"ph":["’Alalladhî fadlouhou lâ yantahî abadan","Salâtou hâdin hadâhoum lis-tiqâmâti"],"fr":"Sur celui dont le mérite ne finit jamais : la prière du Guide, qui les a guidés vers la droiture."},
+    {"id":"v76","type":"vers","n":76,"page":16,"ar":["عَلَى الْمُكَرَّمِ خَيْرِ الْخَلْقِ كُلِّهِمُ","صَلَاةُ مُغْنٍ جَزَاهُمْ خَيْرَ خَيْرَاتِ"],"ph":["’Alal-moukarrami khayril-khalqi koullihimou","Salâtou moughnin djazâhoum khayra khayrâti"],"fr":"Sur l’honoré, le meilleur de toutes les créatures : la prière de Celui qui enrichit, qui leur a donné le meilleur des biens."},
+    {"id":"v77","type":"vers","n":77,"page":16,"ar":["عَلَيْهِ أَبْقَى صَلَاةٍ بِالسَّلَامِ مَعًا","فِي آلِهِ الْغُرِّ طُرًّا كُلَّ أَوْقَاتِ"],"ph":["’Alayhi abqâ salâtin bis-salâmi ma’an","Fî âlihil-ghourri tourran koulla awqâti"],"fr":"Sur lui la prière la plus durable, avec le salut, ainsi que sur toute sa Famille illustre, en tout temps."},
+    {"id":"v78","type":"vers","n":78,"page":17,"ar":["عَلَى الصَّحَابَةِ وَالسَّادَاتِ كُلِّهِمُ","رِضْوَانُ رَبِّ الْأَرَاضِي وَالسَّمَاوَاتِ"],"ph":["’Alas-sahâbati was-sâdâti koullihimou","Ridwânou rabbil-arâdî was-samâwâti"],"fr":"Sur les Compagnons et sur tous les maîtres : l’agrément du Seigneur des terres et des cieux.","deroule":"chanté trois fois, jusqu’à la fin de l’enregistrement."}
+  ];
+
+  /* Frise numérotée : les lettres sont réservées aux acrostiches (Wadieuhtou), où elles forment un verset. */
+  var PAGES = {"1": "Ouverture et beuyites 1 à 2", "2": "Beuyites 3 à 7", "3": "Beuyites 8 à 12", "4": "Beuyites 13 à 17", "5": "Beuyites 18 à 22", "6": "Beuyites 23 à 27", "7": "Beuyites 28 à 32", "8": "Beuyites 33 à 37", "9": "Beuyites 38 à 42", "10": "Beuyites 43 à 47", "11": "Beuyites 48 à 52", "12": "Beuyites 53 à 57", "13": "Beuyites 58 à 62", "14": "Beuyites 63 à 67", "15": "Beuyites 68 à 73", "16": "Beuyites 74 à 77"};
+  var GROUPES = [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [11, 12, 13, 14, 15, 16, 17, 18, 19, 20], [21, 22, 23, 24, 25, 26, 27, 28, 29, 30], [31, 32, 33, 34, 35, 36, 37, 38, 39, 40], [41, 42, 43, 44, 45, 46, 47, 48, 49, 50], [51, 52, 53, 54, 55, 56, 57, 58, 59, 60], [61, 62, 63, 64, 65, 66, 67, 68, 69, 70], [71, 72, 73, 74, 75, 76, 77, 78]];
+  /* Plus de consignes Kourel 1 / Kourel 2 sur les pages des khassidas (demande de l'utilisateur, décembre 2026). */
+  var CONSIGNES = {};
+  var ICON = {
+    ms: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>',
+    /* Flèche ronde avec le nombre de secondes : reculer (vers la gauche), avancer (la même, retournée). */
+    recul: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8 5H12a8 8 0 1 1-8 8"/><path d="M11.6 2.2L8.8 5l2.8 2.8"/></g><text x="12" y="16.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">5</text></svg>',
+    avance: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="matrix(-1 0 0 1 24 0)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8 5H12a8 8 0 1 1-8 8"/><path d="M11.6 2.2L8.8 5l2.8 2.8"/></g><text x="12" y="16.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">5</text></svg>',
+    loop: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/></svg>',
+    follow: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg>',
+    scene: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>'
+  };
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+  };
+  function fmt(t, precis) {
+    if (!isFinite(t) || t < 0) t = 0;
+    var m = Math.floor(t / 60);
+    var s = t - m * 60;
+    var ss = precis ? s.toFixed(1) : String(Math.floor(s));
+    if (s < 10) ss = "0" + ss;
+    return m + ":" + ss;
+  }
+  function nom(s) { return s.type === "vers" ? "Beuyite " + s.n : s.titre; }
+  function byId(id) { for (var i = 0; i < SEGMENTS.length; i++) if (SEGMENTS[i].id === id) return SEGMENTS[i]; return null; }
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var audio = $("#audio");
+  var prefs = store.get("houqal-prefs", {});
+  var state = {
+    kourel: "k1",
+    ar: prefs.ar !== false, ph: prefs.ph !== false, fr: prefs.fr !== false,
+    speed: [1, 0.75, 0.5].indexOf(prefs.speed) > -1 ? prefs.speed : 1,
+    follow: prefs.follow !== false,
+    loop: false, temps: {}, demi: {}, mode: null, decalage: 0, majLe: null, source: null, pendingSave: false,
+    calage: null, scene: false
+  };
+  var ordre = [];
+  var activeId = null;
+  var lastUserScroll = 0;
+  var rafId = 0;
+  var lastLbl = "";
+
+  function savePrefs() {
+    store.set("houqal-prefs", { kourel: state.kourel, ar: state.ar, ph: state.ph, fr: state.fr, speed: state.speed, follow: state.follow });
+  }
+
+  /* ---------- Rendu ---------- */
+  function cardHTML(s) {
+    var vers = s.type === "vers";
+    var ar = s.ar.map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("");
+    var ph = s.ph.map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("");
+    return '<article class="card" id="' + s.id + '" data-type="' + (vers ? "vers" : "prose") + '">' +
+      '<header class="card-head">' +
+        (vers && s.lettre ? '<span class="letter" lang="ar" aria-hidden="true">' + esc(s.lettre) + "</span>" : "") +
+        '<span class="num">' + esc(nom(s)) + "</span>" +
+        '<span class="head-actions">' +
+          '<button type="button" class="mini saut-seg" data-saut="-5" aria-label="Reculer de 5 secondes" title="Reculer de 5 secondes">' + ICON.recul + "</button>" +
+          '<button type="button" class="mini saut-seg" data-saut="5" aria-label="Avancer de 5 secondes" title="Avancer de 5 secondes">' + ICON.avance + "</button>" +
+          '<button type="button" class="mini play-seg" data-play="' + s.id + '" aria-label="Écouter : ' + esc(nom(s)) + '" title="Écouter ce beuyite">' + ICON.play + "</button>" +
+          '<button type="button" class="mini boucle-seg" data-boucle="' + s.id + '" aria-pressed="false" aria-label="Écouter en boucle : ' + esc(nom(s)) + '" title="Écouter ce beuyite en boucle">' + ICON.loop + "</button>" +
+          '<button type="button" class="mini" data-page="' + s.page + '" aria-label="Voir le manuscrit : ' + esc(PAGES[s.page]) + '" title="Voir le manuscrit">' + ICON.ms + "</button>" +
+        "</span>" +
+      "</header>" +
+      '<div class="ar" lang="ar" dir="rtl">' + ar + "</div>" +
+      '<div class="ph" lang="ar-Latn">' + ph + "</div>" +
+      '<p class="fr">' + esc(s.fr) + "</p>" +
+      '<button type="button" class="signal-lien" data-signaler="' + s.id + '">Signaler une erreur</button>' +
+      '<div class="progress" aria-hidden="true"><span></span></div>' +
+    "</article>";
+  }
+
+  function render() {
+    $("#poeme").innerHTML = SEGMENTS.map(cardHTML).join("");
+    $("#chips").innerHTML = GROUPES.map(function (g) {
+      return '<span class="chip-word" style="--n:' + g.length + '">' + g.map(function (n) {
+        var s = SEGMENTS.filter(function (x) { return x.n === n; })[0];
+        return '<button type="button" class="chip chip-num" data-chip="' + s.id + '" aria-label="Beuyite ' + n + '">' + n + "</button>";
+      }).join("") + "</span>";
+    }).join("");
+    $("#loop").innerHTML = ICON.loop;
+    document.querySelector('.player [data-saut="-5"]').innerHTML = ICON.recul;
+    document.querySelector('.player [data-saut="5"]').innerHTML = ICON.avance;
+    $("#follow").innerHTML = ICON.follow;
+    $("#scene").innerHTML = ICON.scene;
+  }
+
+  function applyView() {
+    var b = document.body;
+    b.classList.toggle("k1", state.kourel === "k1");
+    b.classList.toggle("k2", state.kourel === "k2");
+    b.classList.toggle("hide-ar", !state.ar);
+    b.classList.toggle("hide-ph", !state.ph);
+    b.classList.toggle("hide-fr", !state.fr);
+    $("#btn-k1").setAttribute("aria-pressed", String(state.kourel === "k1"));
+    $("#btn-k2").setAttribute("aria-pressed", String(state.kourel === "k2"));
+    $("#t-ar").setAttribute("aria-pressed", String(state.ar));
+    $("#t-ph").setAttribute("aria-pressed", String(state.ph));
+    $("#t-fr").setAttribute("aria-pressed", String(state.fr));
+    $("#follow").setAttribute("aria-pressed", String(state.follow));
+    majBoucle();
+    $("#speed").textContent = state.speed === 1 ? "1×" : String(state.speed).replace(".", ",") + "×";
+    audio.playbackRate = state.speed;
+    var c = CONSIGNES[state.kourel];
+    $("#consignes").hidden = !c;
+    if (c) $("#consignes").innerHTML = '<h2 class="section-title">' + esc(c.titre) + "</h2><ul>" +
+      c.items.map(function (i) { return "<li>" + i + "</li>"; }).join("") +
+      "</ul>";
+    if (state.scene) renderScene();
+  }
+
+  /* ---------- Calage : temps de début de chaque passage ---------- */
+  function recompute() {
+    ordre = SEGMENTS.filter(function (s) { return typeof state.temps[s.id] === "number"; })
+      .map(function (s) { return { id: s.id, t: state.temps[s.id] }; })
+      .sort(function (a, b) { return a.t - b.t; });
+    state.demi = {};
+    ordre.forEach(function (o, i) {
+      var s = byId(o.id);
+      if (!s || s.type !== "vers") return;
+      var a = o.t, b = i + 1 < ordre.length ? ordre[i + 1].t : DUREE, mid = (a + b) / 2, best = null;
+      CYCLES.forEach(function (c) {
+        if (c > a + 2 && c < b - 2 && (best === null || Math.abs(c - mid) < Math.abs(best - mid))) best = c;
+      });
+      state.demi[s.id] = best === null ? mid : best;
+    });
+    document.body.classList.toggle("no-calage", ordre.length === 0);
+  }
+  /* Calage automatique : un beuyite par bloc de deux respirations (environ 12 s). Dans cet enregistrement,
+     le beuyite 1 est chanté trois fois (0:00 à 0:37 : le dieuwrigne lance seul le premier hémistiche, le kourel répond,
+     puis deux reprises), le beuyite 33 deux fois, « Tôbâ li’abdin » (beuyite 41) trois fois (8:36 à 9:12, la troisième
+     en voix élevée) et le dernier beuyite trois fois, jusqu'à la fin. */
+  var REPRISES = { 1: 3, 33: 2, 41: 3, 78: 3 };
+  function autoTemps(dec) {
+    var u = [];
+    for (var i = 0; i + 1 < CYCLES.length; i += 2) u.push(CYCLES[i]);
+    var t = {}, idx = 0;
+    SEGMENTS.forEach(function (s) {
+      if (s.type !== "vers") { t[s.id] = null; return; }
+      var j = s.n === 1 ? 0 : idx + dec;
+      t[s.id] = j >= 0 && j < u.length ? u[j] : null;
+      idx += REPRISES[s.n] || 1;
+    });
+    return t;
+  }
+  function cycleIndex(t) {
+    var i = 0;
+    while (i + 1 < CYCLES.length && CYCLES[i + 1] <= t + 0.05) i++;
+    return i;
+  }
+  function snap(t) {
+    var best = t, ecart = 1.5;
+    CYCLES.forEach(function (c) { var d = Math.abs(c - t); if (d < ecart) { ecart = d; best = c; } });
+    return best;
+  }
+  function segmentAt(t) {
+    var cur = null;
+    for (var i = 0; i < ordre.length; i++) { if (ordre[i].t <= t + 0.05) cur = ordre[i]; else break; }
+    return cur;
+  }
+  function bounds(id) {
+    for (var i = 0; i < ordre.length; i++) {
+      if (ordre[i].id === id) {
+        return { start: ordre[i].t, end: i + 1 < ordre.length ? ordre[i + 1].t : (audio.duration || DUREE) };
+      }
+    }
+    return null;
+  }
+
+  function renderCalageStatus() {
+    var el = $("#calage-status");
+    var n = ordre.length;
+    if (state.calage) {
+      el.innerHTML = "<p><b>Calage en cours.</b> Touchez « Beuyite suivant », dans le lecteur en bas, quand le kourel passe à un nouveau beuyite. Ignorez les reprises du même beuyite.</p>";
+      return;
+    }
+    var html;
+    if (n === 0) {
+      html = "<p><b>Le texte n’est pas encore calé sur l’audio.</b> Une seule écoute suffit, une fois pour tous. Le beuyite 1 est placé d’office au début. Touchez ensuite « Beuyite suivant » uniquement quand le kourel passe à un nouveau beuyite, pas à chaque reprise : 77 appuis en tout. Chaque appui se cale tout seul sur la respiration du kourel la plus proche.</p>" +
+        '<div class="row"><button type="button" class="btn primary" data-action="calage">Caler le texte sur l’audio</button></div>';
+      el.innerHTML = html;
+      return;
+    }
+    if (state.mode === "auto") {
+      html = "<p><b>Le texte suit le chant en temps réel.</b> Le beuyite 1 est chanté trois fois (le dieuwrigne lance, le kourel répond, puis deux reprises), puis un beuyite toutes les 12 secondes environ ; « Tôbâ li’abdin » (beuyite 41) et le dernier beuyite sont aussi chantés trois fois. Le demi-beuyite chanté s’éclaire. Si les beuyites arrivent décalés, corrigez d’un beuyite.</p>" +
+        '<div class="row"><button type="button" class="btn" data-action="tot">Le texte est en retard d’un beuyite</button>' +
+        '<button type="button" class="btn" data-action="tard">Le texte est en avance d’un beuyite</button>' +
+        '<button type="button" class="btn ghost" data-action="calage">Caler à la main</button></div>';
+    } else if (state.pendingSave) {
+      html = "<p><b>Calage terminé : " + n + " passages.</b> Il n’est enregistré que sur cet appareil.</p>" +
+        '<div class="row"><button type="button" class="btn ghost" data-action="calage">Refaire le calage</button></div>';
+    } else {
+      html = "<p><b>Le texte suit le chant en temps réel.</b> Calage partagé avec tous les membres. Touchez « Écouter » sur un beuyite, ou son numéro dans la frise, pour l’entendre.</p>" +
+        '<div class="row"><button type="button" class="btn ghost" data-action="calage">Refaire le calage</button></div>';
+    }
+    if (state.pendingSave) {
+      html += "<p>Cette correction n’est enregistrée que sur cet appareil : enregistrez-la pour que tous les membres en profitent.</p>" +
+        '<div class="row"><button type="button" class="btn primary" data-action="publier">Enregistrer pour tout le monde</button>' +
+        '<button type="button" class="btn" data-action="copier">Copier les temps</button></div>' +
+        '<div class="copy-box" id="copy-box" hidden><p class="muted" id="copy-hint"></p><textarea id="copy-text" readonly aria-label="Temps du calage"></textarea></div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function startCalage() {
+    document.body.classList.add("en-calage");
+    state.calage = { idx: 2, debut: 2, fin: SEGMENTS.length - 1, temps: { ouverture: null, v1: 0 } };
+    state.loop = false;
+    boucleId = null;
+    majBoucle();
+    setActive(null);
+    applyView();
+    $("#calage-panel").hidden = false;
+    renderCalageStatus();
+    renderCalagePanel();
+    try { audio.currentTime = 0; } catch (e) { /* audio pas encore prêt */ }
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () { toast("Touchez le bouton de lecture pour lancer l’audio."); });
+  }
+  function renderCalagePanel() {
+    var c = state.calage;
+    var prev = document.querySelectorAll(".card.is-next");
+    for (var i = 0; i < prev.length; i++) prev[i].classList.remove("is-next");
+    var s = SEGMENTS[c.idx];
+    if (!s) return;
+    $("#calage-next").innerHTML = "Au début du <b>" + esc(nom(s)) + "</b>" +
+      (s.lettre ? " " + AR(esc(s.lettre)) : "") +
+      ' <span class="muted">(' + (c.idx - c.debut + 1) + " sur " + (c.fin - c.debut) + ")</span>";
+    $("#mark").textContent = "Beuyite suivant : " + nom(s);
+    $("#undo").disabled = c.idx === c.debut;
+    var card = document.getElementById(s.id);
+    card.classList.add("is-next");
+    card.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    if (state.scene) renderScene();
+  }
+  function markCalage(valeur) {
+    var c = state.calage;
+    if (!c) return;
+    var s = SEGMENTS[c.idx];
+    c.temps[s.id] = valeur;
+    c.idx++;
+    if (c.idx >= c.fin) finishCalage(); else renderCalagePanel();
+  }
+  function undoCalage() {
+    var c = state.calage;
+    if (!c || c.idx === c.debut) return;
+    c.idx--;
+    delete c.temps[SEGMENTS[c.idx].id];
+    renderCalagePanel();
+  }
+  function finishCalage() {
+    var c = state.calage;
+    document.body.classList.remove("en-calage");
+    state.calage = null;
+    var prev = document.querySelectorAll(".card.is-next");
+    for (var i = 0; i < prev.length; i++) prev[i].classList.remove("is-next");
+    $("#calage-panel").hidden = true;
+    var temps = {};
+    var compte = 0;
+    SEGMENTS.forEach(function (s) {
+      var v = c.temps[s.id];
+      temps[s.id] = typeof v === "number" ? v : null;
+      if (typeof v === "number") compte++;
+    });
+    if (compte <= 1) { recompute(); renderCalageStatus(); toast("Calage abandonné : aucun passage n’a été marqué."); return; }
+    state.temps = temps;
+    state.mode = "manuel";
+    state.majLe = new Date().toISOString();
+    state.source = "local";
+    state.pendingSave = true;
+    store.set("houqal-calage-v1", { version: 2, mode: "manuel", decalage: 0, majLe: state.majLe, temps: temps, partage: false });
+    recompute();
+    renderCalageStatus();
+    tick();
+    toast("Calage terminé : le texte suit maintenant l’audio sur cet appareil.");
+    $("#calage-status").scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+  }
+
+  function calageTexte() {
+    var lignes = SEGMENTS.map(function (s) {
+      var v = state.temps[s.id];
+      return nom(s) + " : " + (typeof v === "number" ? fmt(v, true) : "non chanté");
+    });
+    return "Calage « Houqal boukâou »\n" + lignes.join("\n") + "\n\n" + JSON.stringify({ version: 1, temps: state.temps });
+  }
+  function showCopy(hint) {
+    var box = $("#copy-box");
+    if (!box) return;
+    box.hidden = false;
+    $("#copy-hint").textContent = hint;
+    var ta = $("#copy-text");
+    ta.value = calageTexte();
+    ta.focus();
+    ta.select();
+  }
+  function copierTemps() {
+    var texte = calageTexte();
+    var ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texte).then(function () {
+          toast("Temps copiés : collez-les dans votre message au Conservatoire.");
+        }, function () { showCopy("Sélectionnez le texte ci-dessous et copiez-le."); });
+        ok = true;
+      }
+    } catch (e) { ok = false; }
+    if (!ok) showCopy("Sélectionnez le texte ci-dessous et copiez-le.");
+  }
+
+  var artifactPromise = null;
+  function artifactCap() {
+    if (!artifactPromise) {
+      artifactPromise = (window.claude && typeof window.claude.use === "function")
+        ? window.claude.use("artifact").then(function (a) { return a; }, function () { return null; })
+        : Promise.resolve(null);
+    }
+    return artifactPromise;
+  }
+  function publierCalage(btn) {
+    btn.disabled = true;
+    btn.textContent = "Enregistrement…";
+    var payload = { version: 2, mode: state.mode || "manuel", decalage: state.decalage, majLe: state.majLe || new Date().toISOString(), temps: state.temps };
+    function reset() { btn.disabled = false; btn.textContent = "Enregistrer pour tout le monde"; }
+    artifactCap().then(function (cap) {
+      if (!cap) {
+        reset();
+        showCopy("L’enregistrement partagé n’est pas disponible ici. Copiez les temps et envoyez-les au Conservatoire.");
+        return;
+      }
+      return cap.publish({ "khassidas/houqal/data/calage.json": { content: JSON.stringify(payload), contentType: "application/json" } }).then(function () {
+        store.set("houqal-calage-v1", { version: 2, mode: payload.mode, decalage: payload.decalage, majLe: payload.majLe, temps: payload.temps, partage: true });
+        state.source = "partage";
+        state.pendingSave = false;
+        renderCalageStatus();
+        toast("Calage enregistré : tous les membres verront le texte suivre l’audio.");
+      }, function (e) {
+        var code = e && e.code;
+        reset();
+        if (code === "conflict") { toast("Une version plus récente de la page vient d’arriver : elle se recharge."); return; }
+        if (code === "rate_limited") { toast("Trop d’enregistrements rapprochés : réessayez dans une minute."); return; }
+        var lecture = ["not_writer", "not_granted", "not_declared", "capability_disabled", "capability_removed", "consent_required"].indexOf(code) > -1;
+        showCopy(lecture
+          ? "Vous ne pouvez pas enregistrer pour tout le monde depuis cette page (lecture seule ou lien public). Copiez les temps et envoyez-les au Conservatoire."
+          : "L’enregistrement a échoué. Copiez les temps pour ne pas les perdre.");
+      });
+    });
+  }
+
+  function loadCalage() {
+    var local = store.get("houqal-calage-v1", null);
+    function valide(d) {
+      if (d && d.mode === "auto") return true;
+      if (!d || !d.temps) return false;
+      for (var k in d.temps) if (typeof d.temps[k] === "number") return true;
+      return false;
+    }
+    function appliquer(remote) {
+      var choix = null;
+      if (valide(remote)) { choix = remote; state.source = "partage"; }
+      if (valide(local) && (!choix || String(local.majLe || "") > String(choix.majLe || ""))) {
+        choix = local;
+        state.source = local.partage ? "partage" : "local";
+      }
+      if (choix) {
+        state.mode = choix.mode || "manuel";
+        state.decalage = Number(choix.decalage) || 0;
+        state.temps = state.mode === "auto" ? autoTemps(state.decalage) : choix.temps;
+        state.majLe = choix.majLe || null;
+        state.pendingSave = state.source === "local";
+      }
+      recompute();
+      renderCalageStatus();
+      tick();
+    }
+    fetch("data/calage.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(appliquer, function () { appliquer(null); });
+  }
+
+  /* ---------- Lecture et animation ---------- */
+  function setPlayIcon(lecture) {
+    $("#play").innerHTML = lecture ? ICON.pause : ICON.play;
+    $("#play").setAttribute("aria-label", lecture ? "Pause" : "Lire");
+    majPlaySeg();
+  }
+  /* Le bouton « Écouter » du beuyite qui se joue devient « Pause ». */
+  function majPlaySeg() {
+    var bs = document.querySelectorAll(".play-seg");
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i], id = b.getAttribute("data-play"), joue = id === activeId && !audio.paused && !audio.ended && !state.calage;
+      if (b.classList.contains("joue") === joue) continue;
+      b.classList.toggle("joue", joue);
+      b.innerHTML = joue ? ICON.pause : ICON.play;
+      b.setAttribute("aria-label", (joue ? "Pause : " : "Écouter : ") + nom(byId(id)));
+      b.title = joue ? "Pause" : "Écouter ce beuyite";
+    }
+  }
+  function updateTime(t) {
+    var d = audio.duration || DUREE;
+    $("#now-time").textContent = fmt(t) + " / " + fmt(Math.round(d));
+    if (document.activeElement !== $("#seek")) $("#seek").value = String(Math.min(t, d));
+  }
+  function setActive(id) {
+    var prev = activeId;
+    activeId = id;
+    majPlaySeg();
+    /* Pendant l'écoute, seul le beuyite chanté reste en pleine lumière ; les autres s'estompent. */
+    document.body.classList.toggle("ecoute", !!id);
+    if (prev) {
+      var pc = document.getElementById(prev);
+      if (pc) { pc.classList.remove("is-active", "h1", "h2"); pc.querySelector(".progress span").style.width = "0"; }
+    }
+    var idx = -1;
+    if (id) {
+      var c = document.getElementById(id);
+      if (c) {
+        c.classList.add("is-active");
+        if (state.follow && !state.scene && Date.now() - lastUserScroll > 3500) {
+          c.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+        }
+      }
+      for (var i = 0; i < SEGMENTS.length; i++) if (SEGMENTS[i].id === id) idx = i;
+    }
+    var chips = document.querySelectorAll(".chip");
+    for (var j = 0; j < chips.length; j++) {
+      var ci = SEGMENTS.indexOf(byId(chips[j].getAttribute("data-chip")));
+      chips[j].classList.toggle("is-active", chips[j].getAttribute("data-chip") === id);
+      chips[j].classList.toggle("is-past", idx > -1 && ci < idx);
+    }
+    var s = id ? byId(id) : null;
+    lastLbl = "";
+    $("#now-label").innerHTML = s
+      ? esc(nom(s)) + (s.lettre ? " · " + AR(esc(s.lettre)) : "")
+      : (ordre.length ? "Houqal boukâou" : "Audio de référence");
+    if (state.scene) renderScene();
+  }
+  /* Boucle : un beuyite précis se répète (bouton « Boucle » sur le beuyite, ou bouton de la barre sur le beuyite en cours). */
+  var boucleId = null;
+  function majBoucle() {
+    state.loop = !!boucleId;
+    var bs = document.querySelectorAll("[data-boucle]");
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(bs[i].getAttribute("data-boucle") === boucleId));
+    var cs = document.querySelectorAll(".card");
+    for (var j = 0; j < cs.length; j++) cs[j].classList.toggle("en-boucle", cs[j].id === boucleId);
+    var l = document.getElementById("loop");
+    if (l) l.setAttribute("aria-pressed", String(!!boucleId));
+  }
+  function basculerBoucle(id) {
+    if (!id) { toast("Lancez d’abord un beuyite, puis touchez la boucle."); return; }
+    if (boucleId === id) { boucleId = null; majBoucle(); toast("Boucle arrêtée : la lecture continue."); return; }
+    var b = bounds(id);
+    if (!b) { toast(ordre.length ? "Ce passage n’est pas chanté dans l’enregistrement." : "Calez d’abord le texte sur l’audio pour répéter un beuyite."); return; }
+    boucleId = id;
+    majBoucle();
+    var t = audio.currentTime || 0;
+    if (audio.paused || t < b.start || t >= b.end) { audio.currentTime = b.start + 0.01; tick(); jouer(); }
+    toast(nom(byId(id)) + " en boucle. Touchez encore l’icône de boucle pour arrêter.");
+  }
+  /* Signaler une erreur dans un beuyite : envoyée au Conservatoire et à l'admin de la plateforme (/api/signalements). */
+  var surPlateforme = location.protocol !== "file:" && !/claude/.test(location.hostname);
+  if (!surPlateforme) document.body.classList.add("sans-signal");
+  var QUOI = [["arabe", "Texte arabe"], ["phonetique", "Phonétique"], ["traduction", "Traduction"], ["audio", "Audio"], ["autre", "Autre"]];
+  function ouvrirSignal(id) {
+    var card = document.getElementById(id), deja = card && card.querySelector(".signal-form");
+    if (!card) return;
+    if (deja) { deja.remove(); return; }
+    var f = document.createElement("div");
+    f.className = "signal-form"; f.setAttribute("data-seg", id); f.setAttribute("data-quoi", "");
+    f.innerHTML = "<b>Une erreur dans ce beuyite ?</b><span class=\"signal-quoi\" role=\"group\" aria-label=\"Où est l’erreur\">" +
+      QUOI.map(function (q) { return '<button type="button" class="mini" data-signal-quoi="' + q[0] + '" aria-pressed="false">' + q[1] + "</button>"; }).join("") + "</span>" +
+      '<textarea maxlength="2000" placeholder="Qu’est-ce qui ne va pas ? Ex. : il manque une voyelle sur le 3e mot, la traduction devrait dire…" aria-label="Décrivez l’erreur"></textarea>' +
+      '<span class="signal-actions"><button type="button" class="mini envoyer" data-signal-envoyer>Envoyer au Conservatoire</button><button type="button" class="mini" data-signal-annuler>Annuler</button></span>';
+    card.appendChild(f);
+    f.querySelector("textarea").focus();
+  }
+  function envoyerSignal(b) {
+    var f = b.closest(".signal-form"), s = byId(f.getAttribute("data-seg")), quoi = f.getAttribute("data-quoi") || "autre", texte = f.querySelector("textarea").value.trim();
+    if (texte.length < 3) { toast("Décrivez l’erreur avant d’envoyer."); return; }
+    var extrait = quoi === "phonetique" ? s.ph.join(" / ") : quoi === "traduction" ? s.fr : s.ar.join(" / ");
+    var dossier = (/\/khassidas\/([\w-]+)\//.exec(location.pathname) || [])[1] || "";
+    b.disabled = true;
+    fetch("/api/signalements", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dossier: dossier, seg: s.id, libelle: nom(s), quoi: quoi, texte: texte, extrait: extrait }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.ok) { f.remove(); toast("Merci ! Le Conservatoire va vérifier ce beuyite. Vous suivrez la réponse dans Mon espace."); return; }
+        b.disabled = false;
+        toast(x.status === 401 ? "Connectez-vous à la plateforme pour signaler une erreur." : (x.j.message || "Envoi impossible. Réessayez."));
+      }, function () { b.disabled = false; toast("Connexion perdue : réessayez."); });
+  }
+  function tick() {
+    var t = audio.currentTime || 0;
+    if (boucleId && !state.calage) {
+      var b = bounds(boucleId);
+      if (b && (t >= b.end - 0.08 || t < b.start - 1)) { audio.currentTime = b.start; t = b.start; }
+    }
+    if (!state.calage) {
+      var cur = segmentAt(t);
+      var id = cur ? cur.id : null;
+      if (id !== activeId) setActive(id);
+    }
+    if (activeId) {
+      var bb = bounds(activeId);
+      var card = document.getElementById(activeId);
+      if (bb && card) {
+        var s = byId(activeId);
+        var cs = cycleIndex(bb.start), ci = cycleIndex(t);
+        var total = Math.max(1, Math.round((bb.end - bb.start) / REP_S));
+        var rep = Math.min(total, Math.floor(Math.max(0, ci - cs) / 2) + 1);
+        var r0 = cs + 2 * (rep - 1);
+        var rs = rep === 1 ? bb.start : CYCLES[r0];
+        var re = rep === total ? bb.end : Math.min(bb.end, CYCLES[r0 + 2] || bb.end);
+        var r = Math.max(0, Math.min(1, (t - rs) / Math.max(0.1, re - rs)));
+        card.querySelector(".progress span").style.width = (r * 100).toFixed(2) + "%";
+        var half = s.type === "vers" ? ((ci - cs) % 2 === 0 ? "h1" : "h2") : "";
+        card.classList.toggle("h1", half === "h1");
+        card.classList.toggle("h2", half === "h2");
+        if (state.scene) $("#scene-body").className = half;
+        var lbl = esc(nom(s)) + (s.lettre ? " · " + AR(esc(s.lettre)) : "") +
+          (total > 1 ? ' <span class="muted">· ' + rep + "/" + total + "</span>" : "");
+        if (lbl !== lastLbl) { $("#now-label").innerHTML = lbl; lastLbl = lbl; }
+      }
+    }
+    updateTime(t);
+  }
+  function boucle() {
+    cancelAnimationFrame(rafId);
+    var step = function () { tick(); if (!audio.paused) rafId = requestAnimationFrame(step); };
+    rafId = requestAnimationFrame(step);
+  }
+  function jouer() {
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () { toast("Lecture impossible : touchez à nouveau le bouton de lecture."); });
+  }
+  /* Bouton d'un beuyite : pause s'il se joue, reprise au même endroit s'il est en pause, sinon lecture depuis son début. */
+  function basculerBeuyite(id) {
+    if (id === activeId && !state.calage && !audio.ended) { if (audio.paused) jouer(); else audio.pause(); return; }
+    ecouter(id);
+  }
+  /* Reculer ou avancer de quelques secondes ; pendant une boucle, on reste dans le beuyite. */
+  function sauter(s) {
+    var t = (audio.currentTime || 0) + s, min = 0, max = (audio.duration || DUREE) - 0.1, b = boucleId && bounds(boucleId);
+    if (b) { min = b.start + 0.01; max = b.end - 0.2; }
+    audio.currentTime = Math.max(min, Math.min(max, t));
+    tick();
+  }
+  function ecouter(id) {
+    var b = bounds(id);
+    if (boucleId && boucleId !== id) { boucleId = null; majBoucle(); }
+    if (!b) {
+      if (ordre.length) toast("Ce passage n’est pas chanté dans l’enregistrement.");
+      else toast("Calez d’abord le texte sur l’audio pour écouter beuyite par beuyite.");
+      return;
+    }
+    audio.currentTime = b.start + 0.01;
+    tick();
+    jouer();
+  }
+
+  /* ---------- Mode scène ---------- */
+  function renderScene() {
+    var id = activeId || (state.calage && SEGMENTS[state.calage.idx] ? SEGMENTS[state.calage.idx].id : "v1");
+    var s = byId(id) || SEGMENTS[1];
+    var prose = s.type !== "vers";
+    $("#scene-body").innerHTML = '<div class="scene-body">' +
+      '<p class="scene-label">' + esc(nom(s)) + "</p>" +
+      (s.lettre ? '<div class="scene-letter" lang="ar" aria-hidden="true">' + esc(s.lettre) + "</div>" : "") +
+      (state.ar ? '<div class="scene-ar' + (prose ? " prose" : "") + '" lang="ar" dir="rtl">' + s.ar.map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("") + "</div>" : "") +
+      (state.ph ? '<div class="scene-ph" lang="ar-Latn">' + s.ph.map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("") + "</div>" : "") +
+      (state.fr ? '<p class="scene-fr">' + esc(s.fr) + "</p>" : "") +
+      "</div>";
+  }
+  function openScene() {
+    state.scene = true;
+    $("#scene-view").hidden = false;
+    $("#scene").setAttribute("aria-pressed", "true");
+    renderScene();
+    $("#scene-close").focus();
+  }
+  function closeScene() {
+    state.scene = false;
+    $("#scene-view").hidden = true;
+    $("#scene").setAttribute("aria-pressed", "false");
+    if (activeId) {
+      var c = document.getElementById(activeId);
+      if (c) c.scrollIntoView({ block: "center" });
+    }
+  }
+
+  /* ---------- Manuscrit ---------- */
+  function openMs(page) {
+    var d = $("#ms");
+    $("#ms-img").src = "manuscrit/p" + page + ".jpg";
+    $("#ms-img").alt = "Page du manuscrit : " + PAGES[page];
+    $("#ms-cap").textContent = "Manuscrit · " + PAGES[page];
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+  }
+  function closeMs() {
+    var d = $("#ms");
+    if (typeof d.close === "function") d.close(); else d.removeAttribute("open");
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = $("#toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 4200);
+  }
+
+  /* ---------- Événements ---------- */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    var chip = b.getAttribute("data-chip");
+    if (chip) {
+      var card = document.getElementById(chip);
+      if (card) card.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+      lastUserScroll = Date.now();
+      if (boucleId && boucleId !== chip) { boucleId = null; majBoucle(); }
+      if (bounds(chip)) { audio.currentTime = bounds(chip).start + 0.01; tick(); }
+      return;
+    }
+    if (b.getAttribute("data-play")) { basculerBeuyite(b.getAttribute("data-play")); return; }
+    if (b.getAttribute("data-saut")) { sauter(Number(b.getAttribute("data-saut"))); return; }
+    if (b.getAttribute("data-boucle")) { basculerBoucle(b.getAttribute("data-boucle")); return; }
+    if (b.getAttribute("data-signaler")) { ouvrirSignal(b.getAttribute("data-signaler")); return; }
+    if (b.getAttribute("data-signal-quoi")) {
+      var fq = b.closest(".signal-form"); fq.setAttribute("data-quoi", b.getAttribute("data-signal-quoi"));
+      fq.querySelectorAll("[data-signal-quoi]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      return;
+    }
+    if (b.hasAttribute("data-signal-annuler")) { var fa = b.closest(".signal-form"); if (fa) fa.remove(); return; }
+    if (b.hasAttribute("data-signal-envoyer")) { envoyerSignal(b); return; }
+    if (b.getAttribute("data-page")) { openMs(Number(b.getAttribute("data-page"))); return; }
+    var action = b.getAttribute("data-action");
+    if (action === "calage") { startCalage(); return; }
+    if (action === "tot" || action === "tard") {
+      var nd = state.decalage + (action === "tot" ? -1 : 1);
+      if (nd < -2 || nd > 2) { toast("Impossible de décaler davantage dans ce sens."); return; }
+      state.decalage = nd;
+      state.mode = "auto";
+      state.temps = autoTemps(nd);
+      state.majLe = new Date().toISOString();
+      state.source = "local";
+      state.pendingSave = true;
+      store.set("houqal-calage-v1", { version: 2, mode: "auto", decalage: nd, majLe: state.majLe, temps: state.temps, partage: false });
+      recompute();
+      setActive(null);
+      tick();
+      renderCalageStatus();
+      toast(action === "tot" ? "Les beuyites arrivent maintenant un beuyite plus tôt." : "Les beuyites arrivent maintenant un beuyite plus tard.");
+      return;
+    }
+    if (action === "publier") { publierCalage(b); return; }
+    if (action === "copier") { copierTemps(); return; }
+  });
+
+  $("#btn-k1").addEventListener("click", function () {
+    state.kourel = "k1"; state.ph = false; state.ar = true; state.fr = true; applyView(); savePrefs();
+  });
+  $("#btn-k2").addEventListener("click", function () {
+    state.kourel = "k2"; state.ar = true; state.ph = true; state.fr = true; applyView(); savePrefs();
+  });
+  ["ar", "ph", "fr"].forEach(function (k) {
+    $("#t-" + k).addEventListener("click", function () {
+      state[k] = !state[k];
+      if (!state.ar && !state.ph && !state.fr) state[k] = true;
+      applyView(); savePrefs();
+    });
+  });
+  $("#play").addEventListener("click", function () { if (audio.paused) jouer(); else audio.pause(); });
+  $("#speed").addEventListener("click", function () {
+    var v = [1, 0.75, 0.5];
+    state.speed = v[(v.indexOf(state.speed) + 1) % v.length];
+    applyView(); savePrefs();
+  });
+  $("#loop").addEventListener("click", function () {
+    if (!ordre.length) { toast("Calez d’abord le texte sur l’audio pour répéter un beuyite."); return; }
+    basculerBoucle(boucleId || activeId);
+  });
+  $("#follow").addEventListener("click", function () {
+    state.follow = !state.follow;
+    lastUserScroll = 0;
+    applyView(); savePrefs();
+  });
+  $("#scene").addEventListener("click", function () { if (state.scene) closeScene(); else openScene(); });
+  $("#scene-close").addEventListener("click", closeScene);
+  $("#ms-close").addEventListener("click", closeMs);
+  $("#ms").addEventListener("click", function (e) { if (e.target === $("#ms")) closeMs(); });
+  $("#mark").addEventListener("click", function () { markCalage(Math.round(snap(audio.currentTime || 0) * 100) / 100); });
+  $("#skip").addEventListener("click", function () { markCalage(null); });
+  $("#undo").addEventListener("click", undoCalage);
+  $("#stop").addEventListener("click", finishCalage);
+  $("#seek").addEventListener("input", function (e) { audio.currentTime = Number(e.target.value); tick(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && state.scene) closeScene();
+    if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].indexOf(e.key) > -1) lastUserScroll = Date.now();
+  });
+  window.addEventListener("wheel", function () { lastUserScroll = Date.now(); }, { passive: true });
+  window.addEventListener("touchmove", function () { lastUserScroll = Date.now(); }, { passive: true });
+
+  audio.addEventListener("play", function () {
+    setPlayIcon(true); boucle();
+    /* Au lancement du son, la page revient au beuyite en cours (ou au début), même si l'on était ailleurs. */
+    if (state.calage || state.scene) return;
+    lastUserScroll = 0;
+    var cur = segmentAt(audio.currentTime), cible = document.getElementById(cur ? cur.id : "v1") || document.querySelector(".card");
+    if (cible) cible.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+  });
+  audio.addEventListener("pause", function () { setPlayIcon(false); tick(); });
+  audio.addEventListener("ended", function () { setPlayIcon(false); tick(); });
+  audio.addEventListener("seeked", tick);
+  audio.addEventListener("loadedmetadata", function () {
+    $("#seek").max = String(Math.floor(audio.duration * 10) / 10);
+    audio.playbackRate = state.speed;
+    tick();
+  });
+  audio.addEventListener("error", function () { toast("L’audio n’a pas pu être chargé. Rechargez la page."); });
+
+  var player = $("#player");
+  function majHauteur() { document.documentElement.style.setProperty("--player-h", player.offsetHeight + "px"); }
+  if (window.ResizeObserver) new ResizeObserver(majHauteur).observe(player);
+  majHauteur();
+
+  /* Chaque demi-beuyite sur une seule ligne : la taille s'ajuste à la largeur de l'écran. */
+  function ajusterVers() {
+    var blocs = document.querySelectorAll('.card[data-type="vers"] .ar');
+    var MIN = 22;
+    function ratio(ps) {
+      var k = 1;
+      for (var j = 0; j < ps.length; j++) {
+        if (ps[j].scrollWidth > ps[j].clientWidth + 1) k = Math.min(k, ps[j].clientWidth / ps[j].scrollWidth);
+      }
+      return k;
+    }
+    for (var i = 0; i < blocs.length; i++) {
+      var el = blocs[i];
+      var ps = el.querySelectorAll("p");
+      el.classList.remove("pile");
+      el.style.fontSize = "";
+      for (var j = 0; j < ps.length; j++) ps[j].classList.remove("wrap");
+      var base = parseFloat(getComputedStyle(el).fontSize);
+      var k = ratio(ps);
+      if (k >= 1) continue;
+      var taille = Math.floor(base * k * 0.97 * 10) / 10;
+      if (taille >= MIN) {
+        el.style.fontSize = taille + "px";
+      } else {
+        /* Trop petit côte à côte : les deux demi-beuyite passent l'un sous l'autre. */
+        el.classList.add("pile");
+        var k2 = ratio(ps);
+        if (k2 < 1) el.style.fontSize = Math.max(base * 0.88, Math.floor(base * k2 * 0.97 * 10) / 10) + "px";
+      }
+      for (j = 0; j < ps.length; j++) if (ps[j].scrollWidth > ps[j].clientWidth + 1) ps[j].classList.add("wrap");
+    }
+  }
+  var ajusterTimer = 0;
+  window.addEventListener("resize", function () { clearTimeout(ajusterTimer); ajusterTimer = setTimeout(ajusterVers, 150); });
+
+  /* ---------- Démarrage ---------- */
+  render();
+  ajusterVers();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusterVers);
+  applyView();
+  setPlayIcon(false);
+  recompute();
+  renderCalageStatus();
+  updateTime(0);
+  loadCalage();
+
+  /* Lien direct vers un beuyite (#v3) : la page s'ouvre sur ce beuyite, par exemple depuis un Tari. */
+  var cible = location.hash.slice(1);
+  if (/^v\d+$/.test(cible) && document.getElementById(cible)) {
+    lastUserScroll = Date.now();
+    setTimeout(function () {
+      var c = document.getElementById(cible);
+      c.scrollIntoView({ block: "start" });
+      c.classList.add("is-next");
+      setTimeout(function () { c.classList.remove("is-next"); }, 4000);
+    }, 400);
+  }
+})();
+</script>
+<!-- Lecture immersive : la frise et le lecteur se cachent pendant la lecture et reviennent au besoin. -->
+<style>
+.strip, .player { transition: transform 0.28s ease, box-shadow 0.28s ease; will-change: transform; }
+body.chrome-cache .strip { transform: translateY(-105%); }
+body.chrome-cache .player { transform: translateY(105%); box-shadow: none; }
+.mini-progress { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; z-index: 36; pointer-events: none; opacity: 0; transition: opacity 0.2s ease; background: var(--rule); }
+.mini-progress span { display: block; height: 100%; width: 0; background: var(--accent); }
+body.chrome-cache .mini-progress { opacity: 1; }
+.mini-play { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 37; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow); display: grid; place-items: center; cursor: pointer; opacity: 0; transform: scale(0.8); pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; }
+.mini-play svg { width: 20px; height: 20px; }
+body.chrome-cache .mini-play { opacity: 1; transform: none; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .strip, .player, .mini-play { transition: none; } }
+</style>
+<div class="mini-progress" aria-hidden="true"><span></span></div>
+<button type="button" class="mini-play" id="mini-play" aria-label="Afficher le lecteur"></button>
+<script>
+(function () {
+  "use strict";
+  var body = document.body, audio = document.getElementById("audio");
+  var barre = document.querySelector(".mini-progress span"), mini = document.getElementById("mini-play");
+  var ICONE_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  var ICONE_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+  var cache = false, dernierY = window.scrollY;
+  function bloque() {
+    var panneau = document.getElementById("calage-panel"), scene = document.getElementById("scene-view");
+    return (panneau && !panneau.hidden) || (scene && !scene.hidden) || (document.activeElement && document.getElementById("player").contains(document.activeElement));
+  }
+  function montrer() { if (cache) { cache = false; body.classList.remove("chrome-cache"); } }
+  function cacher() { if (!cache && !bloque()) { cache = true; body.classList.add("chrome-cache"); } }
+  function majMini() { mini.innerHTML = audio.paused ? ICONE_PLAY : ICONE_PAUSE; mini.setAttribute("aria-label", audio.paused ? "Lire" : "Pause"); }
+  /* Défilement : vers le bas on cache, vers le haut on montre ; tout en haut, toujours visible. */
+  window.addEventListener("scroll", function () {
+    var y = window.scrollY, d = y - dernierY;
+    if (y < 80) montrer();
+    else if (d > 6) cacher();
+    else if (d < -6) montrer();
+    dernierY = y;
+  }, { passive: true });
+  /* Souris près du bord haut ou bas : on montre. */
+  window.addEventListener("mousemove", function (e) {
+    if (e.clientY > window.innerHeight - 120 || e.clientY < 80) montrer();
+  }, { passive: true });
+  /* Toucher le texte (hors bouton ou lien) : on montre. */
+  document.addEventListener("click", function (e) {
+    if (cache && !e.target.closest("button, a, input, select, textarea")) montrer();
+  });
+  document.addEventListener("focusin", function (e) { if (document.getElementById("player").contains(e.target)) montrer(); });
+  /* Le petit bouton rond lit ou met en pause sans rouvrir le lecteur. */
+  mini.addEventListener("click", function () { if (audio.paused) document.getElementById("play").click(); else audio.pause(); });
+  audio.addEventListener("play", majMini);
+  audio.addEventListener("pause", majMini);
+  audio.addEventListener("ended", function () { majMini(); montrer(); });
+  audio.addEventListener("timeupdate", function () {
+    var d = audio.duration || 1;
+    barre.style.width = Math.min(100, 100 * audio.currentTime / d) + "%";
+  });
+  majMini();
+})();
+</script>
+
+</html>
+<script>
+/* Plateforme en ligne (avec comptes) : seul un administrateur refait ou enregistre le calage. Sur claude.ai, rien ne change. */
+(function () {
+  if (!/^https?:$/.test(location.protocol)) return;
+  fetch("/api/moi", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+    if (m && m.connecte && !m.admin) document.body.classList.add("calage-admin-seul");
+    /* Le réglage du calage est un outil de l'admin : caché pour tous, l'admin l'ouvre depuis le bas de la page. */
+    if (m && m.connecte && m.admin) {
+      var bo = document.getElementById("calage-ouvrir");
+      bo.hidden = false;
+      bo.addEventListener("click", function () {
+        var ouvert = document.body.classList.toggle("calage-ouvert");
+        bo.textContent = ouvert ? "Masquer le réglage du calage" : "Réglage du calage texte et audio";
+        if (ouvert) document.getElementById("calage-status").scrollIntoView({ block: "center" });
+      });
+    }
+  }, function () { /* hors plateforme en ligne */ });
+})();
+</script>
