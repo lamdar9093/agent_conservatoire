@@ -58,12 +58,14 @@ export function creerCopie(principale, copie, { intervalle = 3600000 } = {}) {
   async function restaurerSiVide() {
     return avec(principale, async (p) => {
       await preparer(p);
-      if (await lireEtat(p)) return 0;
+      // Seule une copie réussie (ou une reprise) prouve que cette base a déjà servi : une tentative ratée sur une base vide ne compte pas.
+      if ((await lireEtat(p))?.reussie_le) return 0;
       if ((await p.query("select 1 from documents limit 1")).rows[0]) { await p.query("insert into copie_etat (id) values (1) on conflict do nothing"); return 0; }
       const source = await avec(copie, lireTout);
       if (!source.membres) throw new Error("la copie de secours ne contient aucun membre : démarrage refusé sur une base vide");
       await rendreIdentique(p, source);
       await p.query("insert into copie_etat (id, empreinte, reussie_le) values (1, $1, now()) on conflict do nothing", [source.empreinte]);
+      await p.query("update copie_etat set empreinte = $1, reussie_le = now(), erreur = null, alerte_le = null", [source.empreinte]);
       return source.total;
     });
   }
