@@ -4260,7 +4260,7 @@ a.ev-pour:hover { text-decoration: underline; }
       '<div class="sv-choix">' +
       '<button type="button" class="sv-btn primary" data-action="sv-complete"><b>Sauvegarde complète</b><span>Tout : membres, séances, Taris, khassidas, rappels, évaluations. Fichier .json</span></button>' +
       '<button type="button" class="sv-btn" data-action="sv-csv"><b>Tableau des présences</b><span>Une ligne par membre et par séance, à ouvrir dans Excel. Fichier .csv</span></button></div>' +
-      '<textarea class="copy" id="sv-texte" readonly hidden aria-label="Données à copier"></textarea></section>' + blocEspaceAudios();
+      '<textarea class="copy" id="sv-texte" readonly hidden aria-label="Données à copier"></textarea></section>' + blocCopieSecours() + blocEspaceAudios();
     app.insertAdjacentHTML("beforeend", html);
   }
 
@@ -6640,6 +6640,15 @@ a.ev-pour:hover { text-decoration: underline; }
     audiosApi.espace().then(function (r) { espaceAudios = r || {}; espaceEnCours = false; if (vue === "reglages") afficher(); }, function () { espaceEnCours = false; });
   }
   function pctDisque() { var d = espaceAudios && espaceAudios.disque; return d && d.total ? Math.round(100 * (d.total - d.libre) / d.total) : 0; }
+  /* Copie de secours automatique (base du VPS copiée chez Neon, voir local/copie.mjs). */
+  function blocCopieSecours() {
+    var c = espaceAudios && espaceAudios.copie;
+    if (!c) return "";
+    var quand = c.reussieLe ? new Date(c.reussieLe).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+    return '<section class="panel"><h2>Copie de secours automatique</h2><p class="muted">Après un changement, tout est copié chez Neon, une fois par heure au plus. Les audios n’y sont pas.</p>' +
+      (c.erreur ? '<div class="me-banner wait" style="margin-top:12px">⚠️ <span>La dernière copie n’a pas pu se faire, elle sera retentée chaque heure. La plateforme fonctionne normalement.' + (quand ? " Dernière copie réussie : " + esc(quand) + "." : "") + "</span></div>"
+        : quand ? '<div class="me-banner ok" style="margin-top:12px">✅ <span>Dernière copie : ' + esc(quand) + ".</span></div>" : '<p class="muted">La première copie se fera après le prochain changement.</p>') + "</section>";
+  }
   function blocEspaceAudios() {
     if (!audiosApi) return "";
     if (!espaceAudios) { chargerEspace(); return '<section class="panel"><h2>Audios et espace disque</h2><p class="muted">Calcul de la place utilisée…</p></section>'; }

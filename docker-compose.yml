@@ -11,8 +11,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8080
-      # Base PostgreSQL (Neon) : obligatoire, le conteneur ne garde aucune donnée.
+      # Base principale : obligatoire. Le PostgreSQL du VPS (service « base » ci-dessous) après la bascule, Neon avant.
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL manquant dans .env}
+      # Copie de secours chez Neon (vide avant la bascule).
+      COPIE_URL: ${COPIE_URL:-}
       # Adresse publique : liens d'inscription et messages WhatsApp, cookie Secure.
       PUBLIC_URL: ${PUBLIC_URL:-https://conservatoire.mthbichri.ca}
     volumes:
@@ -20,6 +22,7 @@ services:
       - audios:/app/audios
     networks:
       - traefik-net
+      - interne
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik-net"
@@ -28,7 +31,26 @@ services:
       - "traefik.http.routers.conservatoire.tls.certresolver=letsencrypt"
       - "traefik.http.services.conservatoire.loadbalancer.server.port=8080"
 
+  # PostgreSQL du VPS : démarre seulement si COMPOSE_PROFILES=vps est dans .env (posé par basculer-base.sh).
+  # Joignable par l'appli seulement, jamais depuis Internet.
+  base:
+    image: postgres:17-alpine
+    container_name: conservatoire-base
+    profiles: ["vps"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command: postgres -c shared_buffers=64MB -c max_connections=40
+    environment:
+      POSTGRES_USER: conservatoire
+      POSTGRES_DB: conservatoire
+      POSTGRES_PASSWORD: ${BASE_MDP:-}
+    volumes:
+      - base:/var/lib/postgresql/data
+    networks:
+      - interne
+
 networks:
+  interne:
   traefik-net:
     external: true
     name: traefik-net
@@ -36,3 +58,6 @@ networks:
 volumes:
   audios:
     name: conservatoire-audios
+  # Données de la plateforme (PostgreSQL du VPS) : ne jamais lancer « docker compose down -v ».
+  base:
+    name: conservatoire-base

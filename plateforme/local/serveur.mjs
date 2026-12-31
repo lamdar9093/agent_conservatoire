@@ -19,6 +19,7 @@ import { ouvrirStockage, nomValide } from "./stockage.mjs";
 import { creerComptes, COOKIE, DUREE_SESSION } from "./comptes.mjs";
 import { creerNotifications } from "./notifications.mjs";
 import { creerPause } from "./pause.mjs";
+import { creerCopie } from "./copie.mjs";
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PLATEFORME = path.resolve(ICI, "..");
@@ -71,6 +72,14 @@ http.createServer((req, res) => {
 
 const stock = await pause.insister(ouvrirStockage);
 const verifierBase = () => stock.verifier();
+/* Copie de secours chez Neon (COPIE_URL), quand la base principale est le PostgreSQL du VPS. Une base principale toute neuve est
+   d'abord remplie depuis cette copie ; tant que la copie ne répond pas, page de pause (jamais de démarrage sur une base vide). Voir copie.mjs. */
+const copie = process.env.DATABASE_URL && process.env.COPIE_URL
+  ? creerCopie(process.env.DATABASE_URL, process.env.COPIE_URL, { intervalle: Number(process.env.INTERVALLE_COPIE || 3600000) }) : null;
+if (copie) {
+  const repris = await pause.insister(() => copie.restaurerSiVide());
+  if (repris) console.log("Base principale remplie depuis la copie de secours : " + repris + " documents, contenu vérifié.");
+}
 
 /* Audios des Taris enregistrés par les membres : fichiers sur le disque (pas dans la base).
    En production (Docker), AUDIOS_DIR est un volume gardé d'un déploiement à l'autre (voir docker-compose.yml).
@@ -1441,7 +1450,7 @@ async function api(req, res, parts, sess) {
       try { const st = await fsp.statfs(AUDIOS); disque = { total: st.blocks * st.bsize, libre: st.bavail * st.bsize }; } catch { /* inconnu */ }
       const lim = limiteConservation(30);
       const tous = await stock.lireCollection("audiosSeances");
-      return json(res, 200, { seances: seancesT, taris: tarisT, disque, epingles: tous.filter((d) => d.data.epingle).length,
+      return json(res, 200, { copie: copie ? await copie.etat() : null, seances: seancesT, taris: tarisT, disque, epingles: tous.filter((d) => d.data.epingle).length,
         bientot: tous.filter((d) => !d.data.epingle && d.data.date && d.data.date < lim).length, conservationJours: 365 });
     }
     /* Commentaires (demande de l'utilisateur) : sur un audio, ou sur l'ensemble des audios d'une séance (audio vide).
@@ -2098,6 +2107,17 @@ async function fichier(req, res, urlPath, sess) {
   }
   return envoyerFichier(req, res, cible, type, cache);
 }
+
+/* Copie de secours : on regarde toutes les 5 minutes si quelque chose a changé (lecture sur le VPS seulement) ; une copie par heure au plus. */
+async function copierVersSecours() {
+  if (pause.active) return;
+  const r = await copie.copier();
+  if (r.fait) console.log("Copie de secours faite : " + r.total + " documents.");
+  if (r.erreur && r.premiere) console.error("Copie de secours impossible, nouvel essai chaque heure : " + r.erreur);
+  if (await copie.alerteAEnvoyer()) await notifs.notifier(await admins(), { titre: "💾 Copie de secours en retard",
+    texte: "Les données n’ont pas pu être copiées chez Neon depuis plus d’un jour. La plateforme fonctionne normalement.", url: "/#reglages/sauvegarde" });
+}
+if (copie) setInterval(() => copierVersSecours().catch((e) => console.error("Copie de secours : " + e.message)), Number(process.env.DELAI_COPIE || 5 * 60000));
 
 traiter = async (req, res) => {
   try {

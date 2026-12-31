@@ -24,6 +24,25 @@ Les données sont dans Neon : le conteneur ne garde rien. Il refuse de démarrer
 - Quota gratuit de Neon : 100 CU-h par mois. La base se met en veille quand personne ne l'utilise ; ne jamais ajouter de tâche qui la lit toutes les quelques minutes, elle ne dormirait plus.
 - Un « 404 page not found » veut dire que le conteneur lui-même est arrêté (ou en train de démarrer, quelques secondes à chaque mise en ligne).
 
+## Base sur le VPS, copie de secours chez Neon
+
+Avant la bascule, la base principale est Neon. Après, c'est le PostgreSQL du VPS (conteneur `conservatoire-base`, volume `conservatoire-base`, jamais ouvert sur Internet), et Neon garde une copie.
+
+**Basculer (une seule fois, sur le VPS) :**
+```bash
+cd /var/www/agent_conservatoire && git pull && bash basculer-base.sh
+```
+Le script change `.env` (l'ancien est gardé dans `.env.avant-bascule`), démarre la base, puis l'appli reprend elle-même toutes les données de Neon et vérifie qu'elles sont identiques. Les membres voient la page de pause pendant ce temps. Si Neon est encore bloqué par son quota, la reprise se fait seule dès qu'il répond.
+
+**Ensuite :**
+- Copie vers Neon après un changement, une fois par heure au plus (`plateforme/local/copie.mjs`). État dans Réglages › Sauvegarde ; l'admin est prévenu si aucune copie n'a réussi depuis plus d'un jour.
+- Neon bloqué : la plateforme continue, la copie attend.
+- Disque du VPS perdu : réinstallez avec le même `.env` ; la base vide est remplie depuis Neon au démarrage (au pire, la dernière heure de changements manque). Gardez donc une copie de ce `.env` ailleurs que sur le VPS. Les audios ne sont pas dans Neon : voir « Copie de sauvegarde des audios » plus bas.
+- Une suppression faite par erreur est copiée aussi : la « Sauvegarde complète » de Réglages reste utile.
+- Copie immédiate : `docker compose exec app node plateforme/local/copie.mjs`
+- Revenir à Neon : `bash basculer-base.sh retour`
+- Ne lancez jamais `docker compose down -v` : l'option `-v` effacerait la base et les audios.
+
 ## Première mise en place (une seule fois)
 
 ### 1. DNS
@@ -72,4 +91,4 @@ Dans le dépôt, allez dans Settings → Secrets and variables → Actions, et a
 - **Place prise par les audios des Taris :** `docker system df -v | grep conservatoire-audios`
 - **Copie de sauvegarde des audios :** `docker run --rm -v conservatoire-audios:/a -v "$PWD":/b alpine tar czf /b/audios-taris.tgz -C /a .`
 - **Redémarrer :** `docker compose restart app`
-- **Changer le mot de passe Neon :** Neon → Roles → Reset password, puis mettez à jour `.env` sur le VPS et sur le Mac. Lancez ensuite `docker compose up -d` sur le VPS.
+- **Changer le mot de passe Neon :** Neon → Roles → Reset password, puis mettez à jour `.env` sur le VPS (`COPIE_URL` après la bascule, `DATABASE_URL` avant) et sur le Mac. Lancez ensuite `docker compose up -d` sur le VPS.
