@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { ouvrirStockage, nomValide } from "./stockage.mjs";
 import { creerComptes, COOKIE, DUREE_SESSION } from "./comptes.mjs";
 import { creerNotifications } from "./notifications.mjs";
+import { creerPause } from "./pause.mjs";
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PLATEFORME = path.resolve(ICI, "..");
@@ -53,7 +54,23 @@ if (process.env.NODE_ENV === "production" && !process.env.DATABASE_URL) {
   console.error("DATABASE_URL manquant : en production, la plateforme a besoin de la base PostgreSQL (Neon). Voir .env.");
   process.exit(1);
 }
-const stock = await ouvrirStockage();
+/* Le serveur répond tout de suite, avant même la base de données. Tant qu'elle ne répond pas (quota mensuel de Neon atteint, panne),
+   les membres voient la page de pause au lieu d'une erreur 404 (demande de l'utilisateur, 31 décembre 2026) ; elle est réessayée
+   chaque minute et la plateforme revient seule. Une base qui tombe en cours de route donne la même page. Voir pause.mjs. */
+const pause = creerPause(PLATEFORME, Number(process.env.DELAI_ESSAI_BASE || 60000));
+let traiter = null; // traitement normal des demandes, posé à la fin du démarrage
+http.createServer((req, res) => {
+  const enPause = !traiter || pause.active;
+  // Contrôle de santé (Docker) et page de pause : toujours 200, sans session ni base (un conteneur « malade » donnerait un 404 de Traefik).
+  if (req.url.split("?")[0] === "/api/sante") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ ok: true, pause: enPause }));
+  }
+  return enPause ? pause.repondre(req, res) : traiter(req, res);
+}).listen(PORT);
+
+const stock = await pause.insister(ouvrirStockage);
+const verifierBase = () => stock.verifier();
 
 /* Audios des Taris enregistrés par les membres : fichiers sur le disque (pas dans la base).
    En production (Docker), AUDIOS_DIR est un volume gardé d'un déploiement à l'autre (voir docker-compose.yml).
@@ -85,7 +102,7 @@ const ffmpegDispo = await new Promise((ok) => {
 /* Chaque page de khassida du code porte sa fiche (plateforme/khassidas/<dossier>/fiche.json).
    Au démarrage, une fiche absente de la liste y est ajoutée ; pour une fiche déjà présente, seuls les champs
    manquants sont complétés (ex. le kourel) : ce qui a été modifié sur la plateforme n'est jamais écrasé. */
-const khassidasAuDepart = (await stock.lireCollection("khassidas")).length, khassidasNouveaux = [];
+const khassidasAuDepart = (await pause.insister(() => stock.lireCollection("khassidas"), verifierBase)).length, khassidasNouveaux = [];
 for (const dossier of await fsp.readdir(path.join(PLATEFORME, "khassidas")).catch(() => [])) {
   try {
     const { id, ...fiche } = JSON.parse(await fsp.readFile(path.join(PLATEFORME, "khassidas", dossier, "fiche.json"), "utf8"));
@@ -102,7 +119,7 @@ for (const dossier of await fsp.readdir(path.join(PLATEFORME, "khassidas")).catc
   } catch { /* dossier sans fiche */ }
 }
 const comptes = creerComptes(stock);
-const notifs = await creerNotifications(stock, { sujet: PUBLIC_URL.startsWith("https://") ? PUBLIC_URL : "https://conservatoire.mthbichri.ca" });
+const notifs = await pause.insister(() => creerNotifications(stock, { sujet: PUBLIC_URL.startsWith("https://") ? PUBLIC_URL : "https://conservatoire.mthbichri.ca" }), verifierBase);
 
 /* Nouveau khassida : chaque membre qui peut le voir (son kourel ; Conservatoire, Discipline et admin : tous) est prévenu,
    une minute après l'ajout (le temps de corriger une faute de frappe) ; plusieurs ajouts rapprochés partent ensemble. */
@@ -205,6 +222,7 @@ async function annoncerTari(sid, avant) {
 
 const clients = new Set();
 function prevenir(collection) {
+  if (collection === "prevenances" || collection === "programmes") { recapVeille = null; recapVersion++; }
   const msg = "data: " + JSON.stringify({ collection }) + "\n\n";
   for (const c of clients) c.res.write(msg);
 }
@@ -1007,11 +1025,20 @@ const jourLocal = () => new Date().toLocaleDateString("en-CA", { timeZone: proce
    prévenus. Rien n'est envoyé s'il n'y en a pas. Une fois envoyé, c'est noté (_recapsPrevenances) pour ne pas le renvoyer. */
 const AVANCE_RECAP_MIN = Number(process.env.AVANCE_RECAP_PREVENANCES || 150);
 const NOMS_REP = { k1: "Kourel 1", k2: "Kourel 2", rg: "Répétition générale" };
+/* La base n'est lue que si c'est utile : la lire toutes les 5 minutes l'empêchait de se mettre en veille et épuisait le quota mensuel
+   de Neon (31 décembre 2026). recapVeille retient les jours qui ont des prévenances et, pour aujourd'hui, la minute à partir de laquelle
+   un récapitulatif peut partir ; prevenir() l'oublie dès qu'une prévenance ou un programme change. */
+let recapVeille = null, recapVersion = 0; // { jours: Set, jour, des }
 async function recapPrevenances() {
-  const auj = jourLocal(), l = (await stock.lireCollection("prevenances")).filter((d) => d.data.date === auj);
-  if (!l.length) return;
+  if (pause.active) return;
+  const auj = jourLocal();
   const maintenant = new Date().toLocaleTimeString("en-GB", { timeZone: process.env.FUSEAU || "America/Toronto", hour12: false }).split(":");
   const minutes = Number(maintenant[0]) * 60 + Number(maintenant[1]);
+  if (recapVeille && (!recapVeille.jours.has(auj) || (recapVeille.jour === auj && minutes < recapVeille.des))) return;
+  const version = recapVersion, toutes = await stock.lireCollection("prevenances"), l = toutes.filter((d) => d.data.date === auj);
+  let des = Infinity; // prochaine minute utile aujourd'hui
+  const retenir = () => { if (version === recapVersion) recapVeille = { jours: new Set(toutes.map((d) => d.data.date)), jour: auj, des }; };
+  if (!l.length) return retenir();
   const parRep = new Map();
   for (const d of l) { if (!parRep.has(d.data.rep)) parRep.set(d.data.rep, []); parRep.get(d.data.rep).push(d.data); }
   const faits = (await stock.lireDoc("_recapsPrevenances", auj)) || {};
@@ -1020,7 +1047,8 @@ async function recapPrevenances() {
     const prog = (await stock.lireDoc("programmes", rid)) || {};
     if (prog.annulee) continue;
     const h = /(\d{1,2})\s*h\s*(\d{2})?/i.exec(prog.horaire || "") || [null, "18", "0"], debut = Number(h[1]) * 60 + Number(h[2] || 0);
-    if (minutes < debut - AVANCE_RECAP_MIN || minutes > debut + 60) continue;
+    if (minutes < debut - AVANCE_RECAP_MIN) { des = Math.min(des, debut - AVANCE_RECAP_MIN); continue; }
+    if (minutes > debut + 60) continue;
     const type = rid.slice(11), dw = ((((await stock.lireDoc("reglages", "kourels")) || {}).dieuwrigne) || {})[type === "k2" ? "k2" : "k1"];
     const dest = dw ? [dw] : await admins();
     const abs = liste.filter((x) => x.statut === "absence"), ret = liste.filter((x) => x.statut === "retard");
@@ -1031,6 +1059,7 @@ async function recapPrevenances() {
     faits[rid] = Date.now();
     await stock.ecrireDoc("_recapsPrevenances", auj, faits);
   }
+  retenir();
 }
 setInterval(() => recapPrevenances().catch((e) => console.error(e)), 5 * 60000);
 setTimeout(() => recapPrevenances().catch((e) => console.error(e)), 20000);
@@ -1145,7 +1174,7 @@ async function api(req, res, parts, sess) {
   /* --- Mises à jour en direct --- */
   if (parts[0] === "evenements") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
-    res.write(": ok\n\n");
+    res.write("retry: 3000\n\n");
     const c = { res };
     clients.add(c);
     const battement = setInterval(() => res.write(": \n\n"), 25000);
@@ -2070,26 +2099,28 @@ async function fichier(req, res, urlPath, sess) {
   return envoyerFichier(req, res, cible, type, cache);
 }
 
-http.createServer(async (req, res) => {
+traiter = async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    // Contrôle de santé (Docker) : sans session ni base de données.
-    if (url.pathname === "/api/sante") return json(res, 200, { ok: true });
     const sess = await comptes.session(lireCookie(req, COOKIE));
     if (url.pathname.startsWith("/api/")) return await api(req, res, url.pathname.slice(5).split("/").filter(Boolean), sess);
     return await fichier(req, res, url.pathname, sess);
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) json(res, 500, { code: "erreur", message: "Erreur du serveur." });
-    else res.end();
+    // Est-ce la base qui ne répond plus ? Si oui, page de pause pour tous jusqu'à son retour.
+    const baseVaBien = await pause.controler(verifierBase);
+    if (res.headersSent) return res.end();
+    if (!baseVaBien) return pause.repondre(req, res);
+    json(res, 500, { code: "erreur", message: "Erreur du serveur." });
   }
-}).listen(PORT, async () => {
-  console.log("Plateforme du Conservatoire : http://localhost:" + PORT);
-  console.log("Données : " + stock.nom);
-  console.log("Audios des Taris : " + AUDIOS + (ffmpegDispo ? " (convertis en m4a avec ffmpeg)" : " (sans ffmpeg : gardés tels quels)"));
-  console.log("Audios des répétitions : " + AUDIOS_SEANCES + " (gardés 1 an, sauf les épinglés)");
-  if (await comptes.aucunCompte()) {
-    console.log("\nAucun compte pour l’instant. Créez le premier administrateur :");
-    console.log('  npm run admin -- "Prénom Nom"\n');
-  }
-});
+};
+pause.sortir();
+console.log("Plateforme du Conservatoire : http://localhost:" + PORT);
+console.log("Données : " + stock.nom);
+console.log("Audios des Taris : " + AUDIOS + (ffmpegDispo ? " (convertis en m4a avec ffmpeg)" : " (sans ffmpeg : gardés tels quels)"));
+console.log("Audios des répétitions : " + AUDIOS_SEANCES + " (gardés 1 an, sauf les épinglés)");
+comptes.aucunCompte().then((aucun) => {
+  if (!aucun) return;
+  console.log("\nAucun compte pour l’instant. Créez le premier administrateur :");
+  console.log('  npm run admin -- "Prénom Nom"\n');
+}).catch((e) => console.error(e));

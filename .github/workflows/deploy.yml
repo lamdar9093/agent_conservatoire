@@ -31,7 +31,15 @@ jobs:
           # Vérifie que la nouvelle version répond (contrôle de santé Docker).
           for i in $(seq 1 20); do
             etat=$(docker inspect -f '{{.State.Health.Status}}' conservatoire-app)
-            if [ "$etat" = "healthy" ]; then echo "Plateforme en ligne"; exit 0; fi
+            if [ "$etat" = "healthy" ]; then
+              sleep 5
+              if docker compose exec -T app wget -q -O - http://127.0.0.1:8080/api/sante | grep -q '"pause":true'; then
+                echo "En ligne, mais en PAUSE : la base de données ne répond pas (quota Neon ?). Retour automatique dès qu'elle répond."
+              else
+                echo "Plateforme en ligne"
+              fi
+              exit 0
+            fi
             sleep 3
           done
           docker compose logs --tail=60 app

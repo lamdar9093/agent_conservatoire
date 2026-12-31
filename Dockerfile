@@ -33,7 +33,9 @@ ENV AUDIOS_DIR=/app/audios
 USER conservatoire
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:8080/api/sante', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
+# Toutes les 5 secondes (wget : presque rien à exécuter) : Traefik affiche un 404 tant que le conteneur n'est pas « healthy »,
+# il faut donc que le premier contrôle passe vite après une mise en ligne.
+HEALTHCHECK --interval=5s --timeout=5s --start-period=15s --retries=6 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/api/sante || exit 1
 
 CMD ["node", "plateforme/local/serveur.mjs"]

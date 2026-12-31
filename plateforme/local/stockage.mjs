@@ -22,6 +22,7 @@ function stockageFichiers() {
   const chemin = (col, id) => path.join(DONNEES, col, id + ".json");
   return {
     nom: "fichiers JSON (" + DONNEES + ")",
+    async verifier() {},
     async lireDoc(col, id) {
       try { return JSON.parse(await fsp.readFile(chemin(col, id), "utf8")); } catch { return null; }
     },
@@ -53,17 +54,21 @@ function stockageFichiers() {
 
 async function stockagePostgres(url) {
   const { default: pg } = await import("pg");
-  const pool = new pg.Pool({ connectionString: url, max: 5 });
-  await pool.query(`create table if not exists documents (
+  const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 15000 });
+  // Connexion au repos coupée par la base (mise en veille de Neon…) : sans cette écoute, le serveur s'arrêterait.
+  pool.on("error", (e) => console.error("Connexion à la base coupée : " + e.message));
+  try { await pool.query(`create table if not exists documents (
     collection text not null,
     id text not null,
     data jsonb not null,
     cree_le timestamptz not null default now(),
     modifie_le timestamptz not null default now(),
     primary key (collection, id)
-  )`);
+  )`); } catch (e) { await pool.end().catch(() => {}); throw e; }
   return {
     nom: "PostgreSQL (" + new URL(url).hostname + ")",
+    /* La base répond-elle ? (voir pause.mjs) */
+    async verifier() { await pool.query("select 1"); },
     async lireDoc(col, id) {
       const r = await pool.query("select data from documents where collection = $1 and id = $2", [col, id]);
       return r.rows[0] ? r.rows[0].data : null;

@@ -16,6 +16,14 @@ Les données sont dans Neon : le conteneur ne garde rien. Il refuse de démarrer
 
 **Exception : les audios des Taris** enregistrés par les membres (fichiers trop lourds pour la base). Ils sont sur le disque du VPS, dans le volume Docker `conservatoire-audios` (monté sur `/app/audios`), créé tout seul au premier déploiement et gardé à chaque mise à jour. ffmpeg, inclus dans l'image, convertit chaque envoi en m4a (lisible sur tous les téléphones). **Les audios des répétitions** (ajoutés dans chaque séance) sont dans le même volume, sous-dossier `seances/` : compressés en mono 48 kb/s (environ 22 Mo par heure d'audio), effacés automatiquement un an après la répétition sauf ceux épinglés. La place libre du disque se voit dans Réglages › Sauvegarde (alerte à 80 %). Ne lancez jamais `docker compose down -v` : l'option `-v` effacerait ce volume.
 
+## Si la base ne répond plus (quota Neon atteint, panne)
+
+- Les membres voient une page de pause (`plateforme/pause.html`) avec le logo du dahira, au lieu d'un « 404 page not found ».
+- Le serveur réessaie la base chaque minute (`plateforme/local/pause.mjs`). Dès qu'elle répond, la plateforme revient seule, même sur les pages de pause restées ouvertes. Il n'y a rien à relancer.
+- Pour savoir où on en est : https://conservatoire.mthbichri.ca/api/sante répond `"pause":true` ou `"pause":false`. La cause est dans `docker compose logs --tail=50 app`.
+- Quota gratuit de Neon : 100 CU-h par mois. La base se met en veille quand personne ne l'utilise ; ne jamais ajouter de tâche qui la lit toutes les quelques minutes, elle ne dormirait plus.
+- Un « 404 page not found » veut dire que le conteneur lui-même est arrêté (ou en train de démarrer, quelques secondes à chaque mise en ligne).
+
 ## Première mise en place (une seule fois)
 
 ### 1. DNS
